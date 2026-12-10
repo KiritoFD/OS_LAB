@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only competition delivery audit; never prints matched secret values."""
 from pathlib import Path
+import os
 import re
 import subprocess
 import sys
@@ -172,7 +173,9 @@ REQUIRED += ["docs/24300240055-final.md", "docs/logs/optimization-ab.log",
              "docs/logs/final-repeat-summary.log",
              "docs/logs/final-virtio-race-evidence.log",
              "docs/logs/final-uart-race-evidence.log",
-             "docs/logs/final-qtests-output.log", "docs/logs/final-regression-native.log"]
+             "docs/logs/final-qtests-output.log", "docs/logs/final-regression-native.log",
+             "docs/logs/final-regression-summary.log",
+             "docs/assets/final-filesystem-smoke.png"]
 
 errors = []
 for name in REQUIRED:
@@ -622,7 +625,15 @@ markers = {
         "lookup_first:", "lookup_tail:", "lookup_miss:"],
     "docs/logs/cache-crash-injection.log": ["cache_crash_test: OK"],
     "docs/logs/final-qtests-output.log": [
-        "USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK"],
+        "USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK",
+        "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK"],
+    "docs/logs/final-regression-summary.log": [
+        "USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK",
+        "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK"],
+    "docs/logs/final-regression-native.log": [
+        "$ mkdir qt-dir-", "$ echo hello > qt-", "$ cat qt-", "hello",
+        "$ ls", "qt-dir-", "qt-", "$ echo device-write > console",
+        "device-write", "$ cat < console", "console-read-payload"],
     "docs/logs/final-repeat-summary.log": ["runs=30", "failures=[]"],
     "docs/logs/final-virtio-race-evidence.log": [
         "disk.virtq.last_used_idx = 30637", "disk.virtq.used->idx = 30638",
@@ -636,14 +647,27 @@ markers = {
         "txn_1block:", "txn_10blocks:", "hot_lookup:", "alloc_sequential:",
         "alloc_tail_reuse:", "alloc_full_scan:"],
 }
+preflight = os.environ.get("OS_LAB_AUDIT_PREFLIGHT") == "1"
+stale_final_logs = {
+    "docs/logs/final-qtests-output.log",
+    "docs/logs/final-regression-summary.log",
+    "docs/logs/final-regression-native.log",
+}
 for name, required in markers.items():
     path = ROOT / name
     if not path.is_file():
         continue  # Already reported as missing only when in REQUIRED.
+    if preflight and name in stale_final_logs:
+        continue
     text = path.read_text(encoding="utf-8", errors="replace")
     for marker in required:
         if marker not in text:
             errors.append(f"evidence marker absent: {name}: {marker}")
+
+guest_log = (ROOT / "docs/logs/final-regression-native.log").read_text(
+    encoding="utf-8", errors="replace")
+if guest_log.count("console-read-payload") < 2:
+    errors.append("console device-file log lacks UART echo and returned payload")
 
 # The latest optimization has multi-run evidence; verify its structure rather
 # than accepting only a final summary line.

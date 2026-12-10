@@ -10,7 +10,8 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-MARKERS = ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK")
+MARKERS = ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK",
+           "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK")
 
 
 def parse_args():

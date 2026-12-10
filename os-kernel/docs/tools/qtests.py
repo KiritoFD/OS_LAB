@@ -125,6 +125,22 @@ try:
             "mmaptest did not verify heap grow/shrink and demand paging", out)
     print("MMAPTEST: OK", flush=True)
 
+    # Use a per-run name so repeat_final.py can reuse the same disk image.
+    directory = "qt-dir-%d" % os.getpid()
+    filename = "qt-%d.txt" % os.getpid()
+    out = send(("mkdir %s\n" % directory).encode(), 30)
+    require(b"mkdir:" not in out, "mkdir command failed", out)
+    send(("echo hello > %s\n" % filename).encode(), 30)
+    out = send(("cat %s\n" % filename).encode(), 30)
+    require(re.search(rb"(?:^|\n)hello\r?\n", out),
+            "cat did not read redirected file content", out)
+    out = send(b"ls\n", 30)
+    require(directory.encode() in out and filename.encode() in out,
+            "ls did not list the created directory and file", out)
+    out = send(b"echo device-write > console\n", 30)
+    require(re.search(rb"(?:^|\n)device-write\r?\n", out),
+            "console device-file write failed", out)
+
     out = send(b"echo alpha > qt-io.txt\n", 30)
     out = send(b"cat qt-io.txt\n", 30)
     require(b"alpha" in out, "shell > redirection failed", out)
@@ -143,9 +159,19 @@ try:
     require(b"clean" in out, "console Ctrl-U command failed", out)
     print("SHELL_IO: OK", flush=True)
 
-    # Ctrl-D is persistent EOF. It must be last: init restarts sh, which exits
-    # immediately while EOF remains latched in the console.
-    out = send(b"\x04", 30, stop=b"init: starting sh")
+    # Read through the console inode, then use Ctrl-D to close its input side.
+    start = len(buf)
+    os.write(master, b"cat < console\n")
+    require(pump(10, b"cat < console", start),
+            "shell did not start reading the console device", bytes(buf[start:]))
+    os.write(master, b"console-read-payload\n\x04")
+    require(pump(30, b"init: starting sh", start),
+            "console device read or EOF handling stalled", bytes(buf[start:]))
+    out = bytes(buf[start:])
+    require(out.count(b"console-read-payload") >= 2,
+            "console device-file read did not return input beyond UART echo", out)
+    print("FILESYSTEM_SMOKE: OK", flush=True)
+    print("DEVICE_FILE: OK", flush=True)
     require(b"^D" in out and b"init: starting sh" in out,
             "console Ctrl-D did not terminate and restart the shell", out)
     print("CONSOLE_EOF: OK", flush=True)

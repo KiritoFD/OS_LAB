@@ -6,7 +6,7 @@
 
 所有实验均在本地 WSL2 Ubuntu 24.04 LTS 原生目录中构建和运行；当前优化工作副本为 `/root/OS_LAB-opt18-work`，Windows 交付仓库为 `G:\GitHub\OS_LAB\kernel`。干净克隆的通用构建路径仍可写为 `/root/OS_LAB`。不在 `/mnt/g` 上构建或运行 QEMU。
 
-Lab0–Lab6 与 Final 的实现和自动回归已经完成。`docs/tools/verify_all.sh` 完整串行门禁返回 0：Lab1 三次均通过（最新 `Usage` 分别为 1184、1186、1187），Lab2 `proc_test PASS`，Lab3 `vm_test PASS` 和 `user_proc_test PASS`，Lab5 `cache_test` 23/23，Lab6 `inode_test` 八项全部通过，块分配回绕/并发测试、目录扫描与名称固定槽语义测试、目录间接块映射保留测试、inode 分配回绕/并发测试、内存 inode 索引并发测试、缓存所有权交接压力测试、inode 写入同步合并测试、普通文件大块 I/O、inode 清理批量释放、间接块映射保留、有界事务对象池和文件表空闲栈测试通过，Final 的 `USERTESTS`、`MMAPTEST`、`SHELL_IO`、`CONSOLE_EOF` 全部通过。共享文件页引用回滚、inode 滚动提示和内存 inode 哈希索引也均重新通过回归。
+Lab0–Lab6 与 Final 的实现和自动回归已经完成。`docs/tools/verify_all.sh` 完整串行门禁返回 0：Lab1 三次均通过，Lab2 `proc_test PASS`，Lab3 `vm_test PASS` 和 `user_proc_test PASS`，Lab5 `cache_test` 23/23，Lab6 `inode_test` 八项全部通过，块分配回绕/并发测试、目录扫描与名称固定槽语义测试、目录间接块映射保留测试、inode 分配回绕/并发测试、内存 inode 索引并发测试、缓存所有权交接压力测试、inode 写入同步合并测试、普通文件大块 I/O、inode 清理批量释放、间接块映射保留、有界事务对象池和文件表空闲栈测试通过，Final 的 `USERTESTS`、`MMAPTEST`、`SHELL_IO`、`CONSOLE_EOF`、`FILESYSTEM_SMOKE`、`DEVICE_FILE` 全部通过。Final 的集成断言实际创建目录、重定向写文件、读回内容、核对目录列表，并通过 Console inode 验证设备文件读写。共享文件页引用回滚、inode 滚动提示和内存 inode 哈希索引也均重新通过回归。
 
 Markdown 报告、真实日志渲染截图和 PDF 均已生成。已按官方 Lab0–Lab6 与 LabFinal 页面逐项核对任务、报告要点和实际证据，审计结果见第 7 节。
 
@@ -69,9 +69,9 @@ Windows 仓库用于保存交付文件和本地 Git 提交；WSL 副本用于构
 | Lab4 | VirtIO 请求提交、完成中断、MBR 第二分区解析 | `io_test PASS`、MBR 与文件系统启动日志、真实终端截图 |
 | Lab5 | 可打断/不可打断等待、`DEEPSLEEPING`、kill、LRU 块缓存与 WAL checkpoint/recovery | `cache_test` 最终 23/23，Lab2/Lab3 QEMU 回归 |
 | Lab6 | inode get/lock/sync/unlock/put、直接/间接块、目录与引用生命周期 | `inode_test` 八项 passed 且无 error/fatal，`cache_test` 23/23 回归 |
-| LabFinal | File Descriptor、Fork/Exec、Shell、Console、Pipe、Memory Management、Mmap 与 Bonus | `USERTESTS/MMAPTEST/SHELL_IO/CONSOLE_EOF` 四项 OK，完整报告逐项对应评分表 |
+| LabFinal | File Descriptor、Fork/Exec、Shell、Console、Pipe、Memory Management、Mmap 与 Bonus | `USERTESTS/MMAPTEST/SHELL_IO/CONSOLE_EOF/FILESYSTEM_SMOKE/DEVICE_FILE` 六项 OK；集成回归验证 mkdir、重定向、cat、ls 与 Console inode 读写 |
 
-审计同时检查了八个 PDF 可打开、页数与文本存在、实际显示图片未越界；Final PDF 共 6 页，长截图完整显示。报告只使用 HungerG 名称，不披露底层模型；未发现旧远程环境、旧报告工具引用或凭证进入交付文档。
+审计同时检查了八个 PDF 可打开、页数与文本存在、实际显示图片未越界；Final PDF 共 7 页，文件系统集成测试截图完整显示。报告只使用 HungerG 名称，不披露底层模型；未发现旧远程环境、旧报告工具引用或凭证进入交付文档。
 
 ## 8. 块缓存优化与竞赛工程化（2026-11-29）
 
@@ -105,7 +105,7 @@ Windows 仓库用于保存交付文件和本地 Git 提交；WSL 副本用于构
 
 干净基线 `492da09` 的重复回归暴露两个与目录优化无关的竞态。其一是 VirtIO 完成中断在 used ring 回收结束后才 ACK，导致新完成可能被陈旧 ACK 清除；挂死时 `last_used_idx=30637`、`used->idx=30638` 而中断状态为 0。其二是多个 CPU 同时轮询 PL011 破坏性接收寄存器，导致重定向下一条命令出现伪字符。
 
-修复将 VirtIO ACK 移到回收之前并加入屏障，将 UART 输入轮询限制到 CPU 0。新增 `repeat_final.py` 串行重复 Final 并逐轮检查四个成功标记。根因、GDB 证据、修复不变量和重复回归结果见 `docs/reliability-final-races.md`。
+修复将 VirtIO ACK 移到回收之前并加入屏障，将 UART 输入轮询限制到 CPU 0。新增 `repeat_final.py` 串行重复 Final 并逐轮检查 `USERTESTS/MMAPTEST/SHELL_IO/CONSOLE_EOF/FILESYSTEM_SMOKE` 五个成功标记。根因、GDB 证据、修复不变量和重复回归结果见 `docs/reliability-final-races.md`。
 
 ## 12. inode 分配滚动扫描优化（2026-11-29）
 

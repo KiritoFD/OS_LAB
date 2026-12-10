@@ -1,15 +1,15 @@
 CPU 0: hello
+CPU 3: hello
 CPU 2: hello
+CPU 1: hello
 Hello, world! (Core 0)
 [0;32m[Test] Starting disk test. [0m
-CPU 3: hello
 [0;32m[Test] Checking data correctness...[0m
-CPU 1: hello
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 169940066 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 140617359 cycles, speed: 0.8 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 193310175 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 167122138 cycles, speed: 0.7 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device
@@ -67,6 +67,28 @@ shared_mmap_test: OK
 heap_test starting
 heap_test: OK (break=0x1000000)
 mmaptest: all tests succeeded
+$ mkdir qt-dir-38947
+$ echo hello > qt-38947.txt
+$ cat qt-38947.txt
+hello
+$ ls
+.              4000 1 1040
+..             4000 1 1040
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 34392
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 38248
+mmaptest       8000 11 42360
+console        0 12 0
+qt-dir-38947   4000 15 32
+qt-38947.txt   8000 16 6
+$ echo device-write > console
+device-write
 $ echo alpha > qt-io.txt
 $ cat qt-io.txt
 alpha
@@ -82,4 +104,7 @@ $ echo quxp  k
 quk
 $ echo junk         echo clean
 clean
-$ ^Dinit: starting sh
+$ cat < console
+console-read-payload
+^Dconsole-read-payload
+$ init: starting sh

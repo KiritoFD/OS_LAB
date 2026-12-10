@@ -51,9 +51,9 @@ docker run --rm -it -v "$PWD:/os" aarch64-os-lab
 ./scripts/verify.sh
 ```
 
-该入口串行执行 Lab1（三次）、Lab2、Lab3、干净 Mock 构建下的 Lab5/Lab6、目录块边界与空洞测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、缓存崩溃注入、缓存所有权交接压力测试、事务对象池正确性测试、三轮缓存/分配/目录/inode 分配/内存 inode 查找基准和 Final QEMU 回归。结果保存于 `docs/logs/`，不能只凭脚本退出码代替功能断言。
+该入口串行执行 Lab1（三次）、Lab2、Lab3、干净 Mock 构建下的 Lab5/Lab6、目录块边界与空洞测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、缓存崩溃注入、缓存所有权交接压力测试、事务对象池正确性测试、三轮缓存/分配/目录/inode 分配/内存 inode 查找基准和 Final QEMU 回归。Final 回归会验证 `usertests`、`mmaptest`、课程要求的 `mkdir/echo重定向/cat/ls` 文件系统命令、多级管道与 Console 编辑。结果保存于 `docs/logs/`，不能只凭脚本退出码代替功能断言。
 
-需要重复验证间歇性竞态时，可串行运行 `python3 docs/tools/repeat_final.py --runs 30`；脚本保存每轮日志，并要求 `USERTESTS`、`MMAPTEST`、`SHELL_IO`、`CONSOLE_EOF` 四个标记全部出现。
+需要重复验证间歇性竞态时，可串行运行 `python3 docs/tools/repeat_final.py --runs 30`；脚本保存每轮日志，并要求 `USERTESTS`、`MMAPTEST`、`SHELL_IO`、`CONSOLE_EOF`、`FILESYSTEM_SMOKE`、`DEVICE_FILE` 六个标记全部出现。
 
 最近一次完整串行门禁结果：
 
@@ -73,10 +73,10 @@ In-memory inode index: inode_index_test OK
 Cache crash injection: 22/22
 Cache ownership handoff: cache_handoff_test OK
 Cache transaction pool: cache_pool_test OK
-Final: USERTESTS / MMAPTEST / SHELL_IO / CONSOLE_EOF 全部 OK
+Final: USERTESTS / MMAPTEST / SHELL_IO / CONSOLE_EOF / FILESYSTEM_SMOKE / DEVICE_FILE 全部 OK
 ```
 
-2026-12-11 又在 GitHub 发布快照的干净导出 `/root/OS_LAB-github` 中，从头构建 musl、内核、用户程序和磁盘镜像，并重新通过 `./scripts/verify.sh`。本轮 Lab1 三次 `Usage` 为 1186、1185、1184；Lab2 `proc_test PASS`；Lab3 `vm_test PASS`、`user_proc_test PASS`；Lab5 缓存 23/23；Lab6 inode 八项通过；Final 四项全部 OK。详细日志见 `docs/logs/lab1-gate-run*.log`、`lab2-gate-run1.log`、`lab3-gate-run1.log`、`lab5-cache-test.log`、`lab6-inode-test.log`、`final-build.log` 和 `final-regression-native.log`。
+2026-12-11 又在 GitHub 发布快照的干净导出 `/root/OS_LAB-github` 中，从头构建 musl、内核、用户程序和磁盘镜像，并重新通过 `./scripts/verify.sh`。本轮 Lab1 三次 `Usage` 为 1186、1185、1184；Lab2 `proc_test PASS`；Lab3 `vm_test PASS`、`user_proc_test PASS`；Lab5 缓存 23/23；Lab6 inode 八项通过；Final 六项全部 OK。Final 的 `FILESYSTEM_SMOKE` 覆盖普通文件和目录操作，`DEVICE_FILE` 覆盖 Console inode 的设备读写。详细日志见 `docs/logs/lab1-gate-run*.log`、`lab2-gate-run1.log`、`lab3-gate-run1.log`、`lab5-cache-test.log`、`lab6-inode-test.log`、`final-build.log` 和 `final-regression-native.log`。
 
 ## 优化成果
 

@@ -1,8 +1,8 @@
-CPU 0: hello
 CPU 1: hello
 CPU 2: hello
+CPU 0: hello
 CPU 3: hello
-Hello, world! (Core 0)
+Hello, world! (Core 1)
 vm_test
 vm_test PASS
 user_proc_test
@@ -53,31 +53,31 @@ pid 7 killed
 pid 6 killed
 user_proc_test PASS
 Runtime:
-CPU 0: 46458
-CPU 1: 46359
-CPU 2: 46166
-CPU 3: 46225
-Proc 0: 7847
-Proc 1: 12335
-Proc 2: 10951
-Proc 3: 10763
-Proc 4: 7627
-Proc 5: 12346
-Proc 6: 8086
-Proc 7: 7705
-Proc 8: 7832
-Proc 9: 7629
-Proc 10: 7588
-Proc 11: 7811
-Proc 12: 7740
-Proc 13: 7717
-Proc 14: 7689
-Proc 15: 7711
-Proc 16: 7585
-Proc 17: 7561
-Proc 18: 7667
-Proc 19: 7558
-Proc 20: 7669
-Proc 21: 7791
+CPU 0: 46390
+CPU 1: 46069
+CPU 2: 46410
+CPU 3: 46240
+Proc 0: 7244
+Proc 1: 8388
+Proc 2: 12346
+Proc 3: 9241
+Proc 4: 5121
+Proc 5: 8371
+Proc 6: 8492
+Proc 7: 8343
+Proc 8: 8411
+Proc 9: 8698
+Proc 10: 8560
+Proc 11: 8530
+Proc 12: 8388
+Proc 13: 8625
+Proc 14: 8585
+Proc 15: 8569
+Proc 16: 8380
+Proc 17: 8363
+Proc 18: 8435
+Proc 19: 8463
+Proc 20: 8355
+Proc 21: 7201
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
