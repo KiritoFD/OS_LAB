@@ -1,0 +1,36 @@
+name: Course lab gates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "os-kernel/**"
+      - ".github/workflows/course-labs.yml"
+  pull_request:
+    paths:
+      - "os-kernel/**"
+      - ".github/workflows/course-labs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: course-lab-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit the published delivery snapshot
+        run: python3 os-kernel/scripts/audit.py
+
+      - name: Install build and emulation dependencies
+        run: os-kernel/scripts/setup-wsl.sh --install
+
+      - name: Build and run all course gates serially
+        run: os-kernel/scripts/verify.sh

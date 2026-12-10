@@ -29,4 +29,8 @@ QEMU 启动后会在串口显示内核启动、块设备测试、MBR 分区和 s
 - [阶段优化记录](os-kernel/docs/optimization-01-baseline.md)
 - [验证脚本与原始日志](os-kernel/docs/tools/README.md)
 
+## 自动验证
+
+GitHub Actions 会在 `os-kernel/` 内容发生变化时，于 Ubuntu 24.04 干净环境运行交付审计和 `os-kernel/scripts/verify.sh`。该门禁串行覆盖 Lab1–Lab6 与 Final，避免多个 QEMU 实例并发写同一磁盘镜像。
+
 完整源码快照在 2026-12-10 从课程内层工作副本导出，来源提交为 `d0cd6d8`，同时包含导出时内层工作区尚未提交的文件修改。快照不含内层 Git 元数据、编译目录、生成的 musl 库和可重新生成的磁盘镜像；构建脚本会按需生成这些产物。为兼容 Windows 文件系统保留名，快照将驱动头文件 `src/driver/aux.h` 改名为 `src/driver/aux_device.h`，并同步更新引用；内层工作副本保持原样。
