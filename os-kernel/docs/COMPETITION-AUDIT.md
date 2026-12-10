@@ -1,10 +1,10 @@
 # 竞赛交付审计
 
-审计日期：2026-11-30　范围：内核实现方向的本地交付包
+审计日期：2026-12-11　范围：GitHub 外层仓库内的 `os-kernel/` 发布快照
 
 ## 结论
 
-工程、设计文档、过程资料和自动化验证已可在干净 Linux/WSL 环境重建。完整串行门禁返回 0。当前尚未执行外部推送或竞赛平台发布，因为托管平台、目标仓库/组织和凭证处理方式尚未确定；这一项不能以本地审计通过代替。
+工程、设计文档、过程资料和自动化验证已在 GitHub 外层仓库的独立发布快照中保存。2026-12-11 从该快照在 WSL2 Ubuntu 原生文件系统重建 musl、AArch64 内核、用户程序和磁盘镜像，完整串行门禁返回 0。发布快照不含 Git 元数据、构建目录、生成库或磁盘镜像，构建脚本可从源码重新生成这些产物。
 
 ## 赛题逐项对应
 
@@ -21,7 +21,7 @@
 | 阶段过程资料 | `docs/optimization-01-baseline.md`、`docs/optimization-02-cache-index.md`、`docs/optimization-03-allocation-hint.md`、`docs/optimization-04-directory-scan.md`、`docs/optimization-05-inode-allocation.md`、`docs/optimization-06-cache-handoff.md`、`docs/optimization-07-inode-index.md`、`docs/optimization-08-inode-alloc-scan.md`、`docs/optimization-09-bitmap-word-scan.md`、`docs/optimization-10-inode-write-sync.md`、`docs/optimization-11-file-io-chunking.md`、`docs/optimization-12-inode-clear-batch.md`、`docs/optimization-13-inode-map-retention.md`、`docs/optimization-14-cache-object-pool.md`、`docs/optimization-15-directory-map-retention.md`、`docs/optimization-16-file-table-freelist.md`、`docs/optimization-17-directory-name-compare.md`、`docs/optimization-18-spinlock-atomic-acquire.md`、`docs/optimization-19-directory-name-length.md`、`docs/reliability-final-races.md`、`docs/HANDOVER.md` | 通过 |
 | 开发历史 | Git 提交记录 | 部分受限；优化 12–16 原提交对象在本地回退后丢失，成果已从 WSL 工作树恢复并另存提交，不能等同于完整逐提交历史 |
 | 实验报告 | `docs/24300240055-lab0.md` 至 `lab6.md`、`final.md` 及 PDF | 通过；截图由真实日志生成 |
-| 平台公开代码与文档 | 外部平台 | 待发布；未猜测平台或使用含凭证的 remote |
+| GitHub 公开代码与文档 | 外层仓库 `KiritoFD/OS_LAB` 的 `os-kernel/` | 已发布；来源内层工作副本提交 `d0cd6d8`，包含导出时未提交修改，未复制内层 Git 元数据 |
 
 ## 自动化检查
 
@@ -31,7 +31,7 @@
 - README、总体设计、交接文档、竞赛审计、工具说明和各优化记录中的本地 Markdown 链接无断链。
 - 419 个第一方文本文件扫描未发现私钥、URL 内嵌凭证或常见令牌模式。
 - 已保存日志中的 `cache_alloc_test: OK`、`cache_crash_test: OK`、23/23 缓存测试、目录正确性测试、`inode_alloc_test: OK`、20 次 inode 并发重复测试、缓存 handoff 测试与 20 次重复、`inode_index_test: OK` 与 20 次重复、严格 UBSan、三类分配与目录基准、inode 分配、缓存交接、内存 inode 索引、表块分组扫描、位图分组字扫描、inode 写入同步合并 A/B、普通文件 I/O 基线失败与恢复、20 次重复与严格 UBSan、inode 清理批量释放测试与 20 次重复、五轮 A/B、三轮基准、严格 UBSan、完整门禁、间接块映射测试与 20 次重复、五轮 A/B、三轮门禁基准、22 个恢复点、完整门禁、事务对象池独立测试、官方缓存 23 项、20 次重复、严格 UBSan 与 22 个恢复点、五轮和九轮 A/B 及统计、完整门禁、目录间接块映射独立测试与 20 次重复、严格 UBSan 与 22 个恢复点、九轮 A/B 及统计、三轮门禁基准、完整门禁、文件表基线失败与独立测试、20 次重复、严格 UBSan 与 22 个恢复点、九轮 A/B 及统计、三轮门禁基准、完整门禁、目录名称固定槽独立测试、20 次重复、严格 UBSan 与 22 个恢复点、九轮 A/B 及统计、目录项提前 NUL 测试、名称长度候选基线和候选各 20 次严格 UBSan、九轮 A/B 及完整门禁、真实自旋锁独立测试、基线与候选各 20 次重复、三负载九轮 A/B 及统计、反汇编与最终完整门禁、30 轮 Final 重复汇总和 Final 四项标记均存在。
-- 三十五个公开执行入口在 Git 索引中保留 `100755` 模式，并通过 `bash -n` 或 Python 语法检查。
+- 三十五个公开执行入口在发布快照 Git 索引中保留 `100755` 模式，并通过 `bash -n` 或 Python 语法检查。2026-12-11 干净构建和课程总门禁的原始结果见本目录的 `gate-image-build.log`、Lab1–Lab3 门禁日志、Lab5/Lab6 与专项测试日志、`final-build.log` 和 `final-regression-native.log`。
 - `git diff --check` 无源代码空白错误；`docs/logs/*.log` 作为原始生成证据保留编译图和测试输出的行尾空格，并在 `.gitattributes` 中单独豁免 `blank-at-eol` 检查。
 
 扫描不读取 `.git/config`，不回显匹配内容，也不替代发布前对目标平台凭证的检查。`musl/` 与引导固件作为第三方材料保留各自许可；`boot/COPYING.linux` 和 `boot/LICENCE.broadcom` 均在交付中。
@@ -40,6 +40,7 @@
 
 | 验证 | 本轮结果 | 证据 |
 |---|---|---|
+| GitHub `os-kernel/` 干净快照重建 | WSL2 Ubuntu 原生目录中重新构建 musl、内核、用户程序与磁盘镜像成功 | `libc-build.log`、`gate-image-build.log`、`final-build.log` |
 | 干净 libc + 内核 + 用户程序 + raw 镜像重建 | 成功 | [reproducible-build.log](logs/reproducible-build.log) |
 | Lab1 三次分配器压力 | 三次 PASS，Usage=1187/1185/1188 | `docs/logs/spinlock-full-gate.log` 与对应 Lab1 门禁日志 |
 | Lab2 进程 | `proc_test PASS` | Lab2 门禁日志 |
@@ -81,5 +82,5 @@ CONSOLE_EOF: OK
 - Dockerfile 已提供，但本轮未实际执行 Docker 构建；已验证的是原生 Ubuntu/WSL 路径。
 - 没有在真实 AArch64 开发板或真实掉电硬件上测试，文件系统可靠性结论限于课程块设备契约。
 - 共享文件页注册表、固定哈希桶、固定 65,536 项文件表、eager Exec、无交换空间等限制已在设计文档公开。
-- 外部托管平台、目标仓库和组织尚未确定；本地 remote 可能带凭证，不能直接复制到文档或公开日志。
+- Dockerfile 已提供，本轮实际验证使用 WSL2 Ubuntu 原生构建环境。
 - 发布前应新建不含凭证的公开 remote，确认平台要求的许可证与署名，重新运行审计和完整回归，再推送并核对平台上的源码、报告、PDF、图片和提交历史。

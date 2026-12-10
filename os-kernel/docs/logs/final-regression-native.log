@@ -1,15 +1,15 @@
 CPU 0: hello
 CPU 1: hello
-CPU 2: hello
 CPU 3: hello
+CPU 2: hello
 Hello, world! (Core 0)
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 199718628 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 150111683 cycles, speed: 0.8 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 203008037 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 187023703 cycles, speed: 0.6 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device

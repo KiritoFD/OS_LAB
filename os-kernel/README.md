@@ -26,11 +26,11 @@
 
 ```bash
 cd ~
-git clone <你的公开仓库地址> OS_LAB
-cd OS_LAB
+git clone https://github.com/KiritoFD/OS_LAB.git OS_LAB
+cd OS_LAB/os-kernel
 ./scripts/setup-wsl.sh --install   # 仅首次；普通用户需要 sudo
 ./scripts/build.sh                 # 构建 musl、内核、用户程序和 sd.img
-./scripts/run.sh                   # 串行启动 QEMU，Ctrl-A X 退出
+./scripts/run.sh                   # 串行启动 QEMU，按 Ctrl+C 退出
 ```
 
 `setup-wsl.sh` 不带参数时只检查环境；`build.sh` 可从任意工作目录调用，默认输出到 `build/`，可用 `BUILD_DIR` 和 `JOBS` 覆盖。`run.sh` 使用文件锁避免两个进程同时写 raw 镜像。若需 GDB，在另一个终端运行 `gdb-multiarch build/src/kernel8.elf`，连接 `localhost:1234`。
@@ -75,6 +75,8 @@ Cache ownership handoff: cache_handoff_test OK
 Cache transaction pool: cache_pool_test OK
 Final: USERTESTS / MMAPTEST / SHELL_IO / CONSOLE_EOF 全部 OK
 ```
+
+2026-12-11 又在 GitHub 发布快照的干净导出 `/root/OS_LAB-github` 中，从头构建 musl、内核、用户程序和磁盘镜像，并重新通过 `./scripts/verify.sh`。本轮 Lab1 三次 `Usage` 为 1186、1185、1184；Lab2 `proc_test PASS`；Lab3 `vm_test PASS`、`user_proc_test PASS`；Lab5 缓存 23/23；Lab6 inode 八项通过；Final 四项全部 OK。详细日志见 `docs/logs/lab1-gate-run*.log`、`lab2-gate-run1.log`、`lab3-gate-run1.log`、`lab5-cache-test.log`、`lab6-inode-test.log`、`final-build.log` 和 `final-regression-native.log`。
 
 ## 优化成果
 
