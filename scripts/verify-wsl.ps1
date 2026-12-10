@@ -20,14 +20,19 @@ wsl.exe -d $Distro -- bash -lc "tar -C '$wslSnapshot' --exclude='./build' --excl
 if ($LASTEXITCODE -ne 0) {
     throw "Cannot copy the source snapshot to native WSL storage."
 }
+wsl.exe -d $Distro -- cp "$wslSnapshot/src/user/usertests/main.c" "$linuxCopy/src/user/usertests/main.c"
+if ($LASTEXITCODE -ne 0) { throw "Cannot copy the current user-test source into WSL." }
+wsl.exe -d $Distro -- cp "$wslSnapshot/src/kernel/syscallno.h" "$linuxCopy/src/kernel/syscallno.h"
+if ($LASTEXITCODE -ne 0) { throw "Cannot copy the current syscall table into WSL." }
 wsl.exe -d $Distro -- cp "$wslSnapshot/docs/assets/final-filesystem-smoke.png" "$linuxCopy/docs/assets/final-filesystem-smoke.png"
 if ($LASTEXITCODE -ne 0) { throw "Cannot copy the Final smoke-test screenshot to WSL." }
 wsl.exe -d $Distro -- cp "$wslSnapshot/docs/24300240055-final.pdf" "$linuxCopy/docs/24300240055-final.pdf"
 if ($LASTEXITCODE -ne 0) { throw "Cannot copy the Final report PDF to WSL." }
 
 $install = if ($InstallDependencies) { " --install" } else { "" }
+$verifyCommand = 'scripts/verify.sh > docs/logs/verify-console.log 2>&1; result=$?; tail -n 80 docs/logs/verify-console.log; exit $result'
 try {
-    wsl.exe -d $Distro -- bash -lc "cd '$linuxCopy' && git init -q && git add -A && find scripts docs/tools -type f \\( -name '*.sh' -o -name '*.py' \\) -exec chmod +x {} + && chmod +x boot/generate-image.py musl/configure && OS_LAB_AUDIT_PREFLIGHT=1 python3 scripts/audit.py && scripts/setup-wsl.sh$install && scripts/verify.sh"
+    wsl.exe -d $Distro -- bash -lc "cd '$linuxCopy' && git init -q && git add -A && find scripts docs/tools -type f \\( -name '*.sh' -o -name '*.py' \\) -exec chmod +x {} + && chmod +x boot/generate-image.py musl/configure && OS_LAB_AUDIT_PREFLIGHT=1 python3 scripts/audit.py && scripts/setup-wsl.sh$install && $verifyCommand"
     $verifyExit = $LASTEXITCODE
 
     if ($verifyExit -eq 0) {
@@ -43,8 +48,8 @@ try {
             "optimization-inode-results.log", "cache-alloc-scan-results.log",
             "inode-write-results.log", "inode-clear-results.log", "inode-map-results.log",
             "inode-directory-results.log", "file-table-results.log", "spinlock-test.log",
-        "final-build.log", "final-qtests-output.log", "final-regression-native.log",
-        "final-regression-summary.log"
+            "final-build.log", "final-qtests-output.log", "final-regression-native.log",
+            "final-regression-summary.log"
         )
         foreach ($name in $logNames) {
             $source = "$linuxCopy/docs/logs/$name"
@@ -54,6 +59,8 @@ try {
             wsl.exe -d $Distro -- cp $source $target
             if ($LASTEXITCODE -ne 0) { throw "Could not copy gate evidence: $name" }
         }
+        wsl.exe -d $Distro -- cp "$linuxCopy/src/user/usertests/main.c" "$wslSnapshot/src/user/usertests/main.c"
+        if ($LASTEXITCODE -ne 0) { throw "Could not copy the tested user-test source back." }
         wsl.exe -d $Distro -- cp "$linuxCopy/docs/COMPETITION-AUDIT.md" "$wslSnapshot/docs/COMPETITION-AUDIT.md"
         if ($LASTEXITCODE -ne 0) { throw "Could not copy the updated delivery audit." }
         wsl.exe -d $Distro -- cp "$linuxCopy/docs/24300240055-final.pdf" "$wslSnapshot/docs/24300240055-final.pdf"
@@ -63,9 +70,13 @@ try {
     }
 }
 finally {
-    wsl.exe -d $Distro -- bash -lc "rm -rf '$linuxCopy'"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not remove the temporary WSL verification snapshot."
+    if ($verifyExit -eq 0) {
+        wsl.exe -d $Distro -- bash -lc "rm -rf '$linuxCopy'"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not remove the temporary WSL verification snapshot."
+        }
+    } else {
+        Write-Host "Verification failed; diagnostic snapshot retained at $linuxCopy"
     }
 }
 

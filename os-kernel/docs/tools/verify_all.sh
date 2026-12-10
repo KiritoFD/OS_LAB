@@ -181,9 +181,11 @@ QTEST_GUEST_LOG=docs/logs/final-regression-native.log \
 python3 - <<'PY'
 from pathlib import Path
 out = Path("docs/logs/final-qtests-output.log").read_text()
+guest = Path("docs/logs/final-regression-native.log").read_text(errors="replace")
+if "dup3 test ok" not in out or "dup3 test ok" not in guest:
+    raise SystemExit("dup3 user test did not pass in QEMU")
 # The optional device-file test must observe the typed payload twice: once as
 # UART echo and once as bytes returned by cat through the console inode.
-guest = Path("docs/logs/final-regression-native.log").read_text(errors="replace")
 if guest.count("console-read-payload") < 2:
     raise SystemExit("console device-file read did not return input")
 for marker in ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK",

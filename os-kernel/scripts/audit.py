@@ -634,6 +634,7 @@ markers = {
         "$ mkdir qt-dir-", "$ echo hello > qt-", "$ cat qt-", "hello",
         "$ ls", "qt-dir-", "qt-", "$ echo device-write > console",
         "device-write", "$ cat < console", "console-read-payload"],
+    "docs/logs/final-regression-native.log": ["dup3 test ok"],
     "docs/logs/final-repeat-summary.log": ["runs=30", "failures=[]"],
     "docs/logs/final-virtio-race-evidence.log": [
         "disk.virtq.last_used_idx = 30637", "disk.virtq.used->idx = 30638",
@@ -666,7 +667,7 @@ for name, required in markers.items():
 
 guest_log = (ROOT / "docs/logs/final-regression-native.log").read_text(
     encoding="utf-8", errors="replace")
-if guest_log.count("console-read-payload") < 2:
+if not preflight and guest_log.count("console-read-payload") < 2:
     errors.append("console device-file log lacks UART echo and returned payload")
 
 # The latest optimization has multi-run evidence; verify its structure rather

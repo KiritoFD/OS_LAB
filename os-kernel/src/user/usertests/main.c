@@ -167,7 +167,7 @@ static void require(int condition, const char *message)
 
 void fdtest(void)
 {
-    int dirfd, fd, dupfd;
+    int dirfd, fd, dupfd, replacefd, dup3fd;
     struct stat st;
     char data[16] = {0};
     struct iovec iov[2];
@@ -195,7 +195,29 @@ void fdtest(void)
     require(dupfd >= 0 && (fcntl(dupfd, F_GETFD) & FD_CLOEXEC) == 0,
             "F_DUPFD clears FD_CLOEXEC");
     close(dupfd);
+
+    printf("dup3 test\n");
+    replacefd = openat(dirfd, "replace", O_CREAT | O_RDWR, 0600);
+    require(replacefd >= 0 && write(replacefd, "victim", 6) == 6,
+            "prepare dup3 target descriptor");
+    /* The target is open on another file, so dup3 must replace that handle. */
+    dup3fd = dup3(fd, replacefd, O_CLOEXEC);
+    require(dup3fd == replacefd &&
+            (fcntl(dup3fd, F_GETFD) & FD_CLOEXEC) != 0,
+            "dup3 replaces target and installs FD_CLOEXEC");
+    require(dup3(dup3fd, dup3fd, 0) == -1 && errno == EINVAL,
+            "dup3 rejects identical descriptors");
+    require(fcntl(dup3fd, F_SETFD, 0) == 0 &&
+            dup3(fd, dup3fd, 0) == dup3fd &&
+            (fcntl(dup3fd, F_GETFD) & FD_CLOEXEC) == 0,
+            "dup3 replaces target and clears FD_CLOEXEC");
+    require(write(dup3fd, "d", 1) == 1, "dup3 shares open-file offset");
+    require(lseek(fd, 0, SEEK_SET) == 0 &&
+            read(dup3fd, data, 4) == 4 && memcmp(data, "abcd", 4) == 0,
+            "dup3 shares open-file description");
+    close(dup3fd);
     close(fd);
+    printf("dup3 test ok\n");
 
     iov[0].iov_base = "hello";
     iov[0].iov_len = 5;
@@ -215,6 +237,7 @@ void fdtest(void)
     close(fd);
     require(unlinkat(dirfd, "vector", 0) == 0, "unlinkat vector");
     require(unlinkat(dirfd, "item", 0) == 0, "unlinkat item");
+    require(unlinkat(dirfd, "replace", 0) == 0, "unlink dup3 target file");
 
     require(mkdirat(dirfd, "sub", 0700) == 0, "mkdirat sub");
     require(unlinkat(dirfd, "sub", 0) == -1, "unlink directory without flag");

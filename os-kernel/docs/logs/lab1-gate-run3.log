@@ -1,13 +1,13 @@
+CPU 2: hello
+CPU 3: hello
 CPU 0: hello
 CPU 1: hello
-CPU 3: hello
-CPU 2: hello
 Hello, world! (Core 0)
 
 
 kalloc_test
 Total: 3665447
-Usage: 1186
+Usage: 1187
 kalloc_test PASS
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m

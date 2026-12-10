@@ -116,6 +116,8 @@ try:
     out = send(b"usertests\n", COMMAND_TIMEOUT)
     require(not re.search(rb"error:|failed!|panic|PROC CORRUPTION", out, re.I),
             "usertests reported a failure", out)
+    require(b"dup3 test ok" in out,
+            "usertests did not verify dup3 descriptor semantics", out)
     print("USERTESTS: OK", flush=True)
 
     out = send(b"mmaptest\n", 120)

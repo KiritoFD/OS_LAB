@@ -19,6 +19,7 @@
 
 #define SYS_tid_address 96
 #define SYS_ioctl 29
+#define SYS_dup3 24
 #define SYS_sigprocmask 135
 #define SYS_wait4 260
 #define SYS_exit_group 94
