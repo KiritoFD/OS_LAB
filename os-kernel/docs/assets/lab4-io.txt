@@ -1,0 +1,24 @@
+CPU 2: hello
+CPU 3: hello
+CPU 0: hello
+CPU 1: hello
+Hello, world! (Core 2)
+[Test] Starting disk test.
+[Test] Checking data correctness...
+[Test] Data correctness verified.
+[Test] Measuring read speed...
+[Test] Read 2097152B (2MB), time: 123468203 cycles, speed: 1.0 MB/s
+[Test] Measuring write speed...
+[Test] Write 2097152B (2MB), time: 388349141 cycles, speed: 0.3 MB/s
+[Test] io_test PASS
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+init: starting sh
+$

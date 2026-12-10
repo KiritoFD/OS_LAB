@@ -1,0 +1,8 @@
+sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK

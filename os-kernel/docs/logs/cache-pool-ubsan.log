@@ -1,0 +1,76 @@
+UBSAN_FLAGS=-fsanitize=undefined -fno-sanitize-recover=all
+=== cache_pool_test ===
+sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+=== cache_crash_test ===
+checkpoint write 1/22: recovered
+checkpoint write 2/22: recovered
+checkpoint write 3/22: recovered
+checkpoint write 4/22: recovered
+checkpoint write 5/22: recovered
+checkpoint write 6/22: recovered
+checkpoint write 7/22: recovered
+checkpoint write 8/22: recovered
+checkpoint write 9/22: recovered
+checkpoint write 10/22: recovered
+checkpoint write 11/22: recovered
+checkpoint write 12/22: recovered
+checkpoint write 13/22: recovered
+checkpoint write 14/22: recovered
+checkpoint write 15/22: recovered
+checkpoint write 16/22: recovered
+checkpoint write 17/22: recovered
+checkpoint write 18/22: recovered
+checkpoint write 19/22: recovered
+checkpoint write 20/22: recovered
+checkpoint write 21/22: recovered
+checkpoint write 22/22: recovered
+cache_crash_test: OK
+=== inode_test ===
+(info) "init" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "dir" passed.
+=== cache_bench ===
+txn_1block: 30.338 ms, 1.517 us/op, reads=0 writes=80000
+txn_10blocks: 39.586 ms, 7.917 us/op, reads=0 writes=110000
+hot_lookup: 40.400 ms, 0.135 us/op, reads=0 writes=0
+UBSAN_EXIT=0

@@ -1,0 +1,2 @@
+inode_lookup_names: full14 empty NUL-tail common-prefix OK
+inode_lookup_test: OK

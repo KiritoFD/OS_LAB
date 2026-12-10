@@ -1,0 +1,5 @@
+baseline=7a8fc2f:src/fs/file.c
+file_io_test: write must reuse one PAGE_SIZE / 2 kernel buffer
+BASELINE_EXIT=1
+optimized_file_restored=yes
+file_io_test: OK

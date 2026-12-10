@@ -1,0 +1,180 @@
+round=1 variant=baseline
+lookup_direct12_first: 16.563 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 219.836 ms, 2.198 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 199.674 ms, 1.997 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 17.108 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 147.625 ms, 14.763 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 144.948 ms, 14.495 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.681 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 182.985 ms, 60.995 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 185.455 ms, 61.818 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=1 variant=optimized
+lookup_direct12_first: 19.358 ms, 0.097 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 175.218 ms, 1.752 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 129.948 ms, 1.299 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.558 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 132.970 ms, 13.297 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 127.013 ms, 12.701 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.613 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 165.396 ms, 55.132 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 164.296 ms, 54.765 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=2 variant=optimized
+lookup_direct12_first: 17.438 ms, 0.087 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 163.384 ms, 1.634 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 130.662 ms, 1.307 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.437 ms, 0.082 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 131.746 ms, 13.175 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 127.083 ms, 12.708 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.985 ms, 0.090 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 169.297 ms, 56.432 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 176.481 ms, 58.827 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=2 variant=baseline
+lookup_direct12_first: 16.683 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 194.030 ms, 1.940 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 188.915 ms, 1.889 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.217 ms, 0.081 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 139.998 ms, 14.000 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 141.450 ms, 14.145 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.278 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 187.700 ms, 62.567 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 182.140 ms, 60.713 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=3 variant=baseline
+lookup_direct12_first: 16.822 ms, 0.084 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 198.038 ms, 1.980 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 194.377 ms, 1.944 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.687 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 145.757 ms, 14.576 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 152.377 ms, 15.238 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.565 ms, 0.088 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 187.411 ms, 62.470 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 179.639 ms, 59.880 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=3 variant=optimized
+lookup_direct12_first: 16.743 ms, 0.084 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 159.136 ms, 1.591 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 127.615 ms, 1.276 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.329 ms, 0.082 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 137.255 ms, 13.726 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 128.936 ms, 12.894 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.014 ms, 0.085 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 181.887 ms, 60.629 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 156.555 ms, 52.185 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=4 variant=optimized
+lookup_direct12_first: 17.273 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 155.237 ms, 1.552 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 124.923 ms, 1.249 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.529 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 138.687 ms, 13.869 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 128.929 ms, 12.893 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.015 ms, 0.085 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 166.929 ms, 55.643 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 154.765 ms, 51.588 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=4 variant=baseline
+lookup_direct12_first: 16.579 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 195.034 ms, 1.950 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 196.256 ms, 1.963 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 18.909 ms, 0.095 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 153.250 ms, 15.325 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 146.472 ms, 14.647 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.571 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 179.511 ms, 59.837 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 180.327 ms, 60.109 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=5 variant=baseline
+lookup_direct12_first: 16.694 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 211.142 ms, 2.111 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 199.672 ms, 1.997 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.964 ms, 0.085 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 148.153 ms, 14.815 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 143.013 ms, 14.301 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.597 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 185.327 ms, 61.776 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 194.494 ms, 64.831 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=5 variant=optimized
+lookup_direct12_first: 17.147 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 156.380 ms, 1.564 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 127.336 ms, 1.273 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.934 ms, 0.085 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 133.395 ms, 13.340 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 123.734 ms, 12.373 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.250 ms, 0.081 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 162.987 ms, 54.329 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 164.635 ms, 54.878 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=6 variant=optimized
+lookup_direct12_first: 16.634 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 163.168 ms, 1.632 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 125.760 ms, 1.258 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.369 ms, 0.082 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 132.356 ms, 13.236 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 123.245 ms, 12.325 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 16.079 ms, 0.080 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 162.557 ms, 54.186 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 167.808 ms, 55.936 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=6 variant=baseline
+lookup_direct12_first: 16.608 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 204.062 ms, 2.041 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 191.628 ms, 1.916 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 16.337 ms, 0.082 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 145.314 ms, 14.531 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 141.273 ms, 14.127 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.100 ms, 0.085 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 200.078 ms, 66.693 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 184.914 ms, 61.638 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=7 variant=baseline
+lookup_direct12_first: 16.560 ms, 0.083 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 199.135 ms, 1.991 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 198.233 ms, 1.982 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 17.317 ms, 0.087 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 152.181 ms, 15.218 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 149.787 ms, 14.979 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.572 ms, 0.088 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 227.303 ms, 75.768 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 225.893 ms, 75.298 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=7 variant=optimized
+lookup_direct12_first: 17.161 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 163.758 ms, 1.638 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 150.213 ms, 1.502 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 21.290 ms, 0.106 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 151.404 ms, 15.140 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 145.761 ms, 14.576 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.681 ms, 0.088 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 205.280 ms, 68.427 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 162.721 ms, 54.240 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=8 variant=optimized
+lookup_direct12_first: 17.308 ms, 0.087 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 177.932 ms, 1.779 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 131.082 ms, 1.311 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 17.779 ms, 0.089 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 155.213 ms, 15.521 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 132.550 ms, 13.255 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.771 ms, 0.089 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 176.393 ms, 58.798 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 180.513 ms, 60.171 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=8 variant=baseline
+lookup_direct12_first: 28.361 ms, 0.142 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 208.840 ms, 2.088 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 193.000 ms, 1.930 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 17.107 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 144.855 ms, 14.485 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 143.788 ms, 14.379 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.226 ms, 0.086 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 184.362 ms, 61.454 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 190.746 ms, 63.582 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=9 variant=baseline
+lookup_direct12_first: 22.782 ms, 0.114 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 220.683 ms, 2.207 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 220.657 ms, 2.207 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 19.324 ms, 0.097 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 156.174 ms, 15.617 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 166.875 ms, 16.687 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 17.554 ms, 0.088 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 211.937 ms, 70.646 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 213.026 ms, 71.009 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+round=9 variant=optimized
+lookup_direct12_first: 32.399 ms, 0.162 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_direct12_tail: 186.990 ms, 1.870 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_direct12_miss: 152.908 ms, 1.529 us/op, acquires=1200000 releases=1200000 indirect=0 reads=0 writes=0
+lookup_indirect32_first: 17.905 ms, 0.090 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect32_tail: 164.665 ms, 16.466 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect32_miss: 139.036 ms, 13.904 us/op, acquires=330000 releases=330000 indirect=10000 reads=330000 writes=0
+lookup_indirect140_first: 20.802 ms, 0.104 us/op, acquires=200000 releases=200000 indirect=0 reads=0 writes=0
+lookup_indirect140_tail: 193.928 ms, 64.643 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0
+lookup_indirect140_miss: 186.414 ms, 62.138 us/op, acquires=423000 releases=423000 indirect=3000 reads=423000 writes=0

@@ -1,0 +1,2 @@
+clear_direct_12: 2.022 ms, 4.044 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 12.760 ms, 25.521 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000

@@ -1,0 +1,101 @@
+run=1 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=2 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=3 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=4 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=5 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=6 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=7 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=8 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=9 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=10 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=11 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=12 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=13 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=14 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=15 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=16 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=17 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=18 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=19 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+run=20 directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+runs=20 failures=0

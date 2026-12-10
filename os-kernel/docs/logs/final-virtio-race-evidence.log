@@ -1,0 +1,27 @@
+Final hang diagnosis excerpt
+Source: WSL baseline 492da09, gdb-multiarch attached to the QEMU gdb stub.
+The full diagnosis was captured during the intermittent multi-stage pipe timeout.
+
+=== VIRTIO STATE ===
+disk.lk.locked = 0
+disk.free_slots.val = 20
+disk.virtq.last_used_idx = 30637
+disk.virtq.used->idx = 30638
+disk.virtq.avail->idx = 30638
+VIRTIO_REG_INTERRUPT_STATUS = 0x0
+
+=== RELEVANT SLEEPING PROCESS ===
+pid=11 state=DEEPSLEEPING
+  virtio_blk_rw -> unalertable_wait_sem(&b->sem)
+  sd_read -> cache_acquire -> inode_read -> execve
+pid=12 state=DEEPSLEEPING
+  inode_lock -> namex -> namei -> execve
+
+=== INODE ===
+inode no=4 rc=2 valid=1 deleting=0 type=file links=1
+inode 4 lock: val=-1, waiter pid=12
+
+Interpretation: the used ring contained one completed request that had not been
+reaped, while the interrupt status was already zero. The old handler reaped the
+ring before ACK, so a completion between its final used-index read and ACK could
+be acknowledged without being processed, leaving the requester asleep forever.

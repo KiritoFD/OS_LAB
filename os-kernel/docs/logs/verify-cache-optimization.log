@@ -1,0 +1,301 @@
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/OS_LAB/build
+[0/2] Re-checking globbed directories...
+[1/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/56] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/56] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[7/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[8/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/56] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/56] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/56] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/56] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/56] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/56] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/56] Linking C static library src/aarch64/libaarch64.a
+[16/56] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/56] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/56] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[19/56] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[20/56] Linking C static library src/common/libcommon.a
+[21/56] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[22/56] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/56] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/56] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[25/56] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[26/56] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[28/56] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[29/56] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[31/56] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[32/56] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[33/56] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[34/56] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[35/56] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[36/56] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[37/56] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/56] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[39/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[40/56] Linking ASM static library src/user/libuser.a
+[41/56] Linking C static library src/driver/libdriver.a
+[42/56] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[43/56] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[44/56] Linking C static library src/kernel/libkernelx.a
+[45/56] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[46/56] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[47/56] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[48/56] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[49/56] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[50/56] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[51/56] Linking C static library src/test/libtest.a
+[52/56] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[53/56] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[54/56] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[55/56] Linking C static library src/fs/libfs.a
+[56/56] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab1-gate-run1.log: PASS
+Total: 3665447
+Usage: 1186
+lab1-gate-run2.log: PASS
+Total: 3665447
+Usage: 1187
+lab1-gate-run3.log: PASS
+Total: 3665447
+Usage: 1186
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/OS_LAB/build
+[0/2] Re-checking globbed directories...
+[1/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/56] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/56] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/56] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/56] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/56] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/56] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/56] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/56] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/56] Linking C static library src/aarch64/libaarch64.a
+[16/56] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/56] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/56] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/56] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/56] Linking C static library src/common/libcommon.a
+[21/56] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[22/56] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/56] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/56] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[25/56] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/56] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[28/56] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[29/56] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[31/56] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[32/56] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[33/56] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[34/56] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[35/56] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[36/56] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[37/56] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/56] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[39/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[40/56] Linking ASM static library src/user/libuser.a
+[41/56] Linking C static library src/driver/libdriver.a
+[42/56] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[43/56] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[44/56] Linking C static library src/kernel/libkernelx.a
+[45/56] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[46/56] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[47/56] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[48/56] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[49/56] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[50/56] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[51/56] Linking C static library src/test/libtest.a
+[52/56] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[53/56] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[54/56] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[55/56] Linking C static library src/fs/libfs.a
+[56/56] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab2-gate-run1.log: PASS
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/OS_LAB/build
+[0/2] Re-checking globbed directories...
+[1/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/56] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/56] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/56] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/56] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/56] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/56] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/56] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[12/56] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[13/56] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/56] Linking C static library src/aarch64/libaarch64.a
+[15/56] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[16/56] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/56] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/56] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[19/56] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[20/56] Linking C static library src/common/libcommon.a
+[21/56] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[22/56] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[23/56] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/56] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[25/56] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[26/56] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/56] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[28/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[29/56] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[31/56] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[32/56] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[33/56] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[34/56] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[35/56] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[36/56] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[37/56] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/56] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[39/56] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[40/56] Linking ASM static library src/user/libuser.a
+[41/56] Linking C static library src/driver/libdriver.a
+[42/56] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[43/56] Linking C static library src/kernel/libkernelx.a
+[44/56] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[45/56] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[46/56] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[47/56] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[48/56] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[49/56] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[50/56] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[51/56] Linking C static library src/test/libtest.a
+[52/56] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[53/56] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[54/56] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[55/56] Linking C static library src/fs/libfs.a
+[56/56] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab3-gate-run1.log: PASS
+Runtime:
+CPU 0: 43598
+CPU 1: 43423
+CPU 2: 43599
+CPU 3: 43340
+Proc 0: 12346
+Proc 1: 11120
+Proc 2: 6973
+Proc 3: 5108
+Proc 4: 7958
+Proc 5: 7803
+Proc 6: 7906
+Proc 7: 7858
+Proc 8: 7831
+Proc 9: 7819
+Proc 10: 7749
+Proc 11: 7733
+Proc 12: 7877
+Proc 13: 7847
+Proc 14: 7846
+Proc 15: 7838
+Proc 16: 7852
+Proc 17: 7673
+Proc 18: 7830
+Proc 19: 7855
+Proc 20: 7792
+Proc 21: 5346
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+
+-- The C compiler identification is GNU 14.3.0
+-- The CXX compiler identification is GNU 14.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (3.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/OS_LAB/src/fs/test/build
+[  5%] Building CXX object CMakeFiles/mock.dir/mock/arena.cpp.o
+[ 10%] Building CXX object CMakeFiles/mock.dir/mock/list.cpp.o
+[ 15%] Building CXX object CMakeFiles/mock.dir/mock/lock.cpp.o
+In file included from /root/OS_LAB/src/fs/test/mock/map.hpp:7,
+                 from /root/OS_LAB/src/fs/test/mock/lock.cpp:2:
+In function ‘void backtrace()’,
+    inlined from ‘Value& Map<Key, Value>::operator[](const Key&) [with Key = void*; Value = {anonymous}::Mutex]’ at /root/OS_LAB/src/fs/test/mock/map.hpp:34:22:
+/root/OS_LAB/src/fs/test/mock/../exception.hpp:12:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   12 |     printf("1\n%p\n", __builtin_return_address(1));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/OS_LAB/src/fs/test/mock/../exception.hpp:13:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   13 |     printf("2\n%p\n", __builtin_return_address(2));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/OS_LAB/src/fs/test/mock/../exception.hpp:14:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   14 |     printf("3\n%p\n", __builtin_return_address(3));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/OS_LAB/src/fs/test/mock/../exception.hpp:15:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   15 |     printf("4\n%p\n", __builtin_return_address(4));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 20%] Building CXX object CMakeFiles/mock.dir/mock/lock_config.cpp.o
+[ 25%] Building CXX object CMakeFiles/mock.dir/mock/panic.cpp.o
+[ 30%] Building CXX object CMakeFiles/mock.dir/mock/printk.cpp.o
+[ 35%] Building CXX object CMakeFiles/mock.dir/mock/proc.cpp.o
+[ 40%] Building CXX object CMakeFiles/mock.dir/mock/rc.cpp.o
+[ 45%] Building CXX object CMakeFiles/mock.dir/mock/yield.cpp.o
+[ 50%] Linking CXX static library libmock.a
+[ 50%] Built target mock
+[ 55%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/block_device.c.o
+[ 60%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/cache.c.o
+[ 65%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/file.c.o
+[ 70%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/fs.c.o
+[ 75%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/inode.c.o
+[ 80%] Building C object CMakeFiles/fs.dir/root/OS_LAB/src/fs/pipe.c.o
+[ 85%] Building C object CMakeFiles/fs.dir/instrument.c.o
+[ 90%] Linking C static library libfs.a
+[ 90%] Built target fs
+[ 95%] Building CXX object CMakeFiles/cache_test.dir/cache_test.cpp.o
+[100%] Linking CXX executable cache_test
+[100%] Built target cache_test
+[ 47%] Built target mock
+[ 85%] Built target fs
+[ 90%] Building CXX object CMakeFiles/inode_test.dir/inode_test.cpp.o
+[ 95%] Building CXX object CMakeFiles/inode_test.dir/mock/proc.cpp.o
+[100%] Linking CXX executable inode_test
+[100%] Built target inode_test
+[ 50%] Built target mock
+[ 90%] Built target fs
+[ 95%] Building CXX object CMakeFiles/cache_crash_test.dir/root/OS_LAB/src/fs/bench/cache_crash_test.cpp.o
+[100%] Linking CXX executable cache_crash_test
+[100%] Built target cache_crash_test
+[ 50%] Built target mock
+[ 90%] Built target fs
+[ 95%] Building CXX object CMakeFiles/cache_bench.dir/root/OS_LAB/src/fs/bench/cache_bench.cpp.o
+[100%] Linking CXX executable cache_bench
+[100%] Built target cache_bench
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/OS_LAB/build
+USERTESTS: OK
+MMAPTEST: OK
+SHELL_IO: OK
+CONSOLE_EOF: OK

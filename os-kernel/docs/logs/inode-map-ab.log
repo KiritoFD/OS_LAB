@@ -1,0 +1,60 @@
+round=1 variant=baseline
+read_direct_12: bytes=6144 1.726 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.288 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 74.756 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 76.531 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 8.103 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000
+round=1 variant=optimized
+read_direct_12: bytes=6144 1.871 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.325 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 54.771 us/op acquires=64500 releases=64500 indirect_acquires=500 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 59.696 us/op acquires=70500 releases=70500 indirect_acquires=500 syncs=0 reads=70500 writes=0
+write_indirect_8: bytes=4096 7.171 us/op acquires=9000 releases=9000 indirect_acquires=1000 syncs=8000 reads=8 writes=18000
+round=2 variant=optimized
+read_direct_12: bytes=6144 1.724 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.331 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 55.603 us/op acquires=64500 releases=64500 indirect_acquires=500 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 59.384 us/op acquires=70500 releases=70500 indirect_acquires=500 syncs=0 reads=70500 writes=0
+write_indirect_8: bytes=4096 7.181 us/op acquires=9000 releases=9000 indirect_acquires=1000 syncs=8000 reads=8 writes=18000
+round=2 variant=baseline
+read_direct_12: bytes=6144 1.828 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.284 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 72.650 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 77.202 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 7.907 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000
+round=3 variant=baseline
+read_direct_12: bytes=6144 1.708 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.284 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 69.888 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 75.157 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 7.912 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000
+round=3 variant=optimized
+read_direct_12: bytes=6144 1.684 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.294 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 53.131 us/op acquires=64500 releases=64500 indirect_acquires=500 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 59.200 us/op acquires=70500 releases=70500 indirect_acquires=500 syncs=0 reads=70500 writes=0
+write_indirect_8: bytes=4096 7.088 us/op acquires=9000 releases=9000 indirect_acquires=1000 syncs=8000 reads=8 writes=18000
+round=4 variant=optimized
+read_direct_12: bytes=6144 1.662 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.281 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 53.291 us/op acquires=64500 releases=64500 indirect_acquires=500 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 58.852 us/op acquires=70500 releases=70500 indirect_acquires=500 syncs=0 reads=70500 writes=0
+write_indirect_8: bytes=4096 7.193 us/op acquires=9000 releases=9000 indirect_acquires=1000 syncs=8000 reads=8 writes=18000
+round=4 variant=baseline
+read_direct_12: bytes=6144 1.698 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.293 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 71.660 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 76.096 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 8.061 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000
+round=5 variant=baseline
+read_direct_12: bytes=6144 1.690 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.274 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 69.895 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 75.038 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 7.876 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000
+round=5 variant=optimized
+read_direct_12: bytes=6144 1.700 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.288 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 52.795 us/op acquires=64500 releases=64500 indirect_acquires=500 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 58.267 us/op acquires=70500 releases=70500 indirect_acquires=500 syncs=0 reads=70500 writes=0
+write_indirect_8: bytes=4096 7.098 us/op acquires=9000 releases=9000 indirect_acquires=1000 syncs=8000 reads=8 writes=18000

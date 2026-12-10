@@ -1,0 +1,81 @@
+run=1 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=2 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=3 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=4 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=5 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=6 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=7 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=8 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=9 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=10 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=11 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=12 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=13 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=14 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=15 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=16 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=17 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=18 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=19 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+run=20 spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK
+runs=20 failures=0

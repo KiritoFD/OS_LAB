@@ -1,0 +1,40 @@
+=== round 1 baseline ===
+write_new_4k: 11.366 ms, 11.366 us/op, acquires=25000 releases=25000 syncs=25000 inode_syncs=17000 reads=9 writes=22000
+write_append_3k5: 13.606 ms, 13.606 us/op, acquires=23000 releases=23000 syncs=23000 inode_syncs=9000 reads=7001 writes=22000
+write_overwrite_4k: 5.970 ms, 5.970 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 1 optimized ===
+write_new_4k: 9.762 ms, 9.762 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 12.246 ms, 12.246 us/op, acquires=15000 releases=15000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 5.467 ms, 5.467 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 2 optimized ===
+write_new_4k: 9.397 ms, 9.397 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 12.540 ms, 12.540 us/op, acquires=15000 releases=15000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 6.124 ms, 6.124 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 2 baseline ===
+write_new_4k: 11.039 ms, 11.039 us/op, acquires=25000 releases=25000 syncs=25000 inode_syncs=17000 reads=9 writes=22000
+write_append_3k5: 13.139 ms, 13.139 us/op, acquires=23000 releases=23000 syncs=23000 inode_syncs=9000 reads=7001 writes=22000
+write_overwrite_4k: 5.839 ms, 5.839 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 3 baseline ===
+write_new_4k: 11.486 ms, 11.486 us/op, acquires=25000 releases=25000 syncs=25000 inode_syncs=17000 reads=9 writes=22000
+write_append_3k5: 13.414 ms, 13.414 us/op, acquires=23000 releases=23000 syncs=23000 inode_syncs=9000 reads=7001 writes=22000
+write_overwrite_4k: 5.989 ms, 5.989 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 3 optimized ===
+write_new_4k: 8.963 ms, 8.963 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 10.927 ms, 10.927 us/op, acquires=15000 releases=15000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 5.312 ms, 5.312 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 4 optimized ===
+write_new_4k: 8.294 ms, 8.294 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 10.934 ms, 10.934 us/op, acquires=15000 releases=15000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 5.340 ms, 5.340 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 4 baseline ===
+write_new_4k: 10.315 ms, 10.315 us/op, acquires=25000 releases=25000 syncs=25000 inode_syncs=17000 reads=9 writes=22000
+write_append_3k5: 12.137 ms, 12.137 us/op, acquires=23000 releases=23000 syncs=23000 inode_syncs=9000 reads=7001 writes=22000
+write_overwrite_4k: 5.659 ms, 5.659 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 5 baseline ===
+write_new_4k: 9.981 ms, 9.981 us/op, acquires=25000 releases=25000 syncs=25000 inode_syncs=17000 reads=9 writes=22000
+write_append_3k5: 11.865 ms, 11.865 us/op, acquires=23000 releases=23000 syncs=23000 inode_syncs=9000 reads=7001 writes=22000
+write_overwrite_4k: 5.264 ms, 5.264 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+=== round 5 optimized ===
+write_new_4k: 8.353 ms, 8.353 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 10.854 ms, 10.854 us/op, acquires=15000 releases=15000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 5.270 ms, 5.270 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000

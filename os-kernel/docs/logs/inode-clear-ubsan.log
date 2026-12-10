@@ -1,0 +1,15 @@
+UBSAN_FLAGS=-fsanitize=undefined -fno-sanitize-recover=all
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+cache_test: (info) OK: 23 tests passed.
+inode_test: 8 required cases passed
+cache_crash_test: 22/22 recovered
+clear_single_1: 1.028 ms, 2.057 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.094 ms, 2.188 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.566 ms, 3.131 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+UBSAN_EXIT=0

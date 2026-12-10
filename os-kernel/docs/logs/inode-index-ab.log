@@ -1,0 +1,40 @@
+=== round 1 baseline ===
+inode_index_mru: 24.400 ms, 0.049 us/op, reads=0 writes=0
+inode_index_lru: 863.783 ms, 1.728 us/op, reads=0 writes=0
+inode_index_mixed: 268.304 ms, 0.894 us/op, reads=0 writes=0
+=== round 1 optimized ===
+inode_index_mru: 24.943 ms, 0.050 us/op, reads=0 writes=0
+inode_index_lru: 30.957 ms, 0.062 us/op, reads=0 writes=0
+inode_index_mixed: 20.268 ms, 0.068 us/op, reads=0 writes=0
+=== round 2 optimized ===
+inode_index_mru: 24.643 ms, 0.049 us/op, reads=0 writes=0
+inode_index_lru: 31.333 ms, 0.063 us/op, reads=0 writes=0
+inode_index_mixed: 21.008 ms, 0.070 us/op, reads=0 writes=0
+=== round 2 baseline ===
+inode_index_mru: 22.321 ms, 0.045 us/op, reads=0 writes=0
+inode_index_lru: 915.747 ms, 1.831 us/op, reads=0 writes=0
+inode_index_mixed: 262.435 ms, 0.875 us/op, reads=0 writes=0
+=== round 3 baseline ===
+inode_index_mru: 23.549 ms, 0.047 us/op, reads=0 writes=0
+inode_index_lru: 951.675 ms, 1.903 us/op, reads=0 writes=0
+inode_index_mixed: 261.485 ms, 0.872 us/op, reads=0 writes=0
+=== round 3 optimized ===
+inode_index_mru: 26.078 ms, 0.052 us/op, reads=0 writes=0
+inode_index_lru: 33.681 ms, 0.067 us/op, reads=0 writes=0
+inode_index_mixed: 21.065 ms, 0.070 us/op, reads=0 writes=0
+=== round 4 optimized ===
+inode_index_mru: 25.003 ms, 0.050 us/op, reads=0 writes=0
+inode_index_lru: 31.466 ms, 0.063 us/op, reads=0 writes=0
+inode_index_mixed: 20.489 ms, 0.068 us/op, reads=0 writes=0
+=== round 4 baseline ===
+inode_index_mru: 25.975 ms, 0.052 us/op, reads=0 writes=0
+inode_index_lru: 977.330 ms, 1.955 us/op, reads=0 writes=0
+inode_index_mixed: 265.075 ms, 0.884 us/op, reads=0 writes=0
+=== round 5 baseline ===
+inode_index_mru: 24.124 ms, 0.048 us/op, reads=0 writes=0
+inode_index_lru: 975.852 ms, 1.952 us/op, reads=0 writes=0
+inode_index_mixed: 285.881 ms, 0.953 us/op, reads=0 writes=0
+=== round 5 optimized ===
+inode_index_mru: 25.486 ms, 0.051 us/op, reads=0 writes=0
+inode_index_lru: 38.141 ms, 0.076 us/op, reads=0 writes=0
+inode_index_mixed: 24.125 ms, 0.080 us/op, reads=0 writes=0

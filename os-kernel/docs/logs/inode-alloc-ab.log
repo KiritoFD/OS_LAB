@@ -1,0 +1,40 @@
+=== round 1 baseline ===
+inode_alloc_sequential: 138.504 ms, 135.523 us/op, reads=64367 writes=4088
+inode_alloc_tail_reuse: 140.782 ms, 274.965 us/op, reads=65536 writes=6144
+inode_alloc_full_scan: 0.452 ms, 150.681 us/op, reads=192 writes=12
+=== round 1 optimized ===
+inode_alloc_sequential: 1.573 ms, 1.539 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.100 ms, 6.055 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.301 ms, 100.272 us/op, reads=127 writes=12
+=== round 2 baseline ===
+inode_alloc_sequential: 151.211 ms, 147.956 us/op, reads=64367 writes=4088
+inode_alloc_tail_reuse: 144.388 ms, 282.009 us/op, reads=65536 writes=6144
+inode_alloc_full_scan: 0.418 ms, 139.485 us/op, reads=192 writes=12
+=== round 2 optimized ===
+inode_alloc_sequential: 1.637 ms, 1.602 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.255 ms, 6.358 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.277 ms, 92.198 us/op, reads=127 writes=12
+=== round 3 baseline ===
+inode_alloc_sequential: 138.071 ms, 135.098 us/op, reads=64367 writes=4088
+inode_alloc_tail_reuse: 151.500 ms, 295.899 us/op, reads=65536 writes=6144
+inode_alloc_full_scan: 0.410 ms, 136.635 us/op, reads=192 writes=12
+=== round 3 optimized ===
+inode_alloc_sequential: 1.522 ms, 1.489 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.086 ms, 6.027 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.273 ms, 90.975 us/op, reads=127 writes=12
+=== round 4 baseline ===
+inode_alloc_sequential: 139.930 ms, 136.918 us/op, reads=64367 writes=4088
+inode_alloc_tail_reuse: 144.237 ms, 281.714 us/op, reads=65536 writes=6144
+inode_alloc_full_scan: 0.413 ms, 137.825 us/op, reads=192 writes=12
+=== round 4 optimized ===
+inode_alloc_sequential: 1.547 ms, 1.514 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.137 ms, 6.128 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.310 ms, 103.328 us/op, reads=127 writes=12
+=== round 5 baseline ===
+inode_alloc_sequential: 139.075 ms, 136.082 us/op, reads=64367 writes=4088
+inode_alloc_tail_reuse: 141.060 ms, 275.508 us/op, reads=65536 writes=6144
+inode_alloc_full_scan: 0.418 ms, 139.176 us/op, reads=192 writes=12
+=== round 5 optimized ===
+inode_alloc_sequential: 1.609 ms, 1.574 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.155 ms, 6.163 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.282 ms, 93.961 us/op, reads=127 writes=12

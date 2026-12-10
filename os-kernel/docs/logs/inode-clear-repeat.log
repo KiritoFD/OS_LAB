@@ -1,0 +1,121 @@
+run=1 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=2 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=3 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=4 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=5 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=6 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=7 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=8 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=9 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=10 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=11 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=12 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=13 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=14 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=15 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=16 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=17 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=18 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=19 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+run=20 max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+runs=20 failures=0

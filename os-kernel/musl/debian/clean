@@ -1,0 +1,5 @@
+debian/musl-dev.postinst
+debian/musl-dev.postrm
+debian/scripts/*.path
+include/fts.h
+src/fts/

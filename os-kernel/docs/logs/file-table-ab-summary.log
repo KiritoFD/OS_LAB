@@ -1,0 +1,3 @@
+file_alloc_steady: baseline_median=0.088 optimized_median=0.085 us/op change=-3.41% baseline=[0.086, 0.091, 0.089, 0.088, 0.084, 0.088, 0.086, 0.091, 0.08] optimized=[0.089, 0.088, 0.084, 0.084, 0.086, 0.085, 0.085, 0.087, 0.077]
+file_alloc_tail_32768: baseline_median=32.270 optimized_median=0.085 us/op change=-99.74% baseline=[32.992, 32.27, 33.445, 32.14, 32.078, 31.605, 33.159, 33.027, 29.257] optimized=[0.094, 0.086, 0.083, 0.082, 0.085, 0.085, 0.085, 0.087, 0.08]
+file_alloc_tail_65535: baseline_median=64.639 optimized_median=0.084 us/op change=-99.87% baseline=[68.304, 65.923, 64.264, 64.639, 66.12, 64.931, 63.642, 63.349, 58.897] optimized=[0.086, 0.096, 0.083, 0.083, 0.087, 0.087, 0.083, 0.084, 0.079]

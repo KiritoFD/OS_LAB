@@ -1,0 +1,4 @@
+max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=141 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=3 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=2 bitmap_syncs=0 inode_syncs=1 writes=3
+inode_clear_test: OK

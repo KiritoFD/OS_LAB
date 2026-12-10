@@ -1,0 +1,5 @@
+short: loop_median=175803 clz_median=148038 change=-15.79%
+mixed: loop_median=1269646 clz_median=528423 change=-58.38%
+large: loop_median=952396 clz_median=285955 change=-69.98%
+common: loop_median=926376 clz_median=396974 change=-57.15%
+alloc_free_kalloc_test_mix: loop=[297612, 280227, 277103, 289563, 283142] clz=[295518, 285332, 281790, 286899, 284990] medians=283142/285332 paired_change=[-0.7036006612636592, 1.821737377197774, 1.691428818886842, -0.9200070450989917, 0.6526760424098166]

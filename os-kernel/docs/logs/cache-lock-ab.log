@@ -1,0 +1,40 @@
+=== round 1 baseline ===
+txn_1block: 30.291 ms, 1.515 us/op, reads=0 writes=80000
+txn_10blocks: 43.232 ms, 8.646 us/op, reads=0 writes=110000
+hot_lookup: 71.919 ms, 0.240 us/op, reads=0 writes=0
+=== round 1 optimized ===
+txn_1block: 28.468 ms, 1.423 us/op, reads=0 writes=80000
+txn_10blocks: 38.915 ms, 7.783 us/op, reads=0 writes=110000
+hot_lookup: 39.736 ms, 0.132 us/op, reads=0 writes=0
+=== round 2 baseline ===
+txn_1block: 29.850 ms, 1.492 us/op, reads=0 writes=80000
+txn_10blocks: 43.227 ms, 8.645 us/op, reads=0 writes=110000
+hot_lookup: 71.921 ms, 0.240 us/op, reads=0 writes=0
+=== round 2 optimized ===
+txn_1block: 28.213 ms, 1.411 us/op, reads=0 writes=80000
+txn_10blocks: 37.481 ms, 7.496 us/op, reads=0 writes=110000
+hot_lookup: 38.131 ms, 0.127 us/op, reads=0 writes=0
+=== round 3 baseline ===
+txn_1block: 31.434 ms, 1.572 us/op, reads=0 writes=80000
+txn_10blocks: 43.107 ms, 8.621 us/op, reads=0 writes=110000
+hot_lookup: 78.466 ms, 0.262 us/op, reads=0 writes=0
+=== round 3 optimized ===
+txn_1block: 27.956 ms, 1.398 us/op, reads=0 writes=80000
+txn_10blocks: 37.102 ms, 7.420 us/op, reads=0 writes=110000
+hot_lookup: 38.388 ms, 0.128 us/op, reads=0 writes=0
+=== round 4 baseline ===
+txn_1block: 33.177 ms, 1.659 us/op, reads=0 writes=80000
+txn_10blocks: 58.869 ms, 11.774 us/op, reads=0 writes=110000
+hot_lookup: 83.288 ms, 0.278 us/op, reads=0 writes=0
+=== round 4 optimized ===
+txn_1block: 38.171 ms, 1.909 us/op, reads=0 writes=80000
+txn_10blocks: 49.929 ms, 9.986 us/op, reads=0 writes=110000
+hot_lookup: 44.003 ms, 0.147 us/op, reads=0 writes=0
+=== round 5 baseline ===
+txn_1block: 34.748 ms, 1.737 us/op, reads=0 writes=80000
+txn_10blocks: 55.689 ms, 11.138 us/op, reads=0 writes=110000
+hot_lookup: 95.387 ms, 0.318 us/op, reads=0 writes=0
+=== round 5 optimized ===
+txn_1block: 33.608 ms, 1.680 us/op, reads=0 writes=80000
+txn_10blocks: 68.807 ms, 13.761 us/op, reads=0 writes=110000
+hot_lookup: 48.306 ms, 0.161 us/op, reads=0 writes=0

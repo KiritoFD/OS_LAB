@@ -1,0 +1,9 @@
+file_alloc_steady: 84.292 ms, 0.084 us/op, operations=1000000
+file_alloc_tail_32768: 0.860 ms, 0.086 us/op, operations=10000
+file_alloc_tail_65535: 0.163 ms, 0.081 us/op, operations=2000
+file_alloc_steady: 82.440 ms, 0.082 us/op, operations=1000000
+file_alloc_tail_32768: 0.821 ms, 0.082 us/op, operations=10000
+file_alloc_tail_65535: 0.169 ms, 0.085 us/op, operations=2000
+file_alloc_steady: 81.254 ms, 0.081 us/op, operations=1000000
+file_alloc_tail_32768: 0.801 ms, 0.080 us/op, operations=10000
+file_alloc_tail_65535: 0.160 ms, 0.080 us/op, operations=2000

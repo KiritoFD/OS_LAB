@@ -1,0 +1,41 @@
+file_io_test: OK
+run=1 file_io_test: OK
+file_io_test: OK
+run=2 file_io_test: OK
+file_io_test: OK
+run=3 file_io_test: OK
+file_io_test: OK
+run=4 file_io_test: OK
+file_io_test: OK
+run=5 file_io_test: OK
+file_io_test: OK
+run=6 file_io_test: OK
+file_io_test: OK
+run=7 file_io_test: OK
+file_io_test: OK
+run=8 file_io_test: OK
+file_io_test: OK
+run=9 file_io_test: OK
+file_io_test: OK
+run=10 file_io_test: OK
+file_io_test: OK
+run=11 file_io_test: OK
+file_io_test: OK
+run=12 file_io_test: OK
+file_io_test: OK
+run=13 file_io_test: OK
+file_io_test: OK
+run=14 file_io_test: OK
+file_io_test: OK
+run=15 file_io_test: OK
+file_io_test: OK
+run=16 file_io_test: OK
+file_io_test: OK
+run=17 file_io_test: OK
+file_io_test: OK
+run=18 file_io_test: OK
+file_io_test: OK
+run=19 file_io_test: OK
+file_io_test: OK
+run=20 file_io_test: OK
+runs=20 failures=0

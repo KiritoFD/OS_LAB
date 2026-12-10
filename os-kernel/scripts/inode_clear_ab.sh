@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: inode_clear_ab.sh BASELINE_BINARY OPTIMIZED_BINARY [RUNS]
+BASELINE="${1:?baseline binary required}"
+OPTIMIZED="${2:?optimized binary required}"
+RUNS="${3:-5}"
+test -x "$BASELINE"
+test -x "$OPTIMIZED"
+
+for ((round = 1; round <= RUNS; round++)); do
+    if ((round % 2)); then
+        order=(baseline optimized)
+    else
+        order=(optimized baseline)
+    fi
+    for variant in "${order[@]}"; do
+        printf 'round=%s variant=%s\n' "$round" "$variant"
+        if [[ "$variant" == baseline ]]; then
+            "$BASELINE"
+        else
+            "$OPTIMIZED"
+        fi
+    done
+done

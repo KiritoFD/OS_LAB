@@ -1,0 +1,85 @@
+=== baseline x86-64 try_acquire_spinlock ===
+
+/root/OS_LAB-opt18-baseline/build-spinlock/spinlock.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000020 <try_acquire_spinlock>:
+  20:	f3 0f 1e fa          	endbr64
+  24:	48 85 ff             	test   %rdi,%rdi
+  27:	74 1a                	je     43 <try_acquire_spinlock+0x23>
+  29:	0f b6 17             	movzbl (%rdi),%edx
+  2c:	31 c0                	xor    %eax,%eax
+  2e:	84 d2                	test   %dl,%dl
+  30:	74 06                	je     38 <try_acquire_spinlock+0x18>
+  32:	c3                   	ret
+  33:	0f 1f 44 00 00       	nopl   0x0(%rax,%rax,1)
+  38:	b8 01 00 00 00       	mov    $0x1,%eax
+  3d:	86 07                	xchg   %al,(%rdi)
+  3f:	83 f0 01             	xor    $0x1,%eax
+  42:	c3                   	ret
+  43:	55                   	push   %rbp
+  44:	31 f6                	xor    %esi,%esi
+  46:	48 8d 3d 00 00 00 00 	lea    0x0(%rip),%rdi        # 4d <try_acquire_spinlock+0x2d>
+  4d:	48 89 e5             	mov    %rsp,%rbp
+  50:	e8 00 00 00 00       	call   55 <try_acquire_spinlock+0x35>
+=== optimized x86-64 try_acquire_spinlock ===
+
+build-spinlock/spinlock.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000020 <try_acquire_spinlock>:
+  20:	f3 0f 1e fa          	endbr64
+  24:	48 85 ff             	test   %rdi,%rdi
+  27:	74 0b                	je     34 <try_acquire_spinlock+0x14>
+  29:	b8 01 00 00 00       	mov    $0x1,%eax
+  2e:	86 07                	xchg   %al,(%rdi)
+  30:	83 f0 01             	xor    $0x1,%eax
+  33:	c3                   	ret
+  34:	55                   	push   %rbp
+  35:	31 f6                	xor    %esi,%esi
+  37:	48 8d 3d 00 00 00 00 	lea    0x0(%rip),%rdi        # 3e <try_acquire_spinlock+0x1e>
+  3e:	48 89 e5             	mov    %rsp,%rbp
+  41:	e8 00 00 00 00       	call   46 <try_acquire_spinlock+0x26>
+=== AArch64 optimized compile ===
+
+build-spinlock/spinlock-aarch64.o:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000000000010 <try_acquire_spinlock>:
+  10:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+  14:	aa0003e1 	mov	x1, x0
+  18:	52800020 	mov	w0, #0x1                   	// #1
+  1c:	910003fd 	mov	x29, sp
+  20:	94000000 	bl	0 <__aarch64_swp1_acq>
+  24:	12001c00 	and	w0, w0, #0xff
+  28:	52000000 	eor	w0, w0, #0x1
+  2c:	a8c17bfd 	ldp	x29, x30, [sp], #16
+  30:	d65f03c0 	ret
+=== AArch64 baseline compile ===
+
+build-spinlock/spinlock-baseline-aarch64.o:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000000000010 <try_acquire_spinlock>:
+  10:	aa0003e1 	mov	x1, x0
+  14:	39400000 	ldrb	w0, [x0]
+  18:	72001c1f 	tst	w0, #0xff
+  1c:	54000060 	b.eq	28 <try_acquire_spinlock+0x18>  // b.none
+  20:	52800000 	mov	w0, #0x0                   	// #0
+  24:	d65f03c0 	ret
+  28:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+  2c:	52800020 	mov	w0, #0x1                   	// #1
+  30:	910003fd 	mov	x29, sp
+  34:	94000000 	bl	0 <__aarch64_swp1_acq>
+  38:	12001c00 	and	w0, w0, #0xff
+  3c:	52000000 	eor	w0, w0, #0x1
+  40:	a8c17bfd 	ldp	x29, x30, [sp], #16
+  44:	d65f03c0 	ret

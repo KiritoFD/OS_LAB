@@ -1,0 +1,9 @@
+write_new_4k: 10.988 ms, 10.988 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 13.970 ms, 13.970 us/op, acquires=9000 releases=9000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 6.914 ms, 6.914 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+write_new_4k: 10.917 ms, 10.917 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 13.512 ms, 13.512 us/op, acquires=9000 releases=9000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 6.614 ms, 6.614 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000
+write_new_4k: 11.244 ms, 11.244 us/op, acquires=9000 releases=9000 syncs=9000 inode_syncs=1000 reads=9 writes=22000
+write_append_3k5: 14.866 ms, 14.866 us/op, acquires=9000 releases=9000 syncs=15000 inode_syncs=1000 reads=7001 writes=22000
+write_overwrite_4k: 6.900 ms, 6.900 us/op, acquires=8000 releases=8000 syncs=8000 inode_syncs=0 reads=0 writes=18000

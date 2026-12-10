@@ -1,0 +1,20 @@
+Baseline commit: 5c3f400
+Environment: WSL2 ext4 / Ubuntu 24.04 LTS, native /root/OS_LAB
+Build: CMake GCC/G++ -O1 -ftree-pre -g -fsanitize=undefined
+Workloads: 20000 one-block transactions; 5000 ten-block transactions; 300000 hot-cache acquisitions.
+
+txn_1block: 37.007 ms, 1.850 us/op, reads=20000 writes=80000
+txn_1block: 35.875 ms, 1.794 us/op, reads=20000 writes=80000
+txn_1block: 35.805 ms, 1.790 us/op, reads=20000 writes=80000
+txn_10blocks: 55.469 ms, 11.094 us/op, reads=50000 writes=110000
+txn_10blocks: 54.948 ms, 10.990 us/op, reads=50000 writes=110000
+txn_10blocks: 54.631 ms, 10.926 us/op, reads=50000 writes=110000
+hot_lookup: 84.964 ms, 0.283 us/op, reads=0 writes=0
+hot_lookup: 78.377 ms, 0.261 us/op, reads=0 writes=0
+hot_lookup: 77.072 ms, 0.257 us/op, reads=0 writes=0
+
+Median: txn_1block 35.875 ms (1.794 us/op); txn_10blocks 54.948 ms
+(10.990 us/op); hot_lookup 78.377 ms (0.261 us/op).
+Every committed block currently causes one redundant log read in addition to
+one log write and one home write. Every transaction also writes the log header
+twice. Hot lookup performs a linear walk of the LRU list under the global lock.

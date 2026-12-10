@@ -1,0 +1,5 @@
+read_direct_12: bytes=6144 1.754 us/op acquires=12000 releases=12000 indirect_acquires=0 syncs=0 reads=12 writes=0
+read_indirect_1: bytes=512 0.294 us/op acquires=2000 releases=2000 indirect_acquires=1000 syncs=0 reads=1 writes=0
+read_indirect_128: bytes=65536 71.628 us/op acquires=128000 releases=128000 indirect_acquires=64000 syncs=0 reads=63999 writes=0
+read_max_140: bytes=71680 76.300 us/op acquires=134000 releases=134000 indirect_acquires=64000 syncs=0 reads=70000 writes=0
+write_indirect_8: bytes=4096 8.121 us/op acquires=16000 releases=16000 indirect_acquires=8000 syncs=8000 reads=8 writes=18000

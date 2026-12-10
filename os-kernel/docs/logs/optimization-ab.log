@@ -1,0 +1,52 @@
+Alternating A/B, baseline=516069e, optimized=2620f3a, five rounds.
+Same compiler flags and native WSL filesystem. Each line is one complete
+cache_bench process (three workloads).
+
+round=1 baseline
+txn_1block: 42.915 ms, 2.146 us/op, reads=20000 writes=80000
+txn_10blocks: 71.969 ms, 14.394 us/op, reads=50000 writes=110000
+hot_lookup: 96.284 ms, 0.321 us/op, reads=0 writes=0
+round=1 optimized
+txn_1block: 35.569 ms, 1.778 us/op, reads=0 writes=80000
+txn_10blocks: 51.900 ms, 10.380 us/op, reads=0 writes=110000
+hot_lookup: 91.174 ms, 0.304 us/op, reads=0 writes=0
+round=2 baseline
+txn_1block: 41.206 ms, 2.060 us/op, reads=20000 writes=80000
+txn_10blocks: 62.765 ms, 12.553 us/op, reads=50000 writes=110000
+hot_lookup: 95.213 ms, 0.317 us/op, reads=0 writes=0
+round=2 optimized
+txn_1block: 34.745 ms, 1.737 us/op, reads=0 writes=80000
+txn_10blocks: 49.595 ms, 9.919 us/op, reads=0 writes=110000
+hot_lookup: 81.529 ms, 0.272 us/op, reads=0 writes=0
+round=3 baseline
+txn_1block: 41.242 ms, 2.062 us/op, reads=20000 writes=80000
+txn_10blocks: 66.377 ms, 13.275 us/op, reads=50000 writes=110000
+hot_lookup: 96.645 ms, 0.322 us/op, reads=0 writes=0
+round=3 optimized
+txn_1block: 38.474 ms, 1.924 us/op, reads=0 writes=80000
+txn_10blocks: 54.731 ms, 10.946 us/op, reads=0 writes=110000
+hot_lookup: 92.856 ms, 0.310 us/op, reads=0 writes=0
+round=4 baseline
+txn_1block: 41.063 ms, 2.053 us/op, reads=20000 writes=80000
+txn_10blocks: 64.257 ms, 12.851 us/op, reads=50000 writes=110000
+hot_lookup: 97.514 ms, 0.325 us/op, reads=0 writes=0
+round=4 optimized
+txn_1block: 39.589 ms, 1.979 us/op, reads=0 writes=80000
+txn_10blocks: 53.276 ms, 10.655 us/op, reads=0 writes=110000
+hot_lookup: 99.125 ms, 0.330 us/op, reads=0 writes=0
+round=5 baseline
+txn_1block: 46.392 ms, 2.320 us/op, reads=20000 writes=80000
+txn_10blocks: 69.614 ms, 13.923 us/op, reads=50000 writes=110000
+hot_lookup: 91.393 ms, 0.305 us/op, reads=0 writes=0
+round=5 optimized
+txn_1block: 38.466 ms, 1.923 us/op, reads=0 writes=80000
+txn_10blocks: 57.559 ms, 11.512 us/op, reads=0 writes=110000
+hot_lookup: 88.408 ms, 0.295 us/op, reads=0 writes=0
+
+Median us/op:
+                     baseline optimized reduction
+txn_1block            2.062     1.924      6.69%
+txn_10blocks         13.275    10.655    19.74%
+hot_lookup           0.321     0.304      5.30%
+Hot lookup remains noisy (optimized round 4 is slower); no standalone hot-lookup
+speedup is claimed. Device-read reduction is deterministic in both workloads.

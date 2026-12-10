@@ -1,0 +1,12 @@
+CPU 0: hello
+CPU 1: hello
+CPU 2: hello
+CPU 3: hello
+Hello, world! (Core 0)
+slab_selector_cycles workload=short rounds=100000 loop_median=243809 clz_median=188738 loop_samples=210769,230801,243809,251240,269706 clz_samples=174090,179988,188738,190704,237798
+slab_selector_cycles workload=mixed rounds=100000 loop_median=1567082 clz_median=634720 loop_samples=1462179,1470879,1567082,1570521,1619752 clz_samples=584076,626460,634720,649701,661358
+slab_selector_cycles workload=large rounds=100000 loop_median=1050246 clz_median=308454 loop_samples=1041675,1048626,1050246,1114554,1148947 clz_samples=296994,301677,308454,316834,331910
+slab_selector_cycles workload=common rounds=100000 loop_median=1053539 clz_median=419548 loop_samples=978128,1014370,1053539,1084103,1097165 clz_samples=413565,415144,419548,441980,459078
+slab_selector_cycles workload=alloc_free_kalloc_test_mix rounds=100 median=296538 samples=285865,287602,296538,300984,306348
+slab_select_test: equivalent sizes=1..2048 PASS
+slab_select_test: PASS

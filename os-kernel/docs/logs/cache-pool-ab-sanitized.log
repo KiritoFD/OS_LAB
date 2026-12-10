@@ -1,0 +1,40 @@
+round=1 variant=baseline
+txn_1block: 29.455 ms, 1.473 us/op, reads=0 writes=80000
+txn_10blocks: 39.622 ms, 7.924 us/op, reads=0 writes=110000
+hot_lookup: 38.125 ms, 0.127 us/op, reads=0 writes=0
+round=1 variant=optimized
+txn_1block: 29.054 ms, 1.453 us/op, reads=0 writes=80000
+txn_10blocks: 38.319 ms, 7.664 us/op, reads=0 writes=110000
+hot_lookup: 38.453 ms, 0.128 us/op, reads=0 writes=0
+round=2 variant=optimized
+txn_1block: 29.743 ms, 1.487 us/op, reads=0 writes=80000
+txn_10blocks: 38.911 ms, 7.782 us/op, reads=0 writes=110000
+hot_lookup: 37.240 ms, 0.124 us/op, reads=0 writes=0
+round=2 variant=baseline
+txn_1block: 27.722 ms, 1.386 us/op, reads=0 writes=80000
+txn_10blocks: 37.033 ms, 7.407 us/op, reads=0 writes=110000
+hot_lookup: 36.610 ms, 0.122 us/op, reads=0 writes=0
+round=3 variant=baseline
+txn_1block: 28.450 ms, 1.422 us/op, reads=0 writes=80000
+txn_10blocks: 37.786 ms, 7.557 us/op, reads=0 writes=110000
+hot_lookup: 37.395 ms, 0.125 us/op, reads=0 writes=0
+round=3 variant=optimized
+txn_1block: 29.053 ms, 1.453 us/op, reads=0 writes=80000
+txn_10blocks: 37.570 ms, 7.514 us/op, reads=0 writes=110000
+hot_lookup: 36.651 ms, 0.122 us/op, reads=0 writes=0
+round=4 variant=optimized
+txn_1block: 29.672 ms, 1.484 us/op, reads=0 writes=80000
+txn_10blocks: 38.549 ms, 7.710 us/op, reads=0 writes=110000
+hot_lookup: 42.375 ms, 0.141 us/op, reads=0 writes=0
+round=4 variant=baseline
+txn_1block: 29.395 ms, 1.470 us/op, reads=0 writes=80000
+txn_10blocks: 38.763 ms, 7.753 us/op, reads=0 writes=110000
+hot_lookup: 37.805 ms, 0.126 us/op, reads=0 writes=0
+round=5 variant=baseline
+txn_1block: 27.661 ms, 1.383 us/op, reads=0 writes=80000
+txn_10blocks: 37.395 ms, 7.479 us/op, reads=0 writes=110000
+hot_lookup: 36.794 ms, 0.123 us/op, reads=0 writes=0
+round=5 variant=optimized
+txn_1block: 29.578 ms, 1.479 us/op, reads=0 writes=80000
+txn_10blocks: 37.900 ms, 7.580 us/op, reads=0 writes=110000
+hot_lookup: 38.301 ms, 0.128 us/op, reads=0 writes=0

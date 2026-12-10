@@ -1,0 +1,72 @@
+round=1 variant=baseline
+file_alloc_steady: 85.513 ms, 0.086 us/op, operations=1000000
+file_alloc_tail_32768: 329.920 ms, 32.992 us/op, operations=10000
+file_alloc_tail_65535: 136.608 ms, 68.304 us/op, operations=2000
+round=1 variant=optimized
+file_alloc_steady: 89.149 ms, 0.089 us/op, operations=1000000
+file_alloc_tail_32768: 0.937 ms, 0.094 us/op, operations=10000
+file_alloc_tail_65535: 0.173 ms, 0.086 us/op, operations=2000
+round=2 variant=optimized
+file_alloc_steady: 88.179 ms, 0.088 us/op, operations=1000000
+file_alloc_tail_32768: 0.861 ms, 0.086 us/op, operations=10000
+file_alloc_tail_65535: 0.191 ms, 0.096 us/op, operations=2000
+round=2 variant=baseline
+file_alloc_steady: 90.802 ms, 0.091 us/op, operations=1000000
+file_alloc_tail_32768: 322.699 ms, 32.270 us/op, operations=10000
+file_alloc_tail_65535: 131.846 ms, 65.923 us/op, operations=2000
+round=3 variant=baseline
+file_alloc_steady: 89.397 ms, 0.089 us/op, operations=1000000
+file_alloc_tail_32768: 334.452 ms, 33.445 us/op, operations=10000
+file_alloc_tail_65535: 128.528 ms, 64.264 us/op, operations=2000
+round=3 variant=optimized
+file_alloc_steady: 83.769 ms, 0.084 us/op, operations=1000000
+file_alloc_tail_32768: 0.826 ms, 0.083 us/op, operations=10000
+file_alloc_tail_65535: 0.167 ms, 0.083 us/op, operations=2000
+round=4 variant=optimized
+file_alloc_steady: 83.810 ms, 0.084 us/op, operations=1000000
+file_alloc_tail_32768: 0.824 ms, 0.082 us/op, operations=10000
+file_alloc_tail_65535: 0.165 ms, 0.083 us/op, operations=2000
+round=4 variant=baseline
+file_alloc_steady: 87.674 ms, 0.088 us/op, operations=1000000
+file_alloc_tail_32768: 321.397 ms, 32.140 us/op, operations=10000
+file_alloc_tail_65535: 129.278 ms, 64.639 us/op, operations=2000
+round=5 variant=baseline
+file_alloc_steady: 84.345 ms, 0.084 us/op, operations=1000000
+file_alloc_tail_32768: 320.779 ms, 32.078 us/op, operations=10000
+file_alloc_tail_65535: 132.240 ms, 66.120 us/op, operations=2000
+round=5 variant=optimized
+file_alloc_steady: 86.362 ms, 0.086 us/op, operations=1000000
+file_alloc_tail_32768: 0.850 ms, 0.085 us/op, operations=10000
+file_alloc_tail_65535: 0.175 ms, 0.087 us/op, operations=2000
+round=6 variant=optimized
+file_alloc_steady: 84.950 ms, 0.085 us/op, operations=1000000
+file_alloc_tail_32768: 0.854 ms, 0.085 us/op, operations=10000
+file_alloc_tail_65535: 0.174 ms, 0.087 us/op, operations=2000
+round=6 variant=baseline
+file_alloc_steady: 87.604 ms, 0.088 us/op, operations=1000000
+file_alloc_tail_32768: 316.047 ms, 31.605 us/op, operations=10000
+file_alloc_tail_65535: 129.861 ms, 64.931 us/op, operations=2000
+round=7 variant=baseline
+file_alloc_steady: 85.895 ms, 0.086 us/op, operations=1000000
+file_alloc_tail_32768: 331.590 ms, 33.159 us/op, operations=10000
+file_alloc_tail_65535: 127.285 ms, 63.642 us/op, operations=2000
+round=7 variant=optimized
+file_alloc_steady: 85.202 ms, 0.085 us/op, operations=1000000
+file_alloc_tail_32768: 0.854 ms, 0.085 us/op, operations=10000
+file_alloc_tail_65535: 0.165 ms, 0.083 us/op, operations=2000
+round=8 variant=optimized
+file_alloc_steady: 87.432 ms, 0.087 us/op, operations=1000000
+file_alloc_tail_32768: 0.875 ms, 0.087 us/op, operations=10000
+file_alloc_tail_65535: 0.168 ms, 0.084 us/op, operations=2000
+round=8 variant=baseline
+file_alloc_steady: 91.285 ms, 0.091 us/op, operations=1000000
+file_alloc_tail_32768: 330.272 ms, 33.027 us/op, operations=10000
+file_alloc_tail_65535: 126.698 ms, 63.349 us/op, operations=2000
+round=9 variant=baseline
+file_alloc_steady: 80.055 ms, 0.080 us/op, operations=1000000
+file_alloc_tail_32768: 292.567 ms, 29.257 us/op, operations=10000
+file_alloc_tail_65535: 117.794 ms, 58.897 us/op, operations=2000
+round=9 variant=optimized
+file_alloc_steady: 76.907 ms, 0.077 us/op, operations=1000000
+file_alloc_tail_32768: 0.805 ms, 0.080 us/op, operations=10000
+file_alloc_tail_65535: 0.157 ms, 0.079 us/op, operations=2000

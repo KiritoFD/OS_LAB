@@ -1,0 +1,2 @@
+Tests: build
+Depends: binutils, build-essential, file, musl-tools

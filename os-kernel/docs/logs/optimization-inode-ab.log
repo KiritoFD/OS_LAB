@@ -1,0 +1,40 @@
+round-1-baseline
+lookup_first: 49.219 ms, 0.246 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 2030.399 ms, 406.080 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+lookup_miss: 2069.640 ms, 413.928 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+round-1-optimized
+lookup_first: 48.865 ms, 0.244 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 116.983 ms, 23.397 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+lookup_miss: 115.683 ms, 23.137 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+round-2-baseline
+lookup_first: 52.257 ms, 0.261 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 2184.622 ms, 436.924 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+lookup_miss: 2174.932 ms, 434.986 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+round-2-optimized
+lookup_first: 47.453 ms, 0.237 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 110.733 ms, 22.147 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+lookup_miss: 110.633 ms, 22.127 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+round-3-baseline
+lookup_first: 51.386 ms, 0.257 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 2183.172 ms, 436.634 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+lookup_miss: 2208.191 ms, 441.638 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+round-3-optimized
+lookup_first: 51.378 ms, 0.257 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 118.860 ms, 23.772 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+lookup_miss: 119.783 ms, 23.957 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+round-4-baseline
+lookup_first: 51.876 ms, 0.259 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 2171.282 ms, 434.256 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+lookup_miss: 2192.543 ms, 438.509 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+round-4-optimized
+lookup_first: 52.998 ms, 0.265 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 120.481 ms, 24.096 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+lookup_miss: 120.019 ms, 24.004 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+round-5-baseline
+lookup_first: 52.960 ms, 0.265 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 2226.522 ms, 445.304 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+lookup_miss: 2197.206 ms, 439.441 us/op, acquires=8320000 releases=8320000 reads=160000 writes=0
+round-5-optimized
+lookup_first: 52.413 ms, 0.262 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 117.919 ms, 23.584 us/op, acquires=260000 releases=260000 reads=160000 writes=0
+lookup_miss: 118.225 ms, 23.645 us/op, acquires=260000 releases=260000 reads=160000 writes=0

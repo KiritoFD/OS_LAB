@@ -1,0 +1,21 @@
+run=1 inode_write_test: OK
+run=2 inode_write_test: OK
+run=3 inode_write_test: OK
+run=4 inode_write_test: OK
+run=5 inode_write_test: OK
+run=6 inode_write_test: OK
+run=7 inode_write_test: OK
+run=8 inode_write_test: OK
+run=9 inode_write_test: OK
+run=10 inode_write_test: OK
+run=11 inode_write_test: OK
+run=12 inode_write_test: OK
+run=13 inode_write_test: OK
+run=14 inode_write_test: OK
+run=15 inode_write_test: OK
+run=16 inode_write_test: OK
+run=17 inode_write_test: OK
+run=18 inode_write_test: OK
+run=19 inode_write_test: OK
+run=20 inode_write_test: OK
+runs=20 failures=0

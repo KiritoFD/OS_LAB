@@ -1,0 +1,12 @@
+Final stray UART byte diagnosis excerpt
+Source: WSL baseline 492da09, final-gdb-run-5 guest log.
+The test sent the next command only after the previous prompt was observed.
+
+$ echo beta >> qt-io.txt
+t$ cat qt-io.txt
+exec tcat failed
+
+Interpretation: the leading `t` was not part of the bytes sent by qtests.py.
+Each CPU invoked uart_poll() from its 10 ms timer. PL011 UARTDR is destructive
+on read, so two CPUs could both observe RX-not-empty and consume the same byte;
+one CPU then injected a stale or duplicated character into the console ring.

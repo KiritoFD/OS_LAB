@@ -1,0 +1,6 @@
+build/
+*.img
+*.o
+*.a
+.git/
+docs/logs/

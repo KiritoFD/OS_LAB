@@ -1,0 +1,2 @@
+file_table_test: retired slots were not reused as a LIFO stack
+BASELINE_EXIT=1

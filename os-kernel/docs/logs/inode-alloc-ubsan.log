@@ -1,0 +1,41 @@
+inode_alloc_test: OK
+(info) "init" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "dir" passed.
+inode_alloc_sequential: 1.605 ms, 1.570 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 3.142 ms, 6.137 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.262 ms, 87.385 us/op, reads=127 writes=12
+UBSAN_EXIT=0

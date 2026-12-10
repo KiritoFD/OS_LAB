@@ -1,0 +1,21 @@
+run=1 cache_alloc_test: OK
+run=2 cache_alloc_test: OK
+run=3 cache_alloc_test: OK
+run=4 cache_alloc_test: OK
+run=5 cache_alloc_test: OK
+run=6 cache_alloc_test: OK
+run=7 cache_alloc_test: OK
+run=8 cache_alloc_test: OK
+run=9 cache_alloc_test: OK
+run=10 cache_alloc_test: OK
+run=11 cache_alloc_test: OK
+run=12 cache_alloc_test: OK
+run=13 cache_alloc_test: OK
+run=14 cache_alloc_test: OK
+run=15 cache_alloc_test: OK
+run=16 cache_alloc_test: OK
+run=17 cache_alloc_test: OK
+run=18 cache_alloc_test: OK
+run=19 cache_alloc_test: OK
+run=20 cache_alloc_test: OK
+runs=20 failures=0

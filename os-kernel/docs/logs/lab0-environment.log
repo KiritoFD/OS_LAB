@@ -1,0 +1,12 @@
+$ uname -a
+Linux Archer 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+$ aarch64-linux-gnu-gcc --version
+aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+$ cmake --version
+cmake version 3.28.3
+$ qemu-system-aarch64 --version
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+$ ninja --version
+1.11.1
+$ python3 --version
+Python 3.12.3

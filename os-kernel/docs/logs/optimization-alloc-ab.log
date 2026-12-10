@@ -1,0 +1,40 @@
+round-1-baseline
+alloc_sequential: 142.935 ms, 139.585 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 127.102 ms, 248.245 us/op, reads=0 writes=5120
+alloc_full_scan: 1886.321 ms, 943.160 us/op, reads=2 writes=6
+round-1-optimized
+alloc_sequential: 1.595 ms, 1.558 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.998 ms, 3.903 us/op, reads=0 writes=5120
+alloc_full_scan: 2.979 ms, 1.489 us/op, reads=2 writes=6
+round-2-baseline
+alloc_sequential: 131.053 ms, 127.982 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 129.066 ms, 252.083 us/op, reads=0 writes=5120
+alloc_full_scan: 1884.115 ms, 942.058 us/op, reads=2 writes=6
+round-2-optimized
+alloc_sequential: 1.616 ms, 1.578 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.992 ms, 3.890 us/op, reads=0 writes=5120
+alloc_full_scan: 3.020 ms, 1.510 us/op, reads=2 writes=6
+round-3-baseline
+alloc_sequential: 148.062 ms, 144.592 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 132.074 ms, 257.958 us/op, reads=0 writes=5120
+alloc_full_scan: 1869.846 ms, 934.923 us/op, reads=2 writes=6
+round-3-optimized
+alloc_sequential: 1.636 ms, 1.598 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 2.002 ms, 3.910 us/op, reads=0 writes=5120
+alloc_full_scan: 2.954 ms, 1.477 us/op, reads=2 writes=6
+round-4-baseline
+alloc_sequential: 128.204 ms, 125.199 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 125.752 ms, 245.610 us/op, reads=0 writes=5120
+alloc_full_scan: 1875.065 ms, 937.533 us/op, reads=2 writes=6
+round-4-optimized
+alloc_sequential: 1.624 ms, 1.586 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.942 ms, 3.792 us/op, reads=0 writes=5120
+alloc_full_scan: 2.725 ms, 1.362 us/op, reads=2 writes=6
+round-5-baseline
+alloc_sequential: 129.809 ms, 126.767 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 134.601 ms, 262.893 us/op, reads=0 writes=5120
+alloc_full_scan: 1909.357 ms, 954.679 us/op, reads=2 writes=6
+round-5-optimized
+alloc_sequential: 1.779 ms, 1.737 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.930 ms, 3.769 us/op, reads=0 writes=5120
+alloc_full_scan: 2.678 ms, 1.339 us/op, reads=2 writes=6

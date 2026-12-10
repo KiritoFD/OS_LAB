@@ -1,0 +1,9 @@
+alloc_sequential: 1.481 ms, 1.446 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.930 ms, 3.770 us/op, reads=0 writes=5120
+alloc_full_scan: 1.770 ms, 13.828 us/op, reads=640 writes=768
+alloc_sequential: 1.514 ms, 1.478 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.969 ms, 3.845 us/op, reads=0 writes=5120
+alloc_full_scan: 1.709 ms, 13.349 us/op, reads=640 writes=768
+alloc_sequential: 1.541 ms, 1.505 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 2.121 ms, 4.143 us/op, reads=0 writes=5120
+alloc_full_scan: 1.701 ms, 13.290 us/op, reads=640 writes=768

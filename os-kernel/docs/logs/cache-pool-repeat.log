@@ -1,0 +1,161 @@
+run=1 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=2 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=3 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=4 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=5 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=6 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=7 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=8 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=9 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=10 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=11 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=12 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=13 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=14 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=15 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=16 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=17 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=18 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=19 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+run=20 sequential_reuse: empty=1 one_block=1 ten_block=9 steady=0
+concurrent_reuse: workers=8 rounds=100 allocs=0 frees=0
+pool_bounds: wave1_allocs=200 frees=40 live=164
+pool_bounds: wave2_allocs=40 frees=40 live=164
+(fatal) 
+(fatal) 
+allocation_failure: recovered=OK
+cache_pool_test: OK
+runs=20 failures=0

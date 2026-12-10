@@ -1,0 +1,18 @@
+# Shell entry points must execute on Linux even when edited on Windows.
+scripts/*.sh text eol=lf
+scripts/*.py text eol=lf
+docs/tools/*.sh text eol=lf
+docs/tools/*.py text eol=lf
+boot/*.py text eol=lf
+musl/configure text eol=lf
+musl/Makefile text eol=lf
+musl/VERSION text eol=lf
+musl/tools/*.sed text eol=lf
+musl/tools/*.sh text eol=lf
+musl/lib/musl-gcc.specs text eol=lf
+musl/**/*.in text eol=lf
+musl/**/*.sh text eol=lf
+
+# Preserve raw compiler/test logs, including diagram padding and fatal-message
+# whitespace, without treating generated output as source-code whitespace.
+docs/logs/*.log whitespace=-blank-at-eol

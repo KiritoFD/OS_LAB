@@ -1,0 +1,40 @@
+=== round 1 baseline ===
+alloc_sequential: 1.531 ms, 1.495 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 2.003 ms, 3.911 us/op, reads=0 writes=5120
+alloc_full_scan: 298.481 ms, 2331.884 us/op, reads=640 writes=768
+=== round 1 optimized ===
+alloc_sequential: 1.558 ms, 1.522 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.951 ms, 3.810 us/op, reads=0 writes=5120
+alloc_full_scan: 1.696 ms, 13.249 us/op, reads=640 writes=768
+=== round 2 optimized ===
+alloc_sequential: 1.539 ms, 1.503 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.943 ms, 3.796 us/op, reads=0 writes=5120
+alloc_full_scan: 1.676 ms, 13.093 us/op, reads=640 writes=768
+=== round 2 baseline ===
+alloc_sequential: 1.617 ms, 1.580 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 2.178 ms, 4.254 us/op, reads=0 writes=5120
+alloc_full_scan: 293.868 ms, 2295.843 us/op, reads=640 writes=768
+=== round 3 baseline ===
+alloc_sequential: 1.594 ms, 1.557 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.937 ms, 3.783 us/op, reads=0 writes=5120
+alloc_full_scan: 285.498 ms, 2230.455 us/op, reads=640 writes=768
+=== round 3 optimized ===
+alloc_sequential: 1.375 ms, 1.343 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 2.044 ms, 3.992 us/op, reads=0 writes=5120
+alloc_full_scan: 1.564 ms, 12.222 us/op, reads=640 writes=768
+=== round 4 optimized ===
+alloc_sequential: 1.450 ms, 1.416 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.836 ms, 3.587 us/op, reads=0 writes=5120
+alloc_full_scan: 1.647 ms, 12.870 us/op, reads=640 writes=768
+=== round 4 baseline ===
+alloc_sequential: 1.437 ms, 1.404 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.813 ms, 3.542 us/op, reads=0 writes=5120
+alloc_full_scan: 281.719 ms, 2200.928 us/op, reads=640 writes=768
+=== round 5 baseline ===
+alloc_sequential: 1.445 ms, 1.411 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.837 ms, 3.587 us/op, reads=0 writes=5120
+alloc_full_scan: 271.666 ms, 2122.388 us/op, reads=640 writes=768
+=== round 5 optimized ===
+alloc_sequential: 1.391 ms, 1.358 us/op, reads=1025 writes=2868
+alloc_tail_reuse: 1.776 ms, 3.468 us/op, reads=0 writes=5120
+alloc_full_scan: 1.602 ms, 12.513 us/op, reads=640 writes=768

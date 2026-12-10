@@ -1,0 +1,14 @@
+Directory lookup UBSan verification
+Date: 2026-11-29
+Source: /root/OS_LAB (WSL2 Ubuntu 24.04 native ext4)
+
+$ cmake -S src/fs/test -B src/fs/test/build-ubsan \
+    -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ \
+    -DCMAKE_C_FLAGS="-fsanitize=undefined -fno-sanitize-recover=all" \
+    -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize-recover=all" \
+    -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+$ cmake --build src/fs/test/build-ubsan --target inode_lookup_test -j2
+$ ./src/fs/test/build-ubsan/inode_lookup_test
+inode_lookup_test: OK
+
+UBSan result: PASS (no undefined-behavior diagnostic)

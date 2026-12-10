@@ -1,0 +1,40 @@
+round=1 variant=baseline
+clear_single_1: 1.082 ms, 2.164 us/op, acquires=500 releases=500 syncs=500 free_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 2.055 ms, 4.110 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 12.968 ms, 25.936 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=1 variant=optimized
+clear_single_1: 1.105 ms, 2.210 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.081 ms, 2.161 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.621 ms, 3.241 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=2 variant=optimized
+clear_single_1: 1.075 ms, 2.151 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.155 ms, 2.310 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.655 ms, 3.310 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=2 variant=baseline
+clear_single_1: 1.074 ms, 2.148 us/op, acquires=500 releases=500 syncs=500 free_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 2.050 ms, 4.099 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 13.138 ms, 26.276 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=3 variant=baseline
+clear_single_1: 1.083 ms, 2.167 us/op, acquires=500 releases=500 syncs=500 free_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 2.046 ms, 4.093 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 12.884 ms, 25.768 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=3 variant=optimized
+clear_single_1: 1.065 ms, 2.130 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.109 ms, 2.219 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.599 ms, 3.198 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=4 variant=optimized
+clear_single_1: 1.061 ms, 2.122 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.087 ms, 2.174 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.596 ms, 3.192 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=4 variant=baseline
+clear_single_1: 1.066 ms, 2.132 us/op, acquires=500 releases=500 syncs=500 free_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 2.055 ms, 4.110 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 13.034 ms, 26.068 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=5 variant=baseline
+clear_single_1: 1.069 ms, 2.138 us/op, acquires=500 releases=500 syncs=500 free_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 2.039 ms, 4.078 us/op, acquires=500 releases=500 syncs=500 free_calls=6000 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 13.537 ms, 27.074 us/op, acquires=1000 releases=1000 syncs=500 free_calls=70500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+round=5 variant=optimized
+clear_single_1: 1.049 ms, 2.099 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_direct_12: 1.079 ms, 2.158 us/op, acquires=500 releases=500 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
+clear_max_140: 1.593 ms, 3.186 us/op, acquires=1000 releases=1000 syncs=500 free_calls=0 free_many_calls=500 bitmap_syncs=0 inode_syncs=500 reads=0 writes=3000
