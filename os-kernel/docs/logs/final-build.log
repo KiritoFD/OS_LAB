@@ -2,84 +2,84 @@
 [1/81] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
 [2/81] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
 [3/81] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
-[4/81] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
-[5/81] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[4/81] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/81] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
 [6/81] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
 [7/81] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
 [8/81] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
-[9/81] Building C object src/common/CMakeFiles/common.dir/list.c.o
-[10/81] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[9/81] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/81] Building C object src/common/CMakeFiles/common.dir/list.c.o
 [11/81] Building C object src/common/CMakeFiles/common.dir/rc.c.o
 [12/81] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
 [13/81] Building C object src/common/CMakeFiles/common.dir/sem.c.o
-[14/81] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
-[15/81] Linking C static library src/aarch64/libaarch64.a
+[14/81] Linking C static library src/aarch64/libaarch64.a
+[15/81] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
 [16/81] Building C object src/common/CMakeFiles/common.dir/string.c.o
-[17/81] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
-[18/81] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[17/81] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[18/81] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
 [19/81] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
 [20/81] Linking C static library src/common/libcommon.a
 [21/81] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
-[22/81] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
-[23/81] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[22/81] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/81] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
 [24/81] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
 [25/81] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
-[26/81] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
-[27/81] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
-[28/81] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[26/81] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/81] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[28/81] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
 [29/81] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
 [30/81] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
-[31/81] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
-[32/81] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
-[33/81] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[31/81] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[32/81] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[33/81] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
 [34/81] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
 [35/81] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
 [36/81] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
-[37/81] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
-[38/81] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[37/81] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/81] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
 [39/81] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
 [40/81] Linking ASM static library src/user/libuser.a
-[41/81] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
-[42/81] Linking C static library src/driver/libdriver.a
+[41/81] Linking C static library src/driver/libdriver.a
+[42/81] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
 [43/81] Linking C static library src/kernel/libkernelx.a
 [44/81] Building C object src/user/CMakeFiles/envcheck.dir/envcheck/main.c.o
 [45/81] Building C object src/user/CMakeFiles/init.dir/init/main.c.o
 [46/81] Linking C executable src/user/cat
 [47/81] Linking C executable src/user/echo
-[48/81] Linking C executable src/user/envcheck
-[49/81] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
-[50/81] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
-[51/81] Linking C executable src/user/init
-[52/81] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[48/81] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
+[49/81] Linking C executable src/user/envcheck
+[50/81] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[51/81] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
+[52/81] Linking C executable src/user/init
 [53/81] Building C object src/user/CMakeFiles/usertests.dir/usertests/main.c.o
 [54/81] Linking C executable src/user/ls
-[55/81] Linking C executable src/user/mkdir
+[55/81] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
 [56/81] Linking C executable src/user/sh
-[57/81] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
+[57/81] Linking C executable src/user/mkdir
 [58/81] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
-/root/OS_LAB-github/src/user/mmaptest/main.c:32: warning: "MAP_FAILED" redefined
+/tmp/os-lab-course-gates/src/user/mmaptest/main.c:32: warning: "MAP_FAILED" redefined
    32 | #define MAP_FAILED ((char *)-1)
       | 
-In file included from /root/OS_LAB-github/src/user/mmaptest/main.c:6:
-/root/OS_LAB-github/musl/include/sys/mman.h:19: note: this is the location of the previous definition
+In file included from /tmp/os-lab-course-gates/src/user/mmaptest/main.c:6:
+/tmp/os-lab-course-gates/musl/include/sys/mman.h:19: note: this is the location of the previous definition
    19 | #define MAP_FAILED ((void *) -1)
       | 
 [59/81] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
-[60/81] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
-[61/81] Linking C executable src/user/usertests
-[62/81] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
-[63/81] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[60/81] Linking C executable src/user/usertests
+[61/81] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[62/81] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[63/81] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
 [64/81] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
 [65/81] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
 [66/81] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
 [67/81] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
 [68/81] Linking C static library src/test/libtest.a
-[69/81] Linking C executable src/user/mkfs
-[70/81] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[69/81] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[70/81] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
 [71/81] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
-[72/81] Linking C executable src/user/mmaptest
-[73/81] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
-[74/81] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[72/81] Linking C executable src/user/mkfs
+[73/81] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[74/81] Linking C executable src/user/mmaptest
 [75/81] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
 [76/81] Linking C static library src/fs/libfs.a
 [77/81] Linking C executable src/kernel8.elf
@@ -90,72 +90,72 @@ In file included from /root/OS_LAB-github/src/user/mmaptest/main.c:6:
 [81/81] Generating sd.img
 1+0 records in
 1+0 records out
-512 bytes copied, 6.934e-05 s, 7.4 MB/s
+512 bytes copied, 3.4235e-05 s, 15.0 MB/s
 mkfs.fat 4.2 (2021-01-31)
 nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 908 total 1000
-input: '/root/OS_LAB-github/build/src/user/init' -> 'init'
-input: '/root/OS_LAB-github/build/src/user/envcheck' -> 'envcheck'
-input: '/root/OS_LAB-github/build/src/user/cat' -> 'cat'
-input: '/root/OS_LAB-github/build/src/user/sh' -> 'sh'
-input: '/root/OS_LAB-github/build/src/user/echo' -> 'echo'
-input: '/root/OS_LAB-github/build/src/user/ls' -> 'ls'
-input: '/root/OS_LAB-github/build/src/user/mkfs' -> 'mkfs'
-input: '/root/OS_LAB-github/build/src/user/mkdir' -> 'mkdir'
-input: '/root/OS_LAB-github/build/src/user/usertests' -> 'usertests'
-input: '/root/OS_LAB-github/build/src/user/mmaptest' -> 'mmaptest'
+input: '/tmp/os-lab-course-gates/build/src/user/init' -> 'init'
+input: '/tmp/os-lab-course-gates/build/src/user/envcheck' -> 'envcheck'
+input: '/tmp/os-lab-course-gates/build/src/user/cat' -> 'cat'
+input: '/tmp/os-lab-course-gates/build/src/user/sh' -> 'sh'
+input: '/tmp/os-lab-course-gates/build/src/user/echo' -> 'echo'
+input: '/tmp/os-lab-course-gates/build/src/user/ls' -> 'ls'
+input: '/tmp/os-lab-course-gates/build/src/user/mkfs' -> 'mkfs'
+input: '/tmp/os-lab-course-gates/build/src/user/mkdir' -> 'mkdir'
+input: '/tmp/os-lab-course-gates/build/src/user/usertests' -> 'usertests'
+input: '/tmp/os-lab-course-gates/build/src/user/mmaptest' -> 'mmaptest'
 balloc: first 730 blocks have been allocated
 balloc: write bitmap block at sector 91
 1+0 records in
 1+0 records out
-512 bytes copied, 3.805e-05 s, 13.5 MB/s
+512 bytes copied, 3.2491e-05 s, 15.8 MB/s
 Checking that no-one is using this disk right now ... OK
 
-Disk /root/OS_LAB-github/build/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Disk /tmp/os-lab-course-gates/build/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
 Units: sectors of 1 * 512 = 512 bytes
 Sector size (logical/physical): 512 bytes / 512 bytes
 I/O size (minimum/optimal): 512 bytes / 512 bytes
 
->>> Created a new DOS (MBR) disklabel with disk identifier 0xef826e77.
-/root/OS_LAB-github/build/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
-/root/OS_LAB-github/build/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
-/root/OS_LAB-github/build/boot/sd.img3: Done.
+>>> Created a new DOS (MBR) disklabel with disk identifier 0xa4c0494d.
+/tmp/os-lab-course-gates/build/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+/tmp/os-lab-course-gates/build/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/tmp/os-lab-course-gates/build/boot/sd.img3: Done.
 
 New situation:
 Disklabel type: dos
-Disk identifier: 0xef826e77
+Disk identifier: 0xa4c0494d
 
-Device                                 Boot  Start    End Sectors Size Id Type
-/root/OS_LAB-github/build/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
-/root/OS_LAB-github/build/boot/sd.img2      133120 262143  129024  63M 83 Linux
+Device                                      Boot  Start    End Sectors Size Id Type
+/tmp/os-lab-course-gates/build/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/tmp/os-lab-course-gates/build/boot/sd.img2      133120 262143  129024  63M 83 Linux
 
 The partition table has been altered.
 Syncing disks.
 131072+0 records in
 131072+0 records out
-67108864 bytes (67 MB, 64 MiB) copied, 0.237426 s, 283 MB/s
+67108864 bytes (67 MB, 64 MiB) copied, 0.225606 s, 297 MB/s
 1000+0 records in
 1000+0 records out
-512000 bytes (512 kB, 500 KiB) copied, 0.00173892 s, 294 MB/s
-> dd if=/dev/zero of=/root/OS_LAB-github/build/boot/boot.img seek=131071 bs=512 count=1
-> mkfs.vfat -F 32 -s 1 /root/OS_LAB-github/build/boot/boot.img
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img /root/OS_LAB-github/build/src/kernel8.img ::kernel8.img;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img bootcode.bin ::bootcode.bin;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img config.txt ::config.txt;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img COPYING.linux ::COPYING.linux;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img fixup.dat ::fixup.dat;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img fixup4.dat ::fixup4.dat;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img start_cd.elf ::start_cd.elf;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img start.elf ::start.elf;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img start4.elf ::start4.elf;
-> mcopy -i /root/OS_LAB-github/build/boot/boot.img start4cd.elf ::start4cd.elf;
+512000 bytes (512 kB, 500 KiB) copied, 0.00171571 s, 298 MB/s
+> dd if=/dev/zero of=/tmp/os-lab-course-gates/build/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /tmp/os-lab-course-gates/build/boot/boot.img
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img /tmp/os-lab-course-gates/build/src/kernel8.img ::kernel8.img;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img config.txt ::config.txt;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img start.elf ::start.elf;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /tmp/os-lab-course-gates/build/boot/boot.img start4cd.elf ::start4cd.elf;
 > cc ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
-/root/OS_LAB-github/build/src/user/init /root/OS_LAB-github/build/src/user/envcheck /root/OS_LAB-github/build/src/user/cat /root/OS_LAB-github/build/src/user/sh /root/OS_LAB-github/build/src/user/echo /root/OS_LAB-github/build/src/user/ls /root/OS_LAB-github/build/src/user/mkfs /root/OS_LAB-github/build/src/user/mkdir /root/OS_LAB-github/build/src/user/usertests /root/OS_LAB-github/build/src/user/mmaptest 
-> /tmp/mkfs-host /root/OS_LAB-github/build/boot/fs.img /root/OS_LAB-github/build/src/user/init /root/OS_LAB-github/build/src/user/envcheck /root/OS_LAB-github/build/src/user/cat /root/OS_LAB-github/build/src/user/sh /root/OS_LAB-github/build/src/user/echo /root/OS_LAB-github/build/src/user/ls /root/OS_LAB-github/build/src/user/mkfs /root/OS_LAB-github/build/src/user/mkdir /root/OS_LAB-github/build/src/user/usertests /root/OS_LAB-github/build/src/user/mmaptest 
-> dd if=/dev/zero of=/root/OS_LAB-github/build/boot/sd.img seek=262143 bs=512 count=1
-> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /root/OS_LAB-github/build/boot/sd.img
-> dd if=/root/OS_LAB-github/build/boot/boot.img of=/root/OS_LAB-github/build/boot/sd.img seek=2048 conv=notrunc
-> dd if=/root/OS_LAB-github/build/boot/fs.img of=/root/OS_LAB-github/build/boot/sd.img seek=133120 conv=notrunc
+/tmp/os-lab-course-gates/build/src/user/init /tmp/os-lab-course-gates/build/src/user/envcheck /tmp/os-lab-course-gates/build/src/user/cat /tmp/os-lab-course-gates/build/src/user/sh /tmp/os-lab-course-gates/build/src/user/echo /tmp/os-lab-course-gates/build/src/user/ls /tmp/os-lab-course-gates/build/src/user/mkfs /tmp/os-lab-course-gates/build/src/user/mkdir /tmp/os-lab-course-gates/build/src/user/usertests /tmp/os-lab-course-gates/build/src/user/mmaptest 
+> /tmp/mkfs-host /tmp/os-lab-course-gates/build/boot/fs.img /tmp/os-lab-course-gates/build/src/user/init /tmp/os-lab-course-gates/build/src/user/envcheck /tmp/os-lab-course-gates/build/src/user/cat /tmp/os-lab-course-gates/build/src/user/sh /tmp/os-lab-course-gates/build/src/user/echo /tmp/os-lab-course-gates/build/src/user/ls /tmp/os-lab-course-gates/build/src/user/mkfs /tmp/os-lab-course-gates/build/src/user/mkdir /tmp/os-lab-course-gates/build/src/user/usertests /tmp/os-lab-course-gates/build/src/user/mmaptest 
+> dd if=/dev/zero of=/tmp/os-lab-course-gates/build/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /tmp/os-lab-course-gates/build/boot/sd.img
+> dd if=/tmp/os-lab-course-gates/build/boot/boot.img of=/tmp/os-lab-course-gates/build/boot/sd.img seek=2048 conv=notrunc
+> dd if=/tmp/os-lab-course-gates/build/boot/fs.img of=/tmp/os-lab-course-gates/build/boot/sd.img seek=133120 conv=notrunc

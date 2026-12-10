@@ -1,5 +1,5 @@
 [0/2] Re-checking globbed directories...
-[1/2] cd /root/OS_LAB-github/build && /usr/bin/cmake -E env CROSS_COMPILE=aarch64-linux-gnu- /usr/bin/cmake -E chdir /root/OS_LAB-github/musl ./configure --target=aarch64
+[1/2] cd /tmp/os-lab-course-gates/build && /usr/bin/cmake -E env CROSS_COMPILE=aarch64-linux-gnu- /usr/bin/cmake -E chdir /tmp/os-lab-course-gates/musl ./configure --target=aarch64
 checking for C compiler... aarch64-linux-gnu-gcc
 checking whether C compiler works... yes
 checking whether compiler accepts -Werror=unknown-warning-option... no
@@ -65,9 +65,9 @@ checking preprocessor condition __AARCH64EB__... false
 checking whether compiler's long double definition matches float.h... yes
 checking preprocessor condition __FAST_MATH__... false
 creating config.mak... done
-[2/2] cd /root/OS_LAB-github/build && make -C /root/OS_LAB-github/musl -j12 && sed -e "s|[[:cntrl:]]\$||" -e "s|/usr/local/musl|/root/OS_LAB-github/musl|g" /root/OS_LAB-github/musl/lib/musl-gcc.specs > /root/OS_LAB-github/build/musl-gcc.specs
-make: Entering directory '/root/OS_LAB-github/musl'
+[2/2] cd /tmp/os-lab-course-gates/build && make -C /tmp/os-lab-course-gates/musl -j12 && sed -e "s|[[:cntrl:]]\$||" -e "s|/usr/local/musl|/tmp/os-lab-course-gates/musl|g" /tmp/os-lab-course-gates/musl/lib/musl-gcc.specs > /tmp/os-lab-course-gates/build/musl-gcc.specs
+make: Entering directory '/tmp/os-lab-course-gates/musl'
 sh tools/musl-gcc.specs.sh "/usr/local/musl/include" "/usr/local/musl/lib" "/lib/ld-musl-aarch64.so.1" > lib/musl-gcc.specs
 printf '#!/bin/sh\nexec "${REALGCC:-aarch64-linux-gnu-gcc}" "$@" -specs "%s/musl-gcc.specs"\n' "/usr/local/musl/lib" > obj/musl-gcc
 chmod +x obj/musl-gcc
-make: Leaving directory '/root/OS_LAB-github/musl'
+make: Leaving directory '/tmp/os-lab-course-gates/musl'

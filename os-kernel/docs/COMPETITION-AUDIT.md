@@ -79,8 +79,7 @@ CONSOLE_EOF: OK
 
 ## 未覆盖项与发布前检查
 
-- Dockerfile 已提供，但本轮未实际执行 Docker 构建；已验证的是原生 Ubuntu/WSL 路径。
+- 本地 WSL2 Ubuntu 原生构建与课程串行总门禁已在 2026-12-11 通过；Dockerfile 已提供，但本轮未执行 Docker 构建。
 - 没有在真实 AArch64 开发板或真实掉电硬件上测试，文件系统可靠性结论限于课程块设备契约。
 - 共享文件页注册表、固定哈希桶、固定 65,536 项文件表、eager Exec、无交换空间等限制已在设计文档公开。
-- Dockerfile 已提供，本轮实际验证使用 WSL2 Ubuntu 原生构建环境。
-- 发布前应新建不含凭证的公开 remote，确认平台要求的许可证与署名，重新运行审计和完整回归，再推送并核对平台上的源码、报告、PDF、图片和提交历史。
+- 发布流程由外层 GitHub 仓库的本地 PowerShell 入口 `scripts/verify-wsl.ps1` 驱动。它把源码快照复制到 WSL `/tmp` 原生目录，执行审计和串行门禁，成功后同步最新日志；不要求 GitHub Actions 或在 `/mnt/g` 构建。
