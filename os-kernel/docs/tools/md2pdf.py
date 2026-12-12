@@ -27,6 +27,7 @@ body { font-size: 10.5pt; line-height: 1.65; color: #202124; }
 h1 { font-size: 20pt; line-height: 1.35; margin: 0 0 0.7em; }
 h2 { font-size: 15pt; margin: 1.25em 0 0.55em; border-bottom: 1px solid #bbb; padding-bottom: 0.2em; }
 h3 { font-size: 12pt; margin: 1em 0 0.4em; }
+h2, h3 { break-after: avoid; }
 p { margin: 0.45em 0; text-align: justify; }
 ul, ol { margin: 0.4em 0 0.7em 1.5em; padding: 0; }
 li { margin: 0.2em 0; }
@@ -36,7 +37,7 @@ pre code { background: transparent; padding: 0; font-size: 8.5pt; }
 table { border-collapse: collapse; width: 100%; margin: 0.7em 0; font-size: 9.5pt; }
 th, td { border: 1px solid #bbb; padding: 5px 7px; vertical-align: top; }
 th { background: #eef1f5; }
-img { max-width: 100%; height: auto; display: block; margin: 0.7em auto; }
+img { max-width: 100%; height: auto; display: block; margin: 0.7em auto; break-inside: avoid; }
 blockquote { border-left: 3px solid #aaa; margin: 0.7em 0; padding: 0.1em 1em; color: #555; }
 a { color: #174ea6; text-decoration: none; }
 hr { border: 0; border-top: 1px solid #ccc; }
