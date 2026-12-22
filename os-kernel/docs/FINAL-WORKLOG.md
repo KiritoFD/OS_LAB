@@ -15,7 +15,7 @@
 | Current known failure | Dirty snapshot build stops in `paging.c`: `shared_page_get` used before static declaration with `-Werror` |
 | Official prior proof | Historical only; must be rerun on final integration commit |
 | M0 execution-plan commit | `c977f51` |
-| Dirty patch backup | `C:\Users\xy\AppData\Local\Temp\opencode\os-lab-final-main-dirty.patch` |
+| Dirty patch backup | `C:\Users\xy\AppData\Local\Temp\opencode\os-lab-final-main-dirty.patch`; SHA-256 `570B0676710CB9C7DA6A918E2638A1B0BA68F9456FDEA75A1158704445965F29` |
 
 ### M0 baseline reproduction
 
