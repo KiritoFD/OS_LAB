@@ -1,4 +1,5 @@
 #include <fcntl.h>
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,8 +18,11 @@ void fork_test();
 void shared_mmap_test();
 void heap_test();
 static void syscall_output_cow_test(void);
+static void vm_bonus_test(void);
+void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
+char *testname = "???";
 
 /* The course kernel extends Linux's syscall table with sbrk at number 12.
  * musl's public sbrk wrapper intentionally supports query-only use here, so
@@ -37,11 +41,201 @@ int main(int argc, char *argv[])
     shared_mmap_test();
     syscall_output_cow_test();
     heap_test();
+    vm_bonus_test();
     printf("mmaptest: all tests succeeded\n");
     exit(0);
 }
 
-char *testname = "???";
+static void vm_bonus_test(void)
+{
+    testname = "vm_bonus_test";
+    const char payload[] = "lazy-vm-buffer";
+    const char *path = "mmap.vm-bonus";
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR);
+    if (fd < 0 || write(fd, payload, sizeof(payload)) != sizeof(payload))
+        err("create VM bonus backing file");
+    if (lseek(fd, 0, SEEK_SET) != 0)
+        err("rewind VM bonus backing file");
+
+    char *lazy_out = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (lazy_out == MAP_FAILED)
+        err("map lazy syscall output");
+    if (read(fd, lazy_out, sizeof(payload)) != sizeof(payload) ||
+        memcmp(lazy_out, payload, sizeof(payload)) != 0)
+        err("read into untouched lazy mapping");
+
+    int copied_fd = open("mmap.vm-copy", O_CREAT | O_TRUNC | O_WRONLY);
+    char *lazy_in = mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (copied_fd < 0 || lazy_in == MAP_FAILED ||
+        write(copied_fd, lazy_in, sizeof(payload)) != sizeof(payload))
+        err("write from untouched file mapping");
+    close(copied_fd);
+
+    char *cross_page = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (cross_page == MAP_FAILED)
+        err("map cross-page validation buffer");
+    long pages_before = syscall(500);
+    if (read(fd, cross_page + PGSIZE - 4, sizeof(payload)) != -1 ||
+        errno != EFAULT || syscall(500) != pages_before)
+        err("invalid cross-page output created a partial mapping");
+    if (read(fd, (void *)0x20000000ull, sizeof(payload)) != -1 ||
+        errno != EFAULT || syscall(500) != pages_before)
+        err("invalid syscall output created user pages");
+    if (lseek(fd, 0, SEEK_SET) != 0 ||
+        read(fd, cross_page, sizeof(payload)) != sizeof(payload) ||
+        memcmp(cross_page, payload, sizeof(payload)) != 0)
+        err("valid lazy buffer failed after invalid cross-page check");
+
+    char *protected = mmap(NULL, 3 * PGSIZE, PROT_READ | PROT_WRITE,
+                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (protected == MAP_FAILED)
+        err("map mprotect test pages");
+    protected[PGSIZE] = 0x5a;
+    if (mprotect(protected + PGSIZE, PGSIZE, PROT_NONE) != 0)
+        err("mprotect PROT_NONE");
+    int none_child = fork();
+    if (none_child < 0)
+        err("fork PROT_NONE test");
+    if (none_child == 0) {
+        volatile char value = protected[PGSIZE];
+        (void)value;
+        exit(0);
+    }
+    int status;
+    if (waitpid(none_child, &status, 0) != none_child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) == 0)
+        err("PROT_NONE did not terminate only the faulting process");
+    if (mprotect(protected + PGSIZE, PGSIZE, PROT_READ) != 0 ||
+        protected[PGSIZE] != 0x5a ||
+        mprotect(protected + PGSIZE, PGSIZE, PROT_READ | PROT_WRITE) != 0)
+        err("mprotect split and permission restore");
+    protected[PGSIZE] = 0xa5;
+
+    char *private_anon = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (private_anon == MAP_FAILED)
+        err("map private anonymous DONTNEED page");
+    private_anon[7] = 0x71;
+    if (madvise(private_anon, PGSIZE, MADV_DONTNEED) != 0 ||
+        private_anon[7] != 0)
+        err("private anonymous DONTNEED did not refault zero");
+
+    char *shared = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                        MAP_SHARED, fd, 0);
+    if (shared == MAP_FAILED)
+        err("map shared file for msync");
+    shared[0] = 'V';
+    if (msync(shared, PGSIZE, MS_SYNC) != 0 || lseek(fd, 0, SEEK_SET) != 0)
+        err("msync shared file");
+    char first = 0;
+    if (read(fd, &first, 1) != 1 || first != 'V')
+        err("msync did not persist shared file data");
+
+    int rofd = open(path, O_RDONLY);
+    if (rofd < 0)
+        err("open read-only shared backing");
+    char *shared_ro = mmap(NULL, PGSIZE, PROT_READ, MAP_SHARED, rofd, 0);
+    if (shared_ro == MAP_FAILED)
+        err("map read-only shared backing");
+    if (mprotect(shared_ro, PGSIZE, PROT_READ | PROT_WRITE) != -1 ||
+        errno != EACCES)
+        err("mprotect exceeded read-only shared backing rights");
+    if (munmap(shared_ro, PGSIZE) != 0)
+        err("unmap read-only shared file");
+    close(rofd);
+
+    char *private = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                         MAP_PRIVATE, fd, 0);
+    if (private == MAP_FAILED)
+        err("map private file for madvise");
+    private[0] = 'P';
+    if (madvise(private, PGSIZE, MADV_DONTNEED) != 0 || private[0] != 'V')
+        err("madvise did not reload private file page");
+
+    char *anon = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                      MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (anon == MAP_FAILED)
+        err("map shared anonymous backing");
+    int child = fork();
+    if (child < 0)
+        err("fork untouched shared anonymous mapping");
+    if (child == 0) {
+        anon[13] = 0x6d;
+        exit(0);
+    }
+    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0 || anon[13] != 0x6d)
+        err("shared anonymous mapping lost pre-fault fork data");
+    if (madvise(anon, PGSIZE, MADV_DONTNEED) != 0 || anon[13] != 0x6d)
+        err("shared anonymous DONTNEED damaged another alias");
+
+    int guard_child = fork();
+    if (guard_child < 0)
+        err("fork stack guard test");
+    if (guard_child == 0) {
+        volatile char value = *(volatile char *)0x7ff000ull;
+        (void)value;
+        exit(0);
+    }
+    if (waitpid(guard_child, &status, 0) != guard_child ||
+        !WIFEXITED(status) || WEXITSTATUS(status) == 0)
+        err("stack guard did not terminate only the faulting process");
+
+    char *executable = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (executable == MAP_FAILED)
+        err("map NX test page");
+    uint32_t ret_instruction = 0xd65f03c0;
+    memcpy(executable, &ret_instruction, sizeof(ret_instruction));
+    if (mprotect(executable, PGSIZE, PROT_READ) != 0)
+        err("make code page non-executable");
+    int nx_child = fork();
+    if (nx_child < 0)
+        err("fork NX test");
+    if (nx_child == 0) {
+        ((void (*)(void))executable)();
+        exit(0);
+    }
+    if (waitpid(nx_child, &status, 0) != nx_child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) == 0)
+        err("NX protection did not terminate only the faulting process");
+    if (mprotect(executable, PGSIZE, PROT_READ | PROT_EXEC) != 0)
+        err("enable executable mapping");
+    ((void (*)(void))executable)();
+
+    char *hole = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (hole == MAP_FAILED || munmap(hole, PGSIZE) != 0)
+        err("release mmap hole");
+    char *reused = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (reused != hole)
+        err("per-process mmap hole reuse");
+    reused[0] = 0x44;
+    char *fixed = mmap(hole, PGSIZE, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    if (fixed != hole || fixed[0] != 0)
+        err("MAP_FIXED did not replace an existing mmap");
+    if (mmap(hole, PGSIZE, PROT_READ | PROT_WRITE,
+             MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) !=
+            MAP_FAILED || errno != EEXIST || fixed[0] != 0)
+        err("MAP_FIXED_NOREPLACE replaced an existing mapping");
+
+    if (munmap(fixed, PGSIZE) || munmap(executable, PGSIZE) ||
+        munmap(private_anon, PGSIZE) || munmap(anon, PGSIZE) ||
+        munmap(private, PGSIZE) || munmap(shared, PGSIZE) ||
+        munmap(protected, 3 * PGSIZE) || munmap(cross_page, PGSIZE) ||
+        munmap(lazy_in, PGSIZE) ||
+        munmap(lazy_out, PGSIZE))
+        err("release VM bonus mappings");
+    close(fd);
+    unlink(path);
+    unlink("mmap.vm-copy");
+    printf("vm_bonus_test: OK\n");
+}
 
 void err(char *why)
 {

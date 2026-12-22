@@ -20,23 +20,12 @@
 static int copy_user_bytes(struct pgdir *pd, const void *src, void *dst,
                            usize len)
 {
-    u8 *out = dst;
     u64 addr = (u64)src;
     if (len != 0 && (addr == 0 || addr >= USER_TOP || len > USER_TOP - addr))
         return -EFAULT;
-    while (len != 0) {
-        PTEntriesPtr pte = get_pte(pd, addr, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
-            return -EFAULT;
-        usize n = PAGE_SIZE - (addr & 0xfff);
-        if (n > len)
-            n = len;
-        memcpy(out, (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff), n);
-        out += n;
-        addr += n;
-        len -= n;
-    }
-    return 0;
+    if (vm_prepare_user_range(pd, addr, len, VM_ACCESS_READ) != 0)
+        return -EFAULT;
+    return copyin(pd, dst, (void *)src, len) == 0 ? 0 : -EFAULT;
 }
 
 static int user_string_length(const char *src, usize cap, usize *result_len)
@@ -215,9 +204,15 @@ int execve(const char *path, char *const argv[], char *const envp[])
         sec->flags = (phdr[i].p_flags & PF_W) ? 0 : ST_RO;
         if (phdr[i].p_flags & PF_X)
             sec->flags |= ST_EXEC;
+        sec->prot = ((phdr[i].p_flags & PF_R) ? VM_PROT_READ : 0) |
+                    ((phdr[i].p_flags & PF_W) ? VM_PROT_WRITE : 0) |
+                    ((phdr[i].p_flags & PF_X) ? VM_PROT_EXEC : 0);
+        if (sec->prot & (VM_PROT_WRITE | VM_PROT_EXEC))
+            sec->prot |= VM_PROT_READ;
+        sec->max_prot = sec->prot;
         sec->begin = PAGE_BASE(vaddr);
         sec->end = PAGE_BASE((seg_end + PAGE_SIZE - 1));
-        _insert_into_list(&new_pgdir.section_head, &sec->stnode);
+        vm_register_section(&new_pgdir, sec);
     }
     if (!entry_mapped || (ehdr.e_entry & 3) != 0) {
         ret = -ENOEXEC;
@@ -269,6 +264,29 @@ int execve(const char *path, char *const argv[], char *const envp[])
 
     /* Build the AArch64 startup stack in the new address space. */
     u64 sp = USER_STACK_TOP;
+    struct section *stack = kalloc(sizeof(*stack));
+    struct section *guard = kalloc(sizeof(*guard));
+    if (stack == NULL || guard == NULL) {
+        kfree(stack);
+        kfree(guard);
+        ret = -ENOMEM;
+        goto fail;
+    }
+    memset(stack, 0, sizeof(*stack));
+    stack->flags = ST_ANON;
+    stack->begin = USER_STACK_BOTTOM;
+    stack->end = USER_STACK_TOP;
+    stack->length = USER_STACK_TOP - USER_STACK_BOTTOM;
+    stack->prot = VM_PROT_READ | VM_PROT_WRITE;
+    stack->max_prot = stack->prot;
+    vm_register_section(&new_pgdir, stack);
+    memset(guard, 0, sizeof(*guard));
+    guard->flags = ST_NONE;
+    guard->begin = USER_STACK_BOTTOM - PAGE_SIZE;
+    guard->end = USER_STACK_BOTTOM;
+    guard->length = PAGE_SIZE;
+    vm_register_section(&new_pgdir, guard);
+
     u64 strp[MAX_ARGS], envstrp[MAX_ARGS];
     /* Copy old user pages -> kernel byte -> new user page. */
     u8 string_chunk[128];
@@ -279,7 +297,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
             usize n = MIN((usize)sizeof(string_chunk), argv_len[i] - j);
             ret = copy_user_bytes(&p->pgdir, (void *)(argv_ptr[i] + j),
                                   string_chunk, n);
-            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j),
+            if (ret != 0 || copyout_build(&new_pgdir, (void *)(sp + j),
                                     string_chunk, n) != 0) {
                 ret = ret != 0 ? ret : -ENOMEM;
                 goto fail;
@@ -294,7 +312,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
             usize n = MIN((usize)sizeof(string_chunk), envp_len[i] - j);
             ret = copy_user_bytes(&p->pgdir, (void *)(envp_ptr[i] + j),
                                   string_chunk, n);
-            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j),
+            if (ret != 0 || copyout_build(&new_pgdir, (void *)(sp + j),
                                     string_chunk, n) != 0) {
                 ret = ret != 0 ? ret : -ENOMEM;
                 goto fail;
@@ -332,24 +350,12 @@ int execve(const char *path, char *const argv[], char *const envp[])
     words[k++] = ehdr.e_entry;
     words[k++] = AT_NULL;
     words[k++] = 0;
-    if (copyout(&new_pgdir, (void *)sp, words, 8 * stackwords) != 0) {
+    if (copyout_build(&new_pgdir, (void *)sp, words, 8 * stackwords) != 0) {
         kfree(words);
         ret = -ENOMEM;
         goto fail;
     }
     kfree(words);
-
-    struct section *stack = kalloc(sizeof(*stack));
-    if (stack == NULL) {
-        ret = -ENOMEM;
-        goto fail;
-    }
-    memset(stack, 0, sizeof(*stack));
-    stack->flags = ST_ANON;
-    stack->begin = USER_STACK_BOTTOM;
-    stack->end = USER_STACK_TOP;
-    stack->length = USER_STACK_TOP - USER_STACK_BOTTOM;
-    _insert_into_list(&new_pgdir.section_head, &stack->stnode);
 
     /* No further executable reads are needed. Drop its inode lock before
      * CLOEXEC descriptors are closed (one may refer to this same inode). */

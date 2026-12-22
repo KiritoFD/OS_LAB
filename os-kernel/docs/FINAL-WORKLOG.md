@@ -9,6 +9,7 @@
 | Recent functional base | `feb75d4` |
 | User dirty files preserved | `src/fs/file.c`, `src/fs/pipe.c`, `src/kernel/console.c`, `src/kernel/console.h`, `src/kernel/paging.c`, `src/kernel/paging.h`, `src/kernel/syscall.c`, `src/kernel/sysfile.c`, `src/user/usertests/main.c` |
 | Current known failure | Dirty snapshot build stops in `paging.c`: `shared_page_get` used before static declaration with `-Werror` |
+| Baseline verification | `../../logs/baseline-verify.log`; failed at pre-existing `sysproc.c` vs musl `kill(pid_t,int)` prototype conflict before VM source was reached |
 | Official prior proof | Historical only; must be rerun on final integration commit |
 
 ### Rules
@@ -27,6 +28,16 @@
 | A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | pending | pending |
 | A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | pending | pending |
 | A5 Verification | D23–24, D27; harness, tests, documents and evidence | pending | pending |
+
+### A1 VM worktree handoff
+
+- Branch: `final/vm`; shared ABI commit `c488eb8` and provisional lock-order contract `6798f9f` are included.
+- Preserved dirty-main patch SHA-256: `570B0676710CB9C7DA6A918E2638A1B0BA68F9456FDEA75A1158704445965F29`.
+- Selected the patch's goal—faulting legal lazy VMAs in for syscall buffers—and replaced its direct `resolve_user_page` implementation with full-range `vm_check_range`/`vm_prepare_user_range` and shared `vm_ensure_page`. The implementation validates every byte range before fault-in, resolves private COW/shared file write faults, and limits no-VMA access to the resident bootstrap page at VA 0. The patch's syscall-side `user_readable`/`user_writeable` change is superseded by these calls; its attempted page-fault rewrite is superseded by permission-aware `pgfault_handler`. The missing static declaration is fixed by an explicit forward declaration in `paging.c`.
+- VM lock audit is recorded in `FINAL-INTERFACES.md`. VM-owned shared-page paths do not nest the registry lock with allocation, inode locking, transaction waits, or I/O. The existing inode→shared-registry callback and inode→`begin_op` ordinary-write paths are recorded as A3 exceptions.
+- Focused regressions were added to the existing `mmaptest`: untouched lazy read/write buffers, invalid and cross-page copyout without page creation, mprotect split/restore and backing-right rejection, msync, private/shared-anonymous DONTNEED, unresident shared-anonymous fork, per-process hole reuse, and child-isolated stack-guard/NX faults.
+- WSL-native snapshot/build/image path: `/tmp/os-lab-final-vm/{src,build-a1,logs}`. `ninja -C /tmp/os-lab-final-vm/build-a1 src/kernel/CMakeFiles/kernelx.dir/paging.c.o src/kernel/CMakeFiles/kernelx.dir/pt.c.o src/kernel/CMakeFiles/kernelx.dir/syscall.c.o src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o src/kernel/CMakeFiles/kernelx.dir/exec.c.o src/aarch64/CMakeFiles/aarch64.dir/trap.c.o mmaptest` passed with `-Werror` and linked the test executable (`../../logs/owned-final-compile.log`). `BUILD_DIR=/tmp/os-lab-final-vm/build-a1 JOBS=4 bash scripts/build.sh` remains blocked in unowned `sysproc.c` by the existing `kill(int)` vs musl `kill(pid_t,int)` declaration conflict (`../../logs/final-build.log`). No QEMU run was possible before that integration blocker.
+- Remaining cross-owner issue: D28 truncate/O_TRUNC invalidation and stale shared-page handling need the A3 inode truncate/size notification hook. VM mappings retain the inode/file lifetime across close/unlink, and shared writeback clips to current EOF, but truncate coherence is not claimed complete.
 
 ### Cross-agent interface freeze
 
