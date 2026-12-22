@@ -3,13 +3,12 @@
 
 /* `exception_vector.S` send all traps here. */
 
-/* Size of `struct UserContext`: 304 bytes. tpidr_el0 is at 0x110 and q0 is
- * 16-byte aligned at 0x120 so the SIMD immediate offset is encodable. */
-#define UCTX_SIZE 0x130
+/* UserContext: GPRs/system registers through 0x118, q0..q31 at 0x120,
+ * then FPCR/FPSR at 0x320/0x328. */
+#define UCTX_SIZE 0x330
 
 .global trap_entry
 trap_entry:
-// TODO: save UserContext
     sub sp, sp, #UCTX_SIZE
 
     stp x0, x1, [sp, #0x00]
@@ -37,7 +36,26 @@ trap_entry:
     str x11, [sp, #0x108]
     mrs x12, tpidr_el0
     str x12, [sp, #0x110]
-    str q0, [sp, #0x120]
+    stp q0, q1, [sp, #0x120]
+    stp q2, q3, [sp, #0x140]
+    stp q4, q5, [sp, #0x160]
+    stp q6, q7, [sp, #0x180]
+    stp q8, q9, [sp, #0x1a0]
+    stp q10, q11, [sp, #0x1c0]
+    stp q12, q13, [sp, #0x1e0]
+    stp q14, q15, [sp, #0x200]
+    stp q16, q17, [sp, #0x220]
+    stp q18, q19, [sp, #0x240]
+    stp q20, q21, [sp, #0x260]
+    stp q22, q23, [sp, #0x280]
+    stp q24, q25, [sp, #0x2a0]
+    stp q26, q27, [sp, #0x2c0]
+    stp q28, q29, [sp, #0x2e0]
+    stp q30, q31, [sp, #0x300]
+    mrs x9, fpcr
+    mrs x10, fpsr
+    str x9, [sp, #0x320]
+    str x10, [sp, #0x328]
 
     mov x0, sp
     bl trap_global_handler
@@ -54,7 +72,6 @@ user_entry_trampoline:
 
 .global trap_return
 trap_return:
-// TODO: restore UserContext
     /* The interrupt handler has completed GIC EOI by now. Perform any timer
      * preemption before restoring this trap frame; sched_before_return() may
      * switch stacks and resumes here with the same frame still at sp. */
@@ -66,7 +83,26 @@ trap_return:
     msr spsr_el1, x11
     ldr x12, [sp, #0x110]
     msr tpidr_el0, x12
-    ldr q0, [sp, #0x120]
+    ldr x9, [sp, #0x320]
+    ldr x10, [sp, #0x328]
+    msr fpcr, x9
+    msr fpsr, x10
+    ldp q0, q1, [sp, #0x120]
+    ldp q2, q3, [sp, #0x140]
+    ldp q4, q5, [sp, #0x160]
+    ldp q6, q7, [sp, #0x180]
+    ldp q8, q9, [sp, #0x1a0]
+    ldp q10, q11, [sp, #0x1c0]
+    ldp q12, q13, [sp, #0x1e0]
+    ldp q14, q15, [sp, #0x200]
+    ldp q16, q17, [sp, #0x220]
+    ldp q18, q19, [sp, #0x240]
+    ldp q20, q21, [sp, #0x260]
+    ldp q22, q23, [sp, #0x280]
+    ldp q24, q25, [sp, #0x2a0]
+    ldp q26, q27, [sp, #0x2c0]
+    ldp q28, q29, [sp, #0x2e0]
+    ldp q30, q31, [sp, #0x300]
 
     ldp x0, x1, [sp, #0x00]
     ldp x2, x3, [sp, #0x10]

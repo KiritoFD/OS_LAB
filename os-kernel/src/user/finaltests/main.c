@@ -12,6 +12,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#define TEST_PIPE_SIZE 4096
+
 _Static_assert(sizeof(struct os_stats_v1) == 280, "os_stats_v1 ABI size");
 _Static_assert(offsetof(struct os_stats_v1, page_total) == 8,
                "os_stats_v1 counters offset");
@@ -202,7 +204,7 @@ static int case_io_zero_length(void)
 
 static int case_io_pread_pwrite_offset(void)
 {
-    static const char path[] = "final-position-io";
+    static const char path[] = "final-pio";
     char data[5] = {0};
     unlink(path);
     int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
@@ -221,7 +223,7 @@ static int case_io_pread_pwrite_offset(void)
 
 static int case_fs_truncate_zero_growth(void)
 {
-    static const char path[] = "final-truncate";
+    static const char path[] = "final-trunc";
     char data[6] = {1, 1, 1, 1, 1, 1};
     struct stat st;
     unlink(path);
@@ -256,12 +258,12 @@ static int case_pipe_nonblock_full(void)
 {
     int pipefd[2];
     char chunk[128];
-    char drain[512];
+    char drain[TEST_PIPE_SIZE];
     memset(chunk, 'F', sizeof(chunk));
     if (pipe2(pipefd, O_NONBLOCK) != 0)
         return 1;
     int ok = 1;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < TEST_PIPE_SIZE / (int)sizeof(chunk); i++)
         if (write(pipefd[1], chunk, sizeof(chunk)) != (ssize_t)sizeof(chunk))
             ok = 0;
     errno = 0;
@@ -279,8 +281,8 @@ static int case_pipe_nonblock_full(void)
 static int case_pipe_small_nonblock_atomic(void)
 {
     int pipefd[2];
-    char prefix[480];
-    char drain[512];
+    char prefix[TEST_PIPE_SIZE - 32];
+    char drain[TEST_PIPE_SIZE];
     char record[64];
     memset(prefix, 'P', sizeof(prefix));
     memset(record, 'R', sizeof(record));
@@ -585,7 +587,7 @@ static int exec_probe(int argc, char **argv)
 
 static int case_fs_unlink_open(void)
 {
-    static const char path[] = "final-unlinked";
+    static const char path[] = "final-unlink";
     char data[5] = {0};
     unlink(path);
     int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
@@ -596,6 +598,55 @@ static int case_fs_unlink_open(void)
              memcmp(data, "alive", 5) == 0;
     close(fd);
     return ok ? 0 : 1;
+}
+
+static int run_program(char *const argv[])
+{
+    int child = fork();
+    if (child < 0)
+        return -1;
+    if (child == 0) {
+        execve(argv[0], argv, NULL);
+        exit(127);
+    }
+    int status = -1;
+    if (waitpid(child, &status, 0) != child || !WIFEXITED(status))
+        return -1;
+    return WEXITSTATUS(status);
+}
+
+static int case_tools_commands(void)
+{
+    static char *noarg_tools[] = {
+        "ps", "free", "vmstat", "df", "iostat", "pwd", NULL,
+    };
+    for (char **name = noarg_tools; *name != NULL; name++) {
+        char *argv[] = {*name, NULL};
+        if (run_program(argv) != 0)
+            return 1;
+    }
+
+    char sleep_pid[16];
+    snprintf(sleep_pid, sizeof(sleep_pid), "%d", getpid());
+    char *sleep_argv[] = {"sleep", "0", NULL};
+    char *kill_argv[] = {"kill", sleep_pid, "0", NULL};
+    if (run_program(sleep_argv) != 0 || run_program(kill_argv) != 0)
+        return 1;
+
+    unlink("tool-a");
+    unlink("tool-b");
+    unlink("tool-c");
+    char *touch_argv[] = {"touch", "tool-a", NULL};
+    char *link_argv[] = {"ln", "tool-a", "tool-b", NULL};
+    char *move_argv[] = {"mv", "tool-b", "tool-c", NULL};
+    char *wc_argv[] = {"wc", "-c", "tool-c", NULL};
+    char *rm_a_argv[] = {"rm", "tool-a", NULL};
+    char *rm_c_argv[] = {"rm", "tool-c", NULL};
+    if (run_program(touch_argv) != 0 || run_program(link_argv) != 0 ||
+        run_program(move_argv) != 0 || run_program(wc_argv) != 0 ||
+        run_program(rm_a_argv) != 0 || run_program(rm_c_argv) != 0)
+        return 1;
+    return 0;
 }
 
 static int case_poll_pipe_ready(void)
@@ -621,12 +672,12 @@ static int case_poll_pipe_ready(void)
 static int case_pressure_resources(void)
 {
     for (int iteration = 0; iteration < 1000; iteration++) {
-        int fd = open("final-pressure", O_CREAT | O_TRUNC | O_RDWR, 0600);
+        int fd = open("press", O_CREAT | O_TRUNC | O_RDWR, 0600);
         if (fd < 0)
             return 1;
         if (write(fd, &iteration, sizeof(iteration)) !=
                 (ssize_t)sizeof(iteration) ||
-            close(fd) != 0 || unlink("final-pressure") != 0)
+            close(fd) != 0 || unlink("press") != 0)
             return 1;
         int pipefd[2];
         int copy = iteration;
@@ -673,6 +724,7 @@ static const struct test_case cases[] = {
     {"poll-pipe-hup", "poll", case_poll_pipe_hup},
     {"exec-failure-preserves-fd", "exec", case_exec_failure_preserves_fd},
     {"pressure-resources-1000", "pressure", case_pressure_resources},
+    {"tools-commands", "tools", case_tools_commands},
 };
 
 static int run_case(const struct test_case *test)

@@ -26,6 +26,12 @@ char buf[BSIZE];
 static int private_cow_global;
 char *testname = "???";
 
+static int child_failed(int status)
+{
+    return WIFSIGNALED(status) ||
+           (WIFEXITED(status) && WEXITSTATUS(status) != 0);
+}
+
 /* The course kernel extends Linux's syscall table with sbrk at number 12.
  * musl's public sbrk wrapper intentionally supports query-only use here, so
  * invoke the kernel interface directly for this kernel-specific test. */
@@ -122,8 +128,7 @@ static void vm_bonus_test(void)
         exit(0);
     }
     int status;
-    if (waitpid(none_child, &status, 0) != none_child || !WIFEXITED(status) ||
-        WEXITSTATUS(status) == 0)
+    if (waitpid(none_child, &status, 0) != none_child || !child_failed(status))
         err("PROT_NONE did not terminate only the faulting process");
     if (mprotect(protected + PGSIZE, PGSIZE, PROT_READ) != 0 ||
         protected[PGSIZE] != 0x5a ||
@@ -204,8 +209,7 @@ static void vm_bonus_test(void)
         (void)value;
         exit(0);
     }
-    if (waitpid(eof_child, &status, 0) != eof_child || !WIFEXITED(status) ||
-        WEXITSTATUS(status) == 0)
+    if (waitpid(eof_child, &status, 0) != eof_child || !child_failed(status))
         err("full file-backed page beyond EOF did not fault");
 
     char *anon = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
@@ -270,8 +274,7 @@ static void vm_bonus_test(void)
         (void)value;
         exit(0);
     }
-    if (waitpid(guard_child, &status, 0) != guard_child ||
-        !WIFEXITED(status) || WEXITSTATUS(status) == 0)
+    if (waitpid(guard_child, &status, 0) != guard_child || !child_failed(status))
         err("stack guard did not terminate only the faulting process");
 
     char *executable = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
@@ -289,8 +292,7 @@ static void vm_bonus_test(void)
         ((void (*)(void))executable)();
         exit(0);
     }
-    if (waitpid(nx_child, &status, 0) != nx_child || !WIFEXITED(status) ||
-        WEXITSTATUS(status) == 0)
+    if (waitpid(nx_child, &status, 0) != nx_child || !child_failed(status))
         err("NX protection did not terminate only the faulting process");
     if (mprotect(executable, PGSIZE, PROT_READ | PROT_EXEC) != 0)
         err("enable executable mapping");

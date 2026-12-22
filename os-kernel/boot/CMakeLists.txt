@@ -27,10 +27,16 @@ set(user_files "init"
 "usertests"
 "mmaptest")
 if(OS_LAB_EXTENDED_IMAGE)
-    list(APPEND user_files "finaltests" "ipctest" "tools")
+    list(APPEND user_files "finaltests" "ipctest" "tools"
+         "ps" "kill" "sleep" "free" "vmstat" "df" "iostat" "pwd"
+         "rm" "touch" "wc" "mv" "ln")
     set(image_environment "OS_LAB_EXTENDED_IMAGE=1")
 else()
     set(image_environment "OS_LAB_EXTENDED_IMAGE=0")
+endif()
+
+if(OS_LAB_PROC_TESTS)
+    list(APPEND user_files proctest execprobe estate)
 endif()
 
 foreach(file ${user_files})

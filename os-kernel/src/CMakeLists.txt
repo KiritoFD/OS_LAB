@@ -1,5 +1,9 @@
 set(CMAKE_C_STANDARD 11)
 
+option(OS_LAB_PROC_TESTS
+       "Include extended process/Exec guest probes in the generated filesystem image"
+       OFF)
+
 set(CMAKE_C_COMPILER ${aarch64_gcc})
 set(CMAKE_ASM_COMPILER ${aarch64_gcc})
 

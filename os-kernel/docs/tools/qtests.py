@@ -68,6 +68,7 @@ FAMILIES = {
     "course": ("course-exec-exit-status",),
     "fs": ("fs-unlink-open", "fs-truncate-zero-growth"),
     "poll": ("poll-pipe-ready", "poll-pipe-hup"),
+    "tools": ("tools-commands",),
     "pressure": ("pressure-resources-1000",),
 }
 

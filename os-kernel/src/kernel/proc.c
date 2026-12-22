@@ -11,15 +11,21 @@
 #include <fs/file.h>
 #include <fs/inode.h>
 #include <fs/fs.h>
+#include <common/os_stats.h>
+#include <errno.h>
 
 Proc root_proc;
 
 /* Keep the C trap frame and trap.S in lockstep. */
-_Static_assert(sizeof(UserContext) == 0x130, "UserContext size mismatch");
+_Static_assert(sizeof(UserContext) == 0x330, "UserContext size mismatch");
 _Static_assert(__builtin_offsetof(UserContext, tpidr_el0) == 0x110,
                "tpidr_el0 offset mismatch");
-_Static_assert(__builtin_offsetof(UserContext, q0) == 0x120,
-               "q0 offset mismatch");
+_Static_assert(__builtin_offsetof(UserContext, q) == 0x120,
+               "SIMD register offset mismatch");
+_Static_assert(__builtin_offsetof(UserContext, fpcr) == 0x320,
+               "FPCR offset mismatch");
+_Static_assert(__builtin_offsetof(UserContext, fpsr) == 0x328,
+               "FPSR offset mismatch");
 
 void kernel_entry();
 void proc_entry();
@@ -36,6 +42,8 @@ extern void user_entry_trampoline();
 
 /* Number of callee-saved slots swtch() pops from a fabricated context. */
 #define KCONTEXT_SLOTS 12
+_Static_assert(sizeof(UserContext) + KCONTEXT_SLOTS * sizeof(u64) <= KSTACK_SIZE,
+               "initial kernel/user context exceeds the kernel stack");
 /* Index of x30 (the address `ret` jumps to) in that layout. */
 #define KCONTEXT_LR 1
 /* Index of x19 / x20 in that layout. */
@@ -73,6 +81,8 @@ static SpinLock pid_lock;
 /* Flat registry of live processes: tree walks are fragile when zombies are
  * reaped concurrently, so kill() uses this instead. Indexed by pid-1. */
 static Proc *proc_registry[NBIT_PER_WORD * 64];
+static u64 process_fork_count;
+static u64 process_exit_count;
 
 static int alloc_pid()
 {
@@ -85,23 +95,21 @@ static int alloc_pid()
             int bit = __builtin_ctzll(free_bits);
             pid_bitmap[w] |= (u64)1 << bit;
             int pid = w * NBIT_PER_WORD + bit + 1; /* pid 0 reserved */
-            proc_registry[pid - 1] = (Proc *)-1;   /* allocated, not yet published */
             release_spinlock(&pid_lock);
             return pid;
         }
     }
     release_spinlock(&pid_lock);
-    PANIC(); // out of pids
+    return -1;
 }
 
 void free_pid(int pid)
 {
-    if (pid <= 0)
+    if (pid <= 0 || pid > NBIT_PER_WORD * 64)
         return;
     pid--;
     acquire_spinlock(&pid_lock);
     pid_bitmap[pid / NBIT_PER_WORD] &= ~((u64)1 << (pid % NBIT_PER_WORD));
-    proc_registry[pid] = NULL;
     release_spinlock(&pid_lock);
 }
 
@@ -112,11 +120,14 @@ void init_pid_alloc()
     init_spinlock(&pid_lock);
     memset(pid_bitmap, 0, sizeof(pid_bitmap));
     memset(proc_registry, 0, sizeof(proc_registry));
+    process_fork_count = 0;
+    process_exit_count = 0;
 }
 
 void init_kproc()
 {
-    init_proc(&root_proc);
+    if (init_proc(&root_proc) != 0)
+        PANIC();
     /* Set the parent BEFORE start_proc: otherwise start_proc sees parent ==
      * NULL and inserts root_proc's own ptnode into root_proc.children,
      * making the tree self-referential and corrupting every tree walk. */
@@ -124,15 +135,20 @@ void init_kproc()
     start_proc(&root_proc, kernel_entry, 123456);
 }
 
-void init_proc(Proc *p)
+static int init_proc_with_cwd(Proc *p, Inode *cwd)
 {
+    memset(p, 0, sizeof(*p));
+    p->pid = alloc_pid();
+    if (p->pid < 0)
+        return -EAGAIN;
     p->killed = false;
     p->idle = false;
     p->reaped = false;
     p->switched_away = false;
-    p->pid = alloc_pid();
-    proc_registry[p->pid - 1] = p;
+    p->timed_sleep = false;
     p->exitcode = 0;
+    p->term_signal = 0;
+    p->sleep_deadline = 0;
     p->state = UNUSED;
     p->magic = PROC_MAGIC;
     p->parent = NULL;
@@ -140,20 +156,28 @@ void init_proc(Proc *p)
     p->kcontext = NULL;
     init_pgdir(&p->pgdir);
     init_oftable(&p->oftable);
-    /* Every process starts in the FS root. inodes.root holds one reference
-     * from init_inodes(); share it so cwd is always valid. */
-    p->cwd = inodes.root ? inodes.share(inodes.root) : NULL;
-
     init_sem(&p->childexit, 0);
     init_list_node(&p->children);
     init_list_node(&p->ptnode);
+    init_list_node(&p->sleep_node);
     init_schinfo(&p->schinfo);
 
     /* kalloc() only serves blocks up to PAGE_SIZE/2, so take a whole page */
     p->kstack = kalloc_page();
-    if (p->kstack == NULL)
-        PANIC();
+    if (p->kstack == NULL) {
+        free_pid(p->pid);
+        return -ENOMEM;
+    }
     memset(p->kstack, 0, KSTACK_SIZE);
+    /* Every process starts in the FS root. inodes.root holds one reference
+     * from init_inodes(); share it only after fallible stack allocation. */
+    p->cwd = cwd != NULL ? inodes.share(cwd) : NULL;
+    return 0;
+}
+
+int init_proc(Proc *p)
+{
+    return init_proc_with_cwd(p, inodes.root);
 }
 
 Proc *create_proc()
@@ -161,36 +185,38 @@ Proc *create_proc()
     Proc *p = kalloc(sizeof(Proc));
     if (p == NULL)
         return NULL;
-    init_proc(p);
+    if (init_proc(p) != 0) {
+        kfree(p);
+        return NULL;
+    }
     return p;
+}
+
+void proc_publish(Proc *p)
+{
+    acquire_sched_lock();
+    proc_registry[p->pid - 1] = p;
+    release_sched_lock();
 }
 
 void set_parent_to_this(Proc *proc)
 {
-    // TODO: set the parent of proc to thisproc
-    // NOTE: maybe you need to lock the process tree
-    // NOTE: it's ensured that the old proc->parent = NULL
-
     acquire_sched_lock();
     Proc *parent = thisproc();
     proc->parent = parent;
+    proc_registry[proc->pid - 1] = proc;
     _insert_into_list(&parent->children, &proc->ptnode);
     release_sched_lock();
 }
 
 int start_proc(Proc *p, void (*entry)(u64), u64 arg)
 {
-    // TODO:
-    // 1. set the parent to root_proc if NULL
-    // 2. setup the kcontext to make the proc start with proc_entry(entry, arg)
-    // 3. activate the proc and return its pid
-    // NOTE: be careful of concurrency
-
     acquire_sched_lock();
     if (p->parent == NULL) {
         p->parent = &root_proc;
         _insert_into_list(&root_proc.children, &p->ptnode);
     }
+    proc_registry[p->pid - 1] = p;
     int pid = p->pid;
     release_sched_lock();
 
@@ -226,6 +252,7 @@ int start_user_proc_arg(Proc *p, u64 entry, u64 user_sp, u64 arg)
         p->parent = &root_proc;
         _insert_into_list(&root_proc.children, &p->ptnode);
     }
+    proc_registry[p->pid - 1] = p;
     int pid = p->pid;
     release_sched_lock();
 
@@ -261,7 +288,7 @@ int start_user_proc(Proc *p, u64 entry, u64 user_sp)
     return start_user_proc_arg(p, entry, user_sp, 0);
 }
 
-int wait_pid(int pid, int *exitcode, bool nohang)
+int wait_pid(int pid, int *exitcode, int *term_signal, bool nohang)
 {
     Proc *this = thisproc();
 
@@ -285,6 +312,7 @@ int wait_pid(int pid, int *exitcode, bool nohang)
         if (zombie) {
             int child_pid = zombie->pid;
             int code = zombie->exitcode;
+            int signal = zombie->term_signal;
             _detach_from_list(&zombie->ptnode);
 
             /*
@@ -301,10 +329,13 @@ int wait_pid(int pid, int *exitcode, bool nohang)
             bool gone = zombie->switched_away;
             zombie->reaped = true;
             int zpid = zombie->pid;
+            proc_registry[zpid - 1] = NULL;
             release_sched_lock();
 
             if (exitcode)
                 *exitcode = code;
+            if (term_signal)
+                *term_signal = signal;
 
             if (gone) {
                 proc_check_canary(zombie, "wait free");
@@ -329,24 +360,62 @@ int wait_pid(int pid, int *exitcode, bool nohang)
          * counter is only bumped after the child has become a zombie, so a
          * wakeup can never be lost. */
         if (!wait_sem(&this->childexit))
-            return -1;
+            return -EINTR;
     }
 }
 
 int wait(int *exitcode)
 {
-    return wait_pid(-1, exitcode, false);
+    return wait_pid(-1, exitcode, NULL, false);
+}
+
+void proc_stats_fill(struct os_stats_v1 *stats)
+{
+    acquire_sched_lock();
+    stats->processes_live = 0;
+    stats->processes_zombie = 0;
+    for (int i = 0; i < NBIT_PER_WORD * 64; i++) {
+        Proc *p = proc_registry[i];
+        if (p == NULL)
+            continue;
+        stats->processes_live++;
+        if (p->state == ZOMBIE)
+            stats->processes_zombie++;
+    }
+    stats->process_forks = process_fork_count;
+    stats->process_exits = process_exit_count;
+    release_sched_lock();
+    stats->context_switches = sched_context_switches();
+}
+
+int proc_info_snapshot(int pid, struct os_proc_info_v1 *info)
+{
+    if (pid <= 0 || pid > NBIT_PER_WORD * 64)
+        return -ESRCH;
+
+    acquire_sched_lock();
+    Proc *p = proc_registry[pid - 1];
+    if (p == NULL || p->state == UNUSED) {
+        release_sched_lock();
+        return -ESRCH;
+    }
+
+    struct os_proc_info_v1 snapshot = {
+        .version = OS_PROC_INFO_VERSION,
+        .size = sizeof(snapshot),
+        .pid = p->pid,
+        .ppid = p->parent != NULL ? p->parent->pid : 0,
+        .state = (u32)p->state,
+        .flags = (proc_is_killed(p) ? 1u : 0u) | (p->idle ? 2u : 0u),
+        .run_ticks = p->run_ticks,
+    };
+    *info = snapshot;
+    release_sched_lock();
+    return 0;
 }
 
 NO_RETURN void exit(int code)
 {
-    // TODO:
-    // 1. set the exitcode
-    // 2. clean up the resources
-    // 3. transfer children to the root_proc, and notify the root_proc if there is zombie
-    // 4. sched(ZOMBIE)
-    // NOTE: be careful of concurrency
-
     Proc *this = thisproc();
     this->exitcode = code;
 
@@ -382,14 +451,21 @@ NO_RETURN void exit(int code)
 
     acquire_sched_lock();
 
+    if (this->timed_sleep) {
+        _detach_from_list(&this->sleep_node);
+        this->timed_sleep = false;
+    }
+
     /* Every process must stay reachable from root_proc, so our children are
      * re-parented to root_proc instead of being orphaned. */
+    bool has_orphan_zombie = false;
     while (!_empty_list(&this->children)) {
         ListNode *node = this->children.next;
         Proc *child = container_of(node, Proc, ptnode);
         _detach_from_list(node);
         child->parent = &root_proc;
         _insert_into_list(&root_proc.children, &child->ptnode);
+        has_orphan_zombie |= child->state == ZOMBIE;
     }
 
     Proc *parent = this->parent;
@@ -397,11 +473,14 @@ NO_RETURN void exit(int code)
     /* Become a zombie *before* waking the parent: a woken parent is then
      * guaranteed to find us and can never miss the notification. */
     this->state = ZOMBIE;
+    process_exit_count++;
 
     release_sched_lock();
 
     /* Wake the parent without holding sched_lock (activate_proc needs it). */
     post_sem(&parent->childexit);
+    if (has_orphan_zombie)
+        post_sem(&root_proc.childexit);
 
     /*
      * sched() requires its caller to hold sched_lock on entry — it releases
@@ -417,7 +496,13 @@ NO_RETURN void exit(int code)
     PANIC(); // prevent the warning of 'no_return function returns'
 }
 
-int kill(int pid)
+NO_RETURN void exit_signal(int sig)
+{
+    thisproc()->term_signal = sig;
+    exit(-1);
+}
+
+int proc_kill(int pid, int sig)
 {
     /*
      * Delayed termination: mark the target and wake it up; the target exits
@@ -429,24 +514,61 @@ int kill(int pid)
      * process tree: the tree can be in flux (a zombie being reaped while
      * its parent is killed), and the registry is stable under sched_lock.
      */
-    Proc *this = thisproc();
-    if (pid <= 0 || pid > NBIT_PER_WORD * 64)
-        return -1;
+    if (pid <= 0 || sig < 0 || sig > 64)
+        return -EINVAL;
+    if (pid > NBIT_PER_WORD * 64)
+        return -ESRCH;
 
     acquire_sched_lock();
     Proc *target = proc_registry[pid - 1];
-    if (target == (Proc *)-1 || target == NULL || target == this ||
+    if (target == NULL ||
         target->state == UNUSED || target->state == ZOMBIE) {
         release_sched_lock();
-        return -1;
+        return -ESRCH;
     }
-    target->killed = true;
+    if (target == &root_proc || target->idle) {
+        release_sched_lock();
+        return -EPERM;
+    }
+    if (sig == 0) {
+        release_sched_lock();
+        return 0;
+    }
+    if (sig != 9 && sig != 15) {
+        release_sched_lock();
+        return -EINVAL;
+    }
+    target->term_signal = sig;
+    __atomic_store_n(&target->killed, true, __ATOMIC_RELEASE);
+    if (target->timed_sleep) {
+        _detach_from_list(&target->sleep_node);
+        target->timed_sleep = false;
+    }
     /* Wake a sleeping target inline: alert_proc() would try to take
-     * sched_lock again (we already hold it) and deadlock. An alert must not
-     * wake a DEEPSLEEPING process. */
+     * sched_lock again (we already hold it) and deadlock. A DEEPSLEEPING
+     * process stays asleep until its uninterruptible I/O has completed. */
     activate_proc_locked_ex(target, true);
     release_sched_lock();
     return 0;
+}
+
+int kill(int pid)
+{
+    return proc_kill(pid, 9);
+}
+
+int proc_sleep_until(u64 deadline)
+{
+    return sched_sleep_until(deadline);
+}
+
+int proc_getppid()
+{
+    acquire_sched_lock();
+    Proc *parent = thisproc()->parent;
+    int pid = parent != NULL ? parent->pid : 0;
+    release_sched_lock();
+    return pid;
 }
 
 /*
@@ -520,16 +642,22 @@ static int copy_proc_pages(struct pgdir *from, struct pgdir *to)
 int fork()
 {
     Proc *parent = thisproc();
-    Proc *child = create_proc();
+    Proc *child = kalloc(sizeof(*child));
     if (child == NULL)
-        return -1;
+        return -ENOMEM;
+    int ret = init_proc_with_cwd(child, parent->cwd);
+    if (ret != 0) {
+        kfree(child);
+        return ret;
+    }
 
     /* Fresh page table with COW/shared mappings. */
-    init_pgdir(&child->pgdir);
     if (copy_sections(&parent->pgdir.section_head,
                       &child->pgdir.section_head) != 0 ||
-        copy_proc_pages(&parent->pgdir, &child->pgdir) != 0)
+        copy_proc_pages(&parent->pgdir, &child->pgdir) != 0) {
+        ret = -ENOMEM;
         goto fail;
+    }
 
     /* Copy the trap frame. */
     UserContext *uctx = (UserContext *)((char *)child->kstack + PAGE_SIZE) - 1;
@@ -549,18 +677,16 @@ int fork()
     child->ucontext = uctx;
 
     /* Duplicate file descriptors. */
-    init_oftable(&child->oftable);
     for (int i = 0; i < NOFILE; i++) {
         if (parent->oftable.fd[i] != NULL) {
             child->oftable.fd[i] = file_dup(parent->oftable.fd[i]);
             child->oftable.fdflags[i] = parent->oftable.fdflags[i];
         }
     }
-    /* Share the cwd inode so parent and child each hold their own
-     * reference; exit() puts it. */
-    child->cwd = parent->cwd != NULL ? inodes.share(parent->cwd) : NULL;
-
     set_parent_to_this(child);
+    acquire_sched_lock();
+    process_fork_count++;
+    release_sched_lock();
     int pid = child->pid;
     _activate_proc(child, false);
     return pid;
@@ -578,5 +704,5 @@ fail:
     kfree_page(child->kstack);
     kfree(child);
     free_pid(dead_pid);
-    return -1;
+    return ret;
 }
