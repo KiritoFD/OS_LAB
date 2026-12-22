@@ -2,7 +2,7 @@
 
 ## Source
 
-Integration commit: `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426`.
+Integration HEAD: `e8e74cda72cefb01ce9bb3fff59212f3a8fd9fe2`.
 
 Guest QEMU artifacts were built at parent `1e466a3f802776344fbbcd679d7216613530ae3d`; subsequent changes are host-verification and test-only fixes, and the serial host gate was rerun from this final source.
 
@@ -30,8 +30,8 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 
 ## Open release gates
 
-The complete D01–D28 matrix, deterministic kernel fault injection, guest crash
-cuts, paired QEMU performance A/B, 30-run/10-reuse completion, two-hour mixed
-pressure and fresh-clone verification are not claimed complete until their own
-current logs are present. See
+The complete D01–D28 matrix, deterministic kernel fault injection and guest
+crash cuts remain open. The 30-run/10-reuse repeat, paired QEMU performance A/B,
+and two-hour mixed pressure jobs are in progress. Fresh-clone build and official
+QEMU passed at `dcd3094`; current-HEAD audit passed at `e8e74cd`. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`.
