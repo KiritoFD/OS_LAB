@@ -1,0 +1,33 @@
+FRESH_CLONE=/tmp/os-lab-final-verify/fresh-clone-evidence-1797967521
+COMMIT=7a35a0800165fc15514c2d3cec7b66cde4e8e281
+Required files checked: 300
+First-party text files scanned for credentials: 510
+Executable entry points checked: 40
+Local documentation links checked: 0 broken
+PASS: delivery audit
+UPSTREAM_COMPARE=PASS
+HARNESS_POSITIVE id=valid-guest-status result=ACCEPTED
+HARNESS_NEGATIVE id=echo-only result=REJECTED
+HARNESS_NEGATIVE id=removed-marker result=REJECTED
+HARNESS_NEGATIVE id=guest-case-failed result=REJECTED
+HARNESS_NEGATIVE id=guest-exit-nonzero result=REJECTED
+HARNESS_NEGATIVE id=panic-output result=REJECTED
+HARNESS_NEGATIVE id=unexpected-qemu-error result=REJECTED
+HARNESS_NEGATIVE id=timeout result=REJECTED
+HARNESS_NEGATIVE id=abnormal-process-exit result=REJECTED
+HARNESS_NEGATIVE id=observed-nonzero-host-exit result=REJECTED
+HARNESS_NEGATIVE id=observed-host-timeout result=REJECTED
+HARNESS_REGISTRY id=guest-qtests-registry result=MATCH
+QTEST_HARNESS_SELFTEST: OK
+IMAGE_CAPACITY_CASE id=official-fit PASS rc=0
+image_capacity: files=1 data_blocks=2 indirect_blocks=0 root_blocks=1 root_indirect=0 required=3 available=908 free=905 total=1000
+IMAGE_CAPACITY_CASE id=official-overflow PASS rc=1
+image_capacity: FAIL required=988 available=908 deficit=80
+image_capacity: files=7 data_blocks=980 indirect_blocks=7 root_blocks=1 root_indirect=0 required=988 available=908 free=-80 total=1000
+IMAGE_CAPACITY_CASE id=per-file-limit PASS rc=1
+image_capacity: file=/tmp/oslab-image-capacity-ske9oy1k/too-large size=72192 exceeds max_blocks=140
+IMAGE_CAPACITY_CASE id=extended-fit PASS rc=0
+image_capacity: files=7 data_blocks=980 indirect_blocks=7 root_blocks=1 root_indirect=0 required=988 available=4004 free=3016 total=4096
+IMAGE_CAPACITY_TEST: OK
+HOST_MOCK_EVIDENCE cache=23/23 inode=8/8 crash=22/22
+QEMU_STARTED=0
