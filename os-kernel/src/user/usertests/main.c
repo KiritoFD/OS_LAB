@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/uio.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 char buf[8192];
@@ -245,6 +246,8 @@ void fdtest(void)
     close(dirfd);
     require(unlinkat(AT_FDCWD, "fd-dir", AT_REMOVEDIR) == 0, "rmdir fd-dir");
     require(close(-1) == -1 && errno == EBADF, "close invalid fd");
+    require(fcntl(-1, F_DUPFD, 0) == -1 && errno == EBADF,
+            "F_DUPFD rejects invalid fd");
     printf("fd and *at test ok\n");
 }
 

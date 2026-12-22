@@ -633,8 +633,8 @@ markers = {
     "docs/logs/final-regression-native.log": [
         "$ mkdir qt-dir-", "$ echo hello > qt-", "$ cat qt-", "hello",
         "$ ls", "qt-dir-", "qt-", "$ echo device-write > console",
-        "device-write", "$ cat < console", "console-read-payload"],
-    "docs/logs/final-regression-native.log": ["dup3 test ok"],
+        "device-write", "$ cat < console", "console-read-payload",
+        "dup3 test ok", "usertests: all tests succeeded"],
     "docs/logs/final-repeat-summary.log": ["runs=30", "failures=[]"],
     "docs/logs/final-virtio-race-evidence.log": [
         "disk.virtq.last_used_idx = 30637", "disk.virtq.used->idx = 30638",
@@ -642,6 +642,10 @@ markers = {
     "docs/logs/final-uart-race-evidence.log": [
         "t$ cat qt-io.txt", "exec tcat failed"],
     "docs/logs/lab5-cache-test.log": ["(info) OK: 23 tests passed."],
+    "docs/logs/lab6-inode-test.log": [
+        f'(info) "{case}" passed.' for case in
+        ("init", "alloc", "sync", "touch", "share", "small_file", "large_file", "dir")
+    ],
     "docs/logs/optimization-alloc-ab.log": [
         "alloc_sequential:", "alloc_tail_reuse:", "alloc_full_scan:"],
     "docs/logs/optimization-cache-results.log": [
@@ -661,6 +665,8 @@ for name, required in markers.items():
     if preflight and name in stale_final_logs:
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
+    if name == "docs/logs/lab6-inode-test.log" and ("(error)" in text or "(fatal)" in text):
+        errors.append("inode_test emitted error/fatal output")
     for marker in required:
         if marker not in text:
             errors.append(f"evidence marker absent: {name}: {marker}")

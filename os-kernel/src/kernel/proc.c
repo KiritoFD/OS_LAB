@@ -261,28 +261,21 @@ int start_user_proc(Proc *p, u64 entry, u64 user_sp)
     return start_user_proc_arg(p, entry, user_sp, 0);
 }
 
-int wait(int *exitcode)
+int wait_pid(int pid, int *exitcode, bool nohang)
 {
-    // TODO:
-    // 1. return -1 if no children
-    // 2. wait for childexit
-    // 3. if any child exits, clean it up and return its pid and exitcode
-    // NOTE: be careful of concurrency
-
     Proc *this = thisproc();
 
     while (1) {
         acquire_sched_lock();
 
-        if (_empty_list(&this->children)) {
-            release_sched_lock();
-            return -1;
-        }
-
         Proc *zombie = NULL;
+        bool have_child = false;
         _for_in_list(node, &this->children)
         {
             Proc *child = container_of(node, Proc, ptnode);
+            if (pid != -1 && child->pid != pid)
+                continue;
+            have_child = true;
             if (child->state == ZOMBIE) {
                 zombie = child;
                 break;
@@ -290,7 +283,7 @@ int wait(int *exitcode)
         }
 
         if (zombie) {
-            int pid = zombie->pid;
+            int child_pid = zombie->pid;
             int code = zombie->exitcode;
             _detach_from_list(&zombie->ptnode);
 
@@ -323,7 +316,12 @@ int wait(int *exitcode)
             /* gone == false: sched(ZOMBIE) -> reap_corpse() buries the corpse
              * and recycles the pid once the final switch has completed. */
 
-            return pid;
+            return child_pid;
+        }
+
+        if (!have_child || nohang) {
+            release_sched_lock();
+            return have_child ? 0 : -1;
         }
 
         release_sched_lock();
@@ -333,6 +331,11 @@ int wait(int *exitcode)
         if (!wait_sem(&this->childexit))
             return -1;
     }
+}
+
+int wait(int *exitcode)
+{
+    return wait_pid(-1, exitcode, false);
 }
 
 NO_RETURN void exit(int code)

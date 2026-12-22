@@ -156,7 +156,7 @@ void require_lookup(Inode *dir, const char *name, usize expected,
     require(indirect_acquire_count == expected_indirect,
             "directory lookup used wrong indirect acquire count");
     if (expected != 0)
-        require(index < dir->entry.num_bytes, "lookup returned invalid index");
+        require(index < dir->entry.num_bytes / sizeof(DirEntry), "invalid slot index");
     else
         require(index == (usize)-1, "lookup miss changed output index");
 }
@@ -249,7 +249,7 @@ void test_sparse_indirect_directory()
 
     reset_counts();
     bcache.begin_op(&ctx);
-    require(inodes.insert(&ctx, dir, "fresh-hole", ROOT_INODE_NO) == BLOCK_SIZE,
+    require(inodes.insert(&ctx, dir, "fresh-hole", ROOT_INODE_NO) == entries_per_block,
             "insert did not reuse earliest sparse block");
     bcache.end_op(&ctx);
     require_balanced();
@@ -258,13 +258,14 @@ void test_sparse_indirect_directory()
 
     usize index = (usize)-1;
     require(inodes.lookup(dir, "fresh-hole", &index) == ROOT_INODE_NO &&
-                index == BLOCK_SIZE,
+                index == entries_per_block,
             "inserted sparse-block name is not visible");
     reset_counts();
     bcache.begin_op(&ctx);
-    inodes.remove(&ctx, dir, BLOCK_SIZE);
+    inodes.remove(&ctx, dir, entries_per_block);
     bcache.end_op(&ctx);
     require_balanced();
+    require(inodes.lookup(dir, "fresh-hole", NULL) == 0, "remove missed slot");
     std::printf("directory_sparse_140: later_acquires=%zu indirect=1 "
                 "duplicate=rejected insert=reused\n",
                 70);

@@ -1,0 +1,101 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: 0, fontFamily: '思源黑体' }}>
+    {/* A3 深蓝顶条 */}
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 80, background: '#0E3F8C', flexDirection: 'row', alignItems: 'center', paddingLeft: 40, paddingRight: 40, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 16, color: '#9FBEE8', letterSpacing: 2 }}>OS · PROJECT</Text>
+        <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>维度二 · 追求"新"</Text>
+        <Text style={{ fontSize: 16, color: '#9FBEE8' }}>03 / 作品标准</Text>
+    </Box>
+
+    {/* 引导条 */}
+    <Box style={{ position: 'absolute', top: 96, left: 40, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Box style={{ width: 6, height: 30, borderRadius: 3, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 22, color: '#4A5568' }}>做出某一方面的性能突破，或解决一个关键场景问题——从顶会论文里找值得攻的点。</Text>
+    </Box>
+
+    {/* 左侧：主张卡 */}
+    <Box style={{ position: 'absolute', top: 154, left: 40, width: 360, height: 420, background: '#0E3F8C', borderRadius: 12, padding: 26, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 26, color: '#A9C6EE', fontWeight: 'bold', letterSpacing: 2, marginBottom: 20 }}>核心主张</Text>
+        <Text style={{ fontSize: 40, color: '#FFFFFF', fontWeight: 'bold', lineHeight: 1.35, marginBottom: 24 }}>
+            找一个问题
+            <br />
+            做透它
+        </Text>
+        <Box style={{ width: 72, height: 3, background: '#FFFFFF', marginBottom: 24 }} />
+        <Text style={{ fontSize: 20, color: '#D7E3F5', lineHeight: 1.7 }}>
+            不必重写整个系统。选定一个具体场景，把它的性能或功能做到明显更好，就是有价值的"新"。
+        </Text>
+        <Box style={{ marginTop: 'auto', paddingTop: 18 }}>
+            <Text style={{ fontSize: 18, color: '#A9C6EE', fontWeight: 'bold' }}>看 OSDI 等顶会在攻什么</Text>
+        </Box>
+    </Box>
+
+    {/* 右侧：OSDI '26 证据条 */}
+    <Box style={{ position: 'absolute', top: 154, left: 424, width: 816, height: 420, flexDirection: 'column', gap: 12 }}>
+        {/* 证据1 */}
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+            <Box style={{ minWidth: 150, flexShrink: 0 }}>
+                <Text style={{ fontSize: 21, color: '#1E4FA8', fontWeight: 'bold' }}>KV Cache 缓存</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>长上下文推理</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.45 }}>
+                    Strata 用分层上下文缓存 + 感知调度的 I/O 机制，缓解 KV 加载瓶颈。
+                </Text>
+                <Text style={{ fontSize: 18, color: '#D9534F', fontWeight: 'bold' }}>吞吐最高提升 5×</Text>
+            </Box>
+        </Box>
+
+        {/* 证据2 */}
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+            <Box style={{ minWidth: 150, flexShrink: 0 }}>
+                <Text style={{ fontSize: 21, color: '#1E4FA8', fontWeight: 'bold' }}>KV 卸载</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>稀疏注意力</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.45 }}>
+                    ECHO 在 GPU 图内做缓存换入换出，用无损预取突破显存容量瓶颈。
+                </Text>
+                <Text style={{ fontSize: 18, color: '#D9534F', fontWeight: 'bold' }}>生成吞吐最高 2.1×</Text>
+            </Box>
+        </Box>
+
+        {/* 证据3 */}
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+            <Box style={{ minWidth: 150, flexShrink: 0 }}>
+                <Text style={{ fontSize: 21, color: '#1E4FA8', fontWeight: 'bold' }}>零拷贝卸载</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>异构内存</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.45 }}>
+                    DirectKV 借 NVLink-C2C 让 GPU 直接访问 CPU 内存中的 KV，省去中转缓冲。
+                </Text>
+                <Text style={{ fontSize: 18, color: '#D9534F', fontWeight: 'bold' }}>传输量降 50% · 显存省 43%</Text>
+            </Box>
+        </Box>
+
+        {/* 证据4 */}
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+            <Box style={{ minWidth: 150, flexShrink: 0 }}>
+                <Text style={{ fontSize: 21, color: '#1E4FA8', fontWeight: 'bold' }}>请求调度</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>简单制胜</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.45 }}>
+                    LMetric 用两个指标相乘，免调参同时兼顾缓存命中与负载均衡。
+                </Text>
+                <Text style={{ fontSize: 18, color: '#D9534F', fontWeight: 'bold' }}>首 token 时延降 39%~92%</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    {/* 底部：参考链接 */}
+    <Box style={{ position: 'absolute', left: 40, bottom: 24, width: 1200, padding: 12, background: '#E8EFF8', borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontSize: 17, color: '#0E3F8C', fontWeight: 'bold' }}>参考：</Text>
+        <Text href="https://www.usenix.org/conference/osdi26/technical-sessions" style={{ fontSize: 17, color: '#3D7BD9', textDecoration: 'underline' }}>OSDI '26 Technical Sessions — usenix.org/conference/osdi26</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>（数据来自论文摘要）</Text>
+    </Box>
+
+    {/* 页脚 */}
+    <Text style={{ position: 'absolute', left: 40, bottom: 4, fontSize: 13, color: '#8B97A8' }}>操作系统课程 · 竞赛作品汇报准备</Text>
+    <Text style={{ position: 'absolute', right: 40, bottom: 4, fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>11 / 13</Text>
+</Slide>

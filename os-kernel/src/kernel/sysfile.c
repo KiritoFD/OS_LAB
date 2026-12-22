@@ -319,6 +319,8 @@ define_syscall(fcntl, int fd, int cmd, int arg)
     if (fd < 0 || fd >= NOFILE)
         return -EBADF;
     struct file *f = fd2file(fd);
+    if (!f && (cmd == F_DUPFD || cmd == F_DUPFD_CLOEXEC))
+        return -EBADF;
     if (cmd != F_DUPFD && cmd != F_DUPFD_CLOEXEC && !f)
         return -EBADF;
 
@@ -406,7 +408,8 @@ define_syscall(ppoll, struct pollfd *fds, unsigned long nfds,
 {
     (void)tmo;
     (void)sigmask;
-    if (!user_readable(fds, sizeof(struct pollfd) * nfds))
+    if (nfds > USER_TOP / sizeof(struct pollfd) ||
+        !user_writeable(fds, sizeof(struct pollfd) * nfds))
         return -1;
     int nready = 0;
     for (unsigned long i = 0; i < nfds; i++) {
@@ -565,9 +568,8 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
     if (base == NULL && kpath[0] != '/' && fd != AT_FDCWD)
         return -EBADF;
     Inode *ip, *dp;
-    DirEntry de;
     char name[FILE_NAME_MAX_LENGTH];
-    usize off;
+    usize index;
     OpContext ctx;
     bcache.begin_op(&ctx);
     if ((dp = nameiparent_at(base, kpath, name, &ctx)) == 0) {
@@ -582,7 +584,7 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
         strncmp(name, "..", FILE_NAME_MAX_LENGTH) == 0)
         goto bad;
 
-    usize inumber = inodes.lookup(dp, name, &off);
+    usize inumber = inodes.lookup(dp, name, &index);
     if (inumber == 0)
         goto bad;
     ip = inodes.get(inumber);
@@ -607,9 +609,7 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
         goto bad;
     }
 
-    memset(&de, 0, sizeof(de));
-    if (inodes.write(&ctx, dp, (u8 *)&de, off, sizeof(de)) != sizeof(de))
-        PANIC();
+    inodes.remove(&ctx, dp, index);
     if (ip->entry.type == INODE_DIRECTORY) {
         dp->entry.num_links--;
         inodes.sync(&ctx, dp, true);
@@ -681,8 +681,8 @@ static Inode *create_at(Inode *base, const char *path, short type, short major,
     ip->entry.num_links = type == INODE_DIRECTORY ? 2 : 1;
     inodes.sync(ctx, ip, true);
 
-    usize parent_off = inodes.insert(ctx, dp, name, ino);
-    if (parent_off == (usize)-1)
+    usize parent_index = inodes.insert(ctx, dp, name, ino);
+    if (parent_index == (usize)-1)
         goto fail;
     if (type == INODE_DIRECTORY) {
         if (inodes.insert(ctx, ip, ".", ino) == (usize)-1 ||
@@ -700,13 +700,8 @@ static Inode *create_at(Inode *base, const char *path, short type, short major,
         *created = true;
     return ip;
 
-fail_parent: {
-    /* Remove the parent entry too: an unlinked half-created directory must
-     * not remain visible after a failed "." or ".." insertion. */
-    DirEntry empty;
-    memset(&empty, 0, sizeof(empty));
-    inodes.write(ctx, dp, (u8 *)&empty, parent_off, sizeof(empty));
-}
+fail_parent:
+    inodes.remove(ctx, dp, parent_index);
 fail:
     ip->entry.num_links = 0;
     inodes.sync(ctx, ip, true);

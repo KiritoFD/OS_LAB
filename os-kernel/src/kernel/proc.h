@@ -77,5 +77,6 @@ int start_user_proc(Proc *, u64 entry, u64 user_sp);
 int start_user_proc_arg(Proc *, u64 entry, u64 user_sp, u64 arg);
 NO_RETURN void exit(int code);
 WARN_RESULT int wait(int *exitcode);
+WARN_RESULT int wait_pid(int pid, int *exitcode, bool nohang);
 WARN_RESULT int kill(int pid);
 WARN_RESULT int fork();

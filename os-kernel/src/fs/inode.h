@@ -62,10 +62,6 @@ typedef struct {
      */
     bool valid;
 
-    /* Set under the inode-table lock once the last reference has been
-     * dropped. New lookups must not resurrect an inode being freed. */
-    bool deleting;
-
     /**
         @brief the real in-memory copy of the inode on disk.
      */
@@ -215,7 +211,7 @@ typedef struct {
     /**
         @brief look up an entry named `name` in directory `inode`.
 
-        @param[out] index the index of found entry in this directory.
+        @param[out] index zero-based DirEntry slot, unchanged on a miss.
 
         @return the inode number of the corresponding inode, or 0 if not found.
         

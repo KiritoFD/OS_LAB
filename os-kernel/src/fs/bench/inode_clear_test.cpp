@@ -202,6 +202,41 @@ void require_cleared(Inode *inode)
         require(disk->addrs[i] == 0, "on-disk direct pointer remained");
 }
 
+void test_direct_indirect_boundary()
+{
+    initialize_fs();
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    usize ino = inodes.alloc(&ctx, INODE_REGULAR);
+    bcache.end_op(&ctx);
+    Inode *file = inodes.get(ino);
+    inodes.lock(file);
+    write_file(file, std::vector<u8>(6144, 'x'));
+    require(disk_entry(file)->indirect == 0, "premature indirect allocation");
+    write_chunk(file, {'A', 'B', 'C', 'D'}, 6142);
+    const InodeEntry written = *disk_entry(file);
+    require(written.num_bytes == 6146 && written.indirect != 0,
+            "missing committed size or indirect mapping");
+    const auto *mapping = reinterpret_cast<IndirectBlock *>(mock.inspect(written.indirect));
+    const usize last = mapping->addrs[0];
+    require(last && bit_is_set(last) && bit_is_set(written.indirect), "unallocated mapping");
+    u8 data[10] = {};
+    require(inodes.read(file, data, 6140, sizeof(data)) == 6 &&
+            std::memcmp(data, "xxABCD", 6) == 0 && data[6] == 0, "wrong EOF split");
+    require(inodes.read(file, data, 6140, (usize)-1) == 6, "length wrapped past EOF");
+    clear(file);
+    require_cleared(file);
+    for (u32 block : written.addrs)
+        require(block && !bit_is_set(block), "direct block leaked");
+    require(!bit_is_set(last) && !bit_is_set(written.indirect), "indirect blocks leaked");
+    inodes.unlock(file);
+    bcache.begin_op(&ctx);
+    inodes.put(&ctx, file);
+    bcache.end_op(&ctx);
+    std::printf("boundary: write(6142,4) size=%u read(6140,10)=%.6s freed=13+1\n",
+                written.num_bytes, data);
+}
+
 void test_max_file_clear()
 {
     initialize_fs();
@@ -383,6 +418,7 @@ void test_cross_bitmap_clear()
 
 int main()
 {
+    test_direct_indirect_boundary();
     test_max_file_clear();
     test_duplicate_and_invalid_blocks();
     test_immediate_clear();

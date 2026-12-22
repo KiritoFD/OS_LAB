@@ -19,9 +19,9 @@ rm -rf src/fs/test/build
 cmake -S src/fs/test -B src/fs/test/build \
     -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 cmake --build src/fs/test/build --target cache_test file_table_test file_table_bench
-./src/fs/test/build/cache_test > docs/logs/lab5-cache-test.log
+cmake -E chdir src/fs/test/build stdbuf -oL ./cache_test > docs/logs/lab5-cache-test.log 2>&1
 cmake --build src/fs/test/build --target inode_test
-./src/fs/test/build/inode_test > docs/logs/lab6-inode-test.log
+cmake -E chdir src/fs/test/build stdbuf -oL ./inode_test > docs/logs/lab6-inode-test.log 2>&1
 cmake --build src/fs/test/build --target file_io_test
 ./src/fs/test/build/file_io_test > docs/logs/file-io-test.log
 ./src/fs/test/build/file_table_test > docs/logs/file-table-test.log
@@ -162,7 +162,7 @@ for name in ("lookup_direct12_tail:", "lookup_indirect32_tail:",
         raise SystemExit(f"directory mapping benchmark missing {name}")
 required = ["init", "alloc", "sync", "touch", "share", "small_file",
             "large_file", "dir"]
-if "(info) OK: 23 tests passed." not in cache:
+if not cache.rstrip().endswith("(info) OK: 23 tests passed."):
     raise SystemExit("cache_test did not report 23 passed tests")
 if "(error)" in inode or "(fatal)" in inode:
     raise SystemExit("inode_test emitted error/fatal output")
@@ -182,7 +182,7 @@ python3 - <<'PY'
 from pathlib import Path
 out = Path("docs/logs/final-qtests-output.log").read_text()
 guest = Path("docs/logs/final-regression-native.log").read_text(errors="replace")
-if "dup3 test ok" not in out or "dup3 test ok" not in guest:
+if "dup3 test ok" not in guest or "usertests: all tests succeeded" not in guest:
     raise SystemExit("dup3 user test did not pass in QEMU")
 # The optional device-file test must observe the typed payload twice: once as
 # UART echo and once as bytes returned by cat through the console inode.

@@ -1,0 +1,85 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: 0, fontFamily: '思源黑体' }}>
+    {/* A3 深蓝顶条 */}
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 80, background: '#0E3F8C', flexDirection: 'row', alignItems: 'center', paddingLeft: 40, paddingRight: 40, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 16, color: '#9FBEE8', letterSpacing: 2 }}>OS · PROJECT</Text>
+        <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>维度三 · 质量好</Text>
+        <Text style={{ fontSize: 16, color: '#9FBEE8' }}>03 / 作品标准</Text>
+    </Box>
+
+    {/* 引导条 */}
+    <Box style={{ position: 'absolute', top: 96, left: 40, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Box style={{ width: 6, height: 30, borderRadius: 3, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 22, color: '#4A5568' }}>把"能跑"升级为"能被看懂、能被接续"——这是作品质量最直接的体现。</Text>
+    </Box>
+
+    {/* 2×2 象限 */}
+    <Box style={{ position: 'absolute', top: 154, left: 40, width: 1200, height: 420, flexDirection: 'column', gap: 16 }}>
+        {/* 第一行 */}
+        <Box style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
+            {/* 文档 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: 20, flexDirection: 'column', gap: 8 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Box style={{ width: 44, height: 44, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>01</Text>
+                    </Box>
+                    <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>文档完整</Text>
+                </Box>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    讲清怎么编译、怎么运行、怎么测试。别人照着文档就能复现你的结果，而不是靠你口头解释。
+                </Text>
+            </Box>
+
+            {/* 代码清晰 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: 20, flexDirection: 'column', gap: 8 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Box style={{ width: 44, height: 44, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>02</Text>
+                    </Box>
+                    <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>代码清晰</Text>
+                </Box>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    结构分明、命名规范、关键处有注释。评委能在几分钟内看懂你的核心设计，而不是在迷宫里打转。
+                </Text>
+            </Box>
+        </Box>
+
+        {/* 第二行 */}
+        <Box style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
+            {/* 可维护性 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: 20, flexDirection: 'column', gap: 8 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Box style={{ width: 44, height: 44, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>03</Text>
+                    </Box>
+                    <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>可维护性好</Text>
+                </Box>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    模块边界清楚、接口稳定，后续加功能或改 bug 不会牵一发动全身，作品能持续迭代。
+                </Text>
+            </Box>
+
+            {/* AI 边界明确 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: 20, flexDirection: 'column', gap: 8 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Box style={{ width: 44, height: 44, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>04</Text>
+                    </Box>
+                    <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>AI 边界明确</Text>
+                </Box>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    说清哪些自己设计、哪些借工具生成，并逐段验证理解与正确性——用的是工具，作品是你的。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    {/* 底部结论条 */}
+    <Box style={{ position: 'absolute', left: 40, bottom: 24, width: 1200, padding: 14, background: '#1E4FA8', borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', fontWeight: 'bold' }}>结论：</Text>
+        <Text style={{ fontSize: 19, color: '#FFFFFF' }}>质量不是加分项，而是底线——它决定别人愿不愿意接着你的作品往下做。</Text>
+    </Box>
+
+    {/* 页脚 */}
+    <Text style={{ position: 'absolute', left: 40, bottom: 4, fontSize: 13, color: '#8B97A8' }}>操作系统课程 · 竞赛作品汇报准备</Text>
+    <Text style={{ position: 'absolute', right: 40, bottom: 4, fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>12 / 13</Text>
+</Slide>

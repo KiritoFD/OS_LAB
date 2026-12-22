@@ -1,2 +1,3 @@
+directory slots: 300 checked, miss unchanged, duplicate rejected, slot 1 reused
 inode_lookup_names: full14 empty NUL-tail common-prefix OK
 inode_lookup_test: OK

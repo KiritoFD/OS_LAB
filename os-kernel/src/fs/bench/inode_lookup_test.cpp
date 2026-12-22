@@ -74,7 +74,7 @@ void remove_entry(Inode *dir, usize index)
 {
     OpContext ctx;
     bcache.begin_op(&ctx);
-    inodes.remove(&ctx, dir, index * sizeof(DirEntry));
+    inodes.remove(&ctx, dir, index);
     bcache.end_op(&ctx);
 }
 
@@ -85,17 +85,22 @@ void test_boundaries_and_holes()
 
     Inode *dir = inodes.get(ROOT_INODE_NO);
     inodes.lock(dir);
+    OpContext init;
+    bcache.begin_op(&init);
+    require(inodes.insert(&init, dir, "abcdefghijklm", 1) == 0 &&
+            inodes.insert(&init, dir, "abcdefghijklmn", 1) == (usize)-1 &&
+            dir->entry.num_bytes == sizeof(DirEntry), "overlong name was truncated");
+    inodes.remove(&init, dir, 0);
+    bcache.end_op(&init);
     populate_directory(dir);
 
-    // Every entry must remain addressable, including both sides of the direct
-    // to indirect transition at entry 12 * 16 = 192.
     for (usize i = 0; i < entry_count; i++) {
         char name[FILE_NAME_MAX_LENGTH];
         make_name(i, name);
         usize index = (usize)-1;
         require(inodes.lookup(dir, name, &index) == ROOT_INODE_NO,
                 "lookup missed a populated entry");
-        require(index == i * sizeof(DirEntry), "lookup returned wrong index");
+        require(index == i, "lookup returned wrong slot index");
     }
 
     char missing[FILE_NAME_MAX_LENGTH] = "missing";
@@ -104,7 +109,7 @@ void test_boundaries_and_holes()
             "lookup found a missing name");
     require(index == 12345, "miss changed the output index");
 
-    const usize holes[] = {1, 16, 191, 192, 255, 256, entry_count - 1};
+    const usize holes[] = {1, 2, 31, 32, 255, 256, entry_count - 1};
     for (usize hole : holes)
         remove_entry(dir, hole);
 
@@ -127,12 +132,13 @@ void test_boundaries_and_holes()
 
     char fresh[FILE_NAME_MAX_LENGTH] = "fresh";
     bcache.begin_op(&ctx);
-    require(inodes.insert(&ctx, dir, fresh, ROOT_INODE_NO) == sizeof(DirEntry),
+    require(inodes.insert(&ctx, dir, fresh, ROOT_INODE_NO) == 1,
             "insert did not reuse the earliest hole");
     bcache.end_op(&ctx);
     require(inodes.lookup(dir, fresh, &index) == ROOT_INODE_NO,
             "inserted name is not visible");
-    require(index == sizeof(DirEntry), "inserted name has wrong index");
+    require(index == 1, "inserted name has wrong index");
+    std::puts("directory slots: 300 checked, miss unchanged, duplicate rejected, slot 1 reused");
 
     bcache.begin_op(&ctx);
     inodes.unlock(dir);
@@ -176,14 +182,14 @@ void test_sparse_directory()
 
     char fresh[FILE_NAME_MAX_LENGTH] = "fresh-sparse";
     bcache.begin_op(&ctx);
-    require(inodes.insert(&ctx, dir, fresh, ROOT_INODE_NO) == BLOCK_SIZE,
+    require(inodes.insert(&ctx, dir, fresh, ROOT_INODE_NO) == entries_per_block,
             "insert did not reuse sparse block");
     bcache.end_op(&ctx);
 
     usize index = (usize)-1;
     require(inodes.lookup(dir, fresh, &index) == ROOT_INODE_NO,
             "inserted sparse-block name is not visible");
-    require(index == BLOCK_SIZE, "sparse-block insert has wrong index");
+    require(index == entries_per_block, "sparse-block insert has wrong index");
 
     bcache.begin_op(&ctx);
     inodes.unlock(dir);
@@ -227,7 +233,7 @@ void test_name_comparison_semantics()
                 index == 0,
             "full-length name without NUL was not matched exactly");
     require(inodes.lookup(dir, entries[1].name, &index) == ROOT_INODE_NO &&
-                index == sizeof(DirEntry),
+                index == 1,
             "last-byte difference selected the wrong full-length name");
 
     char truncated[FILE_NAME_MAX_LENGTH];
@@ -238,7 +244,7 @@ void test_name_comparison_semantics()
 
     char empty[FILE_NAME_MAX_LENGTH] = {};
     require(inodes.lookup(dir, empty, &index) == ROOT_INODE_NO &&
-                index == 2 * sizeof(DirEntry),
+                index == 2,
             "empty name did not use early-NUL semantics");
     bcache.begin_op(&ctx);
     require(inodes.insert(&ctx, dir, empty, ROOT_INODE_NO) == (usize)-1,
@@ -248,7 +254,7 @@ void test_name_comparison_semantics()
     char prefixed[FILE_NAME_MAX_LENGTH] = {};
     std::memcpy(prefixed, "prefix", 6);
     require(inodes.lookup(dir, prefixed, &index) == ROOT_INODE_NO &&
-                index == 3 * sizeof(DirEntry),
+                index == 3,
             "zero padding after NUL did not match");
     std::memset(prefixed + 7, 'Q', FILE_NAME_MAX_LENGTH - 7);
     require(inodes.lookup(dir, prefixed, NULL) == ROOT_INODE_NO,
@@ -258,10 +264,10 @@ void test_name_comparison_semantics()
             "mismatch before NUL was ignored");
 
     require(inodes.lookup(dir, entries[4].name, &index) == ROOT_INODE_NO &&
-                index == 4 * sizeof(DirEntry),
+                index == 4,
             "common-prefix name A was not matched");
     require(inodes.lookup(dir, entries[5].name, &index) == ROOT_INODE_NO &&
-                index == 5 * sizeof(DirEntry),
+                index == 5,
             "common-prefix name B was not matched");
     char absent[FILE_NAME_MAX_LENGTH];
     std::memcpy(absent, "same-prefix-C", FILE_NAME_MAX_LENGTH);

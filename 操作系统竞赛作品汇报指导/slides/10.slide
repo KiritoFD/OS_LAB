@@ -1,0 +1,83 @@
+<Slide style={{ width: '1280px', height: '720px', background: '#FFFFFF', padding: 0, fontFamily: '思源黑体' }}>
+    {/* A3 深蓝顶条 */}
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 80, background: '#0E3F8C', flexDirection: 'row', alignItems: 'center', paddingLeft: 40, paddingRight: 40, justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 16, color: '#9FBEE8', letterSpacing: 2 }}>OS · PROJECT</Text>
+        <Text style={{ fontSize: 34, color: '#FFFFFF', fontWeight: 'bold' }}>维度一 · 追求"深"</Text>
+        <Text style={{ fontSize: 16, color: '#9FBEE8' }}>03 / 作品标准</Text>
+    </Box>
+
+    {/* 引导条 */}
+    <Box style={{ position: 'absolute', top: 96, left: 40, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Box style={{ width: 6, height: 30, borderRadius: 3, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 22, color: '#4A5568' }}>把一个内核做完整、跑起来、经得起测——"深"是把基本功做扎实。</Text>
+    </Box>
+
+    {/* 左侧：分层内核 SVG */}
+    <Box style={{ position: 'absolute', top: 154, left: 40, width: 430, height: 446, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, flexDirection: 'column', alignItems: 'center', paddingTop: 20 }}>
+        <Text style={{ fontSize: 20, color: '#0E3F8C', fontWeight: 'bold', marginBottom: 14 }}>一个完整内核的层次</Text>
+        <svg width={360} height={340} viewBox='0 0 360 340'>
+            <rect x='20' y='16' width='320' height='56' rx='8' fill='#E8EFF8' stroke='#3D7BD9' strokeWidth='2' />
+            <text x='180' y='43' textAnchor='middle' fontSize='20' fill='#1E4FA8' fontWeight='bold'>用户程序 / 应用</text>
+            <text x='180' y='62' textAnchor='middle' fontSize='14' fill='#4A5568'>shell · 测试程序</text>
+
+            <rect x='20' y='84' width='320' height='56' rx='8' fill='#D7E3F5' stroke='#3D7BD9' strokeWidth='2' />
+            <text x='180' y='111' textAnchor='middle' fontSize='20' fill='#1E4FA8' fontWeight='bold'>系统调用接口</text>
+            <text x='180' y='130' textAnchor='middle' fontSize='14' fill='#4A5568'>syscall</text>
+
+            <rect x='20' y='152' width='320' height='112' rx='8' fill='#1E4FA8' stroke='#0E3F8C' strokeWidth='2' />
+            <text x='180' y='180' textAnchor='middle' fontSize='20' fill='#FFFFFF' fontWeight='bold'>核心模块</text>
+            <text x='180' y='207' textAnchor='middle' fontSize='16' fill='#D7E3F5'>进程调度 · 内存管理</text>
+            <text x='180' y='231' textAnchor='middle' fontSize='16' fill='#D7E3F5'>文件系统 · 中断处理</text>
+            <text x='180' y='253' textAnchor='middle' fontSize='14' fill='#A9C6EE'>核心模块完整 = "深"的基础</text>
+
+            <rect x='20' y='276' width='320' height='48' rx='8' fill='#E8EFF8' stroke='#3D7BD9' strokeWidth='2' />
+            <text x='180' y='305' textAnchor='middle' fontSize='18' fill='#1E4FA8' fontWeight='bold'>引导与硬件层 · RISC-V</text>
+        </svg>
+    </Box>
+
+    {/* 右侧：三段详述 */}
+    <Box style={{ position: 'absolute', top: 154, left: 494, width: 746, height: 446, flexDirection: 'column', gap: 12 }}>
+        {/* 要点1 */}
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+            <Box style={{ width: 48, height: 48, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
+                <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>1</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>比较完整的内核</Text>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    核心模块齐全：进程、内存、文件系统、中断能协同工作，而非只跑通 hello world。
+                </Text>
+            </Box>
+        </Box>
+
+        {/* 要点2 */}
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+            <Box style={{ width: 48, height: 48, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
+                <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>2</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>在典型指令集上跑起来</Text>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    例如 RISC-V 开发板——在真实硬件或 QEMU 上启动运行，而非停留在纸面。
+                </Text>
+            </Box>
+        </Box>
+
+        {/* 要点3 */}
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: 14, flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
+            <Box style={{ width: 48, height: 48, borderRadius: 8, background: '#1E4FA8', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
+                <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>3</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold' }}>用测试工具验证</Text>
+                <Text style={{ fontSize: 20, color: '#4A5568', lineHeight: 1.55 }}>
+                    通过 oscomp 等测试工具跑一遍，用客观的通过率证明你的内核确实可用、稳定。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    {/* 页脚 */}
+    <Text style={{ position: 'absolute', left: 40, bottom: 4, fontSize: 13, color: '#8B97A8' }}>操作系统课程 · 竞赛作品汇报准备</Text>
+    <Text style={{ position: 'absolute', right: 40, bottom: 4, fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>10 / 13</Text>
+</Slide>

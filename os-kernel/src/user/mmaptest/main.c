@@ -435,11 +435,16 @@ static void syscall_output_cow_test(void)
         exit(0);
     }
 
-    int waited = wait(NULL);
+    int status = -1;
+    int waited = waitpid(pid, &status, WNOHANG);
+    if (waited == 0)
+        waited = waitpid(pid, &status, 0);
     if (waited != pid) {
         printf("wait expected %d, got %d\n", pid, waited);
         err("wait copyout COW test");
     }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
+        err("wait4 reports child status");
     char marker;
     if (read(fd, &marker, 1) != 1 || marker != '!')
         err("child did not finish COW output test");

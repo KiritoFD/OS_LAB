@@ -1,0 +1,23 @@
+directory slots: 300 checked, miss unchanged, duplicate rejected, slot 1 reused
+inode_lookup_names: full14 empty NUL-tail common-prefix OK
+inode_lookup_test: OK
+directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+boundary: write(6142,4) size=6146 read(6140,10)=xxABCD freed=13+1
+max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+inode_alloc_test: OK
+inode_index_test: OK
+read_indirect_128: acquires=129 releases=129 indirect_acquires=1 syncs=0
+write_indirect_8: acquires=9 releases=9 indirect_acquires=1 syncs=8
+write_append_1: acquires=3 releases=3 syncs=3
+parallel_inodes: 2 workers x 10 max-file round trips
+inode_map_test: OK
+inode_write_test: OK

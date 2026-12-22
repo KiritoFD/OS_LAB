@@ -1,9 +1,11 @@
+#include <errno.h>
 #include <kernel/mem.h>
 #include <kernel/paging.h>
 #include <kernel/printk.h>
 #include <kernel/proc.h>
 #include <kernel/sched.h>
 #include <kernel/syscall.h>
+#include <sys/wait.h>
 
 define_syscall(gettid) { return thisproc()->pid; }
 
@@ -68,18 +70,18 @@ define_syscall(execve, const char *p, void *argv, void *envp) {
     return execve(p, argv, envp);
 }
 
-define_syscall(wait4, int pid, int options, int *wstatus, void *rusage) {
-    /* musl passes WEXITED/WTRAPPED etc. in options and sometimes a pid;
-     * we support "wait for any child". The exit code is reported in
-     * wstatus the Linux way (bits 15..8). */
-    (void)pid;
-    (void)options;
+define_syscall(wait4, int pid, int *wstatus, int options, void *rusage) {
     (void)rusage;
+    if (pid < -1 || (options & ~WNOHANG) != 0)
+        return -EINVAL;
+    if (wstatus != NULL && !user_writeable(wstatus, sizeof(*wstatus)))
+        return -EFAULT;
+
     int code;
-    int got = wait(&code);
+    int got = wait_pid(pid, &code, (options & WNOHANG) != 0);
     if (got < 0)
-        return -1;
-    if (wstatus != NULL && user_writeable(wstatus, sizeof(int)))
+        return -ECHILD;
+    if (got > 0 && wstatus != NULL)
         *wstatus = (code & 0xff) << 8;
     return got;
 }

@@ -86,9 +86,8 @@ void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
 
     if (ROOT_INODE_NO < sblock->num_inodes) {
         inodes.root = inodes.get(ROOT_INODE_NO);
-        /* Load the root inode's on-disk entry so directory lookups via
-         * inodes.read() see a valid num_bytes instead of zero. */
-        inode_sync(NULL, inodes.root, false);
+        inodes.lock(inodes.root);
+        inodes.unlock(inodes.root);
     } else
         printk("(warn) init_inodes: no root inode.\n");
 }
@@ -101,7 +100,6 @@ static void init_inode(Inode* inode) {
     init_list_node(&inode->hash_node);
     inode->inode_no = 0;
     inode->valid = false;
-    inode->deleting = false;
 }
 
 // see `inode.h`.
@@ -151,7 +149,7 @@ static usize inode_alloc(OpContext* ctx, InodeType type) {
 
 // see `inode.h`.
 static void inode_lock(Inode* inode) {
-    ASSERT(inode->rc.count > 0);
+    ASSERT(__atomic_load_n(&inode->rc.count, __ATOMIC_RELAXED) > 0);
     unalertable_acquire_sleeplock(&inode->lock);
     if (!inode->valid)
         inode_sync(NULL, inode, false);
@@ -159,7 +157,7 @@ static void inode_lock(Inode* inode) {
 
 // see `inode.h`.
 static void inode_unlock(Inode* inode) {
-    ASSERT(inode->rc.count > 0);
+    ASSERT(__atomic_load_n(&inode->rc.count, __ATOMIC_RELAXED) > 0);
     release_sleeplock(&inode->lock);
 }
 
@@ -167,6 +165,8 @@ static void inode_unlock(Inode* inode) {
 static void inode_sync(OpContext* ctx, Inode* inode, bool do_write) {
     ASSERT(inode->inode_no > 0);
     ASSERT(inode->inode_no < sblock->num_inodes);
+    if (!do_write && inode->valid)
+        return;
     if (do_write)
         ASSERT(inode->valid);
 
@@ -175,7 +175,7 @@ static void inode_sync(OpContext* ctx, Inode* inode, bool do_write) {
     if (do_write) {
         *entry = inode->entry;
         cache->sync(ctx, b);
-    } else if (!inode->valid) {
+    } else {
         inode->entry = *entry;
         inode->valid = true;
     }
@@ -193,7 +193,7 @@ static Inode* inode_get(usize inode_no) {
         if (node == &inode_buckets[inode_bucket(inode_no)])
             continue;
         Inode* cur = container_of(node, Inode, hash_node);
-        if (cur->inode_no == inode_no && !cur->deleting) {
+        if (cur->inode_no == inode_no) {
             inode = cur;
             break;
         }
@@ -257,19 +257,13 @@ static Inode* inode_share(Inode* inode) {
 
 // see `inode.h`.
 static void inode_put(OpContext* ctx, Inode* inode) {
-    if (!decrement_rc(&inode->rc))
-        return;
-
-    /* Close the get/put resurrection race: a lookup may have incremented the
-     * count between the atomic decrement above and this lock. In that case it
-     * owns the final put; otherwise mark the inode before dropping the table
-     * lock so no later lookup can acquire it. */
     acquire_spinlock(&lock);
-    if (inode->rc.count != 0 || inode->deleting) {
+    if (!decrement_rc(&inode->rc)) {
         release_spinlock(&lock);
         return;
     }
-    inode->deleting = true;
+    _detach_from_list(&inode->node);
+    _detach_from_list(&inode->hash_node);
     release_spinlock(&lock);
 
     // No in-memory references remain. Check on-disk link count.
@@ -287,10 +281,6 @@ static void inode_put(OpContext* ctx, Inode* inode) {
     }
     release_sleeplock(&inode->lock);
 
-    acquire_spinlock(&lock);
-    _detach_from_list(&inode->node);
-    _detach_from_list(&inode->hash_node);
-    release_spinlock(&lock);
     kfree(inode);
 }
 
@@ -375,7 +365,7 @@ static usize inode_read(Inode* inode, u8* dest, usize offset, usize count) {
     /* Reading past EOF returns zero bytes (no underflow). */
     if (offset >= entry->num_bytes)
         return 0;
-    if (count + offset > entry->num_bytes)
+    if (count > entry->num_bytes - offset)
         count = entry->num_bytes - offset;
 
     usize done = 0;
@@ -486,7 +476,7 @@ static usize directory_lookup(Inode* inode,
             /* A sparse hole is free, but later blocks may still contain a
              * duplicate name and must remain visible to the scan. */
             if (first_free == (usize)-1 && count != 0)
-                first_free = base;
+                first_free = base / sizeof(DirEntry);
             continue;
         }
 
@@ -494,16 +484,16 @@ static usize directory_lookup(Inode* inode,
         DirEntry* entries = (DirEntry*)block->data;
         for (usize i = 0; i < count; i++) {
             DirEntry* de = &entries[i];
-            usize off = base + i * sizeof(DirEntry);
+            usize slot = base / sizeof(DirEntry) + i;
             if (de->inode_no == 0) {
                 if (first_free == (usize)-1)
-                    first_free = off;
+                    first_free = slot;
                 continue;
             }
             if (directory_name_equal(de->name, name)) {
                 usize inode_no = de->inode_no;
                 if (index)
-                    *index = off;
+                    *index = slot;
                 cache->release(block);
                 if (indirect != NULL)
                     cache->release(indirect);
@@ -518,7 +508,7 @@ static usize directory_lookup(Inode* inode,
     if (free_index) {
         *free_index = first_free != (usize)-1
                           ? first_free
-                          : (entry->num_bytes / sizeof(DirEntry)) * sizeof(DirEntry);
+                          : entry->num_bytes / sizeof(DirEntry);
     }
     return 0;
 }
@@ -535,20 +525,20 @@ static usize inode_insert(OpContext* ctx,
                           usize inode_no) {
     ASSERT(inode->entry.type == INODE_DIRECTORY);
 
-    // Duplicate detection and free-slot selection share one block scan.
-    usize off;
-    if (directory_lookup(inode, name, NULL, &off) != 0)
+    DirEntry de = {0};
+    strncpy(de.name, name, sizeof(de.name));
+    if (!de.name[0] || de.name[sizeof(de.name) - 1])
         return (usize)-1;
 
-    DirEntry de;
-    memset(&de, 0, sizeof(de));
+    usize index;
+    if (directory_lookup(inode, name, NULL, &index) != 0 ||
+        index >= INODE_MAX_BYTES / sizeof(DirEntry))
+        return (usize)-1;
     de.inode_no = (u16)inode_no;
-    strncpy(de.name, name, FILE_NAME_MAX_LENGTH - 1);
-    de.name[FILE_NAME_MAX_LENGTH - 1] = 0;
 
-    if (inode_write(ctx, inode, (u8*)&de, off, sizeof(de)) != sizeof(de))
+    if (inode_write(ctx, inode, (u8*)&de, index * sizeof(de), sizeof(de)) != sizeof(de))
         PANIC();
-    return off;
+    return index;
 }
 
 // see `inode.h`.
@@ -556,13 +546,16 @@ static void inode_remove(OpContext* ctx, Inode* inode, usize index) {
     ASSERT(inode->entry.type == INODE_DIRECTORY);
 
     DirEntry de;
-    if (inode_read(inode, (u8*)&de, index, sizeof(de)) != sizeof(de))
+    if (index >= inode->entry.num_bytes / sizeof(de))
+        return;
+    usize offset = index * sizeof(de);
+    if (inode_read(inode, (u8*)&de, offset, sizeof(de)) != sizeof(de))
         return;
     if (de.inode_no == 0)
         return;
 
     memset(&de, 0, sizeof(de));
-    inode_write(ctx, inode, (u8*)&de, index, sizeof(de));
+    inode_write(ctx, inode, (u8*)&de, offset, sizeof(de));
 }
 
 InodeTree inodes = {
@@ -645,8 +638,10 @@ static Inode* namex(Inode* base,
             inodes.put(ctx, ip);
             return NULL;
         }
+        Inode* next = inodes.get(ino);
         inodes.unlock(ip);
-        ip = inodes.get(ino);
+        inodes.put(ctx, ip);
+        ip = next;
         inodes.lock(ip);
     }
 
