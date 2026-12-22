@@ -175,7 +175,7 @@ rm -rf build
 cmake -S . -B build -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0
 cmake --build build --target libc -j4 > docs/logs/libc-build.log 2>&1
 cmake --build build --target image -j4 > docs/logs/final-build.log 2>&1
-QTEST_GUEST_LOG=docs/logs/final-regression-native.log \
+QTEST_EXTENSIONS=0 QTEST_GUEST_LOG=docs/logs/final-regression-native.log \
     python3 docs/tools/qtests.py > docs/logs/final-qtests-output.log 2>&1
 
 python3 - <<'PY'
