@@ -10,6 +10,7 @@
 | Upstream final ref | `1715f9b9df06add448bc58c4ab37def818a3d296` (`rfieldsy/OS-26Fall-FDU`, `final`) |
 | Current public course-doc ref | `JiaXtian/OS-26Fall-FDU.github.io`, `main` (`b9458b5766d5268cc8c9fe96307c3cd911a2d8ed`) |
 | Course page checked | `https://raw.githubusercontent.com/JiaXtian/OS-26Fall-FDU.github.io/main/docs/lab/lab-final.md` |
+| Course docs retrieval result | Hosted `/lab` URL returned 404; the public raw LabFinal source was retrieved successfully and says the existing score/tasks are retained |
 | User dirty files preserved | `src/fs/file.c`, `src/fs/pipe.c`, `src/kernel/console.c`, `src/kernel/console.h`, `src/kernel/paging.c`, `src/kernel/paging.h`, `src/kernel/syscall.c`, `src/kernel/sysfile.c`, `src/user/usertests/main.c` |
 | Current known failure | Dirty snapshot build stops in `paging.c`: `shared_page_get` used before static declaration with `-Werror` |
 | Official prior proof | Historical only; must be rerun on final integration commit |
@@ -28,7 +29,7 @@ Result: FAIL, before image generation. `docs/logs/m0-dirty-build.log` records th
 
 ### Clean integration baseline
 
-The tracked integration worktree was configured in WSL at `/mnt/c/Users/xy/.local/share/opencode/worktree/e6d989/final-integration/os-kernel`, with a separate `build/` and generated image path. `libc` built successfully, then `cmake --build build --target image -j4` failed at `sysproc.c`: including `<sys/wait.h>` introduces musl `kill(pid_t,int)` which conflicts with the kernel's existing `kill(int)` declaration from `proc.h`. Raw logs are `docs/logs/m0-clean-libc.log` and `docs/logs/m0-clean-image.log`; this is a compile failure, no QEMU was run.
+The tracked integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration` (created from tracked docs baseline `32002003f8a2403507b26398a6efb44eaf7fadb3`); its build and generated image are isolated from the main worktree and all agents. `libc` built successfully, then `cmake --build build --target image -j4` failed at `sysproc.c`: including `<sys/wait.h>` introduces musl `kill(pid_t,int)` which conflicts with the kernel's existing `kill(int)` declaration from `proc.h`. Raw logs are `docs/logs/m0-clean-libc.log` and `docs/logs/m0-clean-image.log`; this is a compile failure, no QEMU was run.
 
 ### Rules
 
