@@ -4,14 +4,24 @@
 Exit non-zero on launch errors, timeouts, guest crashes, or failed test output.
 Set QEMU_SYSTEM_AARCH64 to select a locally built emulator.
 """
+import hashlib
 import os
 import pty
 import re
 import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tty
+
+from qtest_protocol import (
+    fatal_lines,
+    require_guest_status,
+    require_guest_success,
+    require_safe_transcript,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.environ.get("OS_BUILD", os.path.join(ROOT, "build"))
@@ -23,6 +33,43 @@ if DEBUG_LOG and not os.path.isabs(DEBUG_LOG):
     DEBUG_LOG = os.path.join(ROOT, DEBUG_LOG)
 GUEST_LOG = os.environ.get("QTEST_GUEST_LOG")
 CHAR_DELAY = float(os.environ.get("QTEST_CHAR_DELAY", "0"))
+CPUS = int(os.environ.get("QTEST_CPUS", "4"))
+PERSISTENT = os.environ.get("QTEST_PERSISTENT", "0") == "1"
+EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
+PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
+PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
+IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
+OWN_IMAGE = "QTEST_IMAGE" not in os.environ
+if CPUS not in (1, 2, 4):
+    raise SystemExit("QTEST_CPUS must be 1, 2, or 4")
+if not os.path.isabs(IMAGE):
+    IMAGE = os.path.join(ROOT, IMAGE)
+if not os.path.isfile(IMAGE):
+    raise SystemExit(f"bootable image does not exist: {IMAGE}")
+if OWN_IMAGE:
+    fd, private_image = tempfile.mkstemp(prefix="qtest-", suffix=".img",
+                                         dir=BUILD)
+    os.close(fd)
+    shutil.copyfile(IMAGE, private_image)
+    IMAGE = private_image
+
+FAMILIES = {
+    "abi": ("abi-layout",),
+    "fd": ("fd-dup-offset", "fd-flags-closed", "fd-limit-recovery",
+           "fd-append-shared-status"),
+    "path": ("path-dirfd", "path-dot-parent"),
+    "io": ("io-zero-length", "io-pread-pwrite-offset"),
+    "pipe": ("pipe-nonblock-empty", "pipe-nonblock-full", "pipe-epipe",
+             "pipe-small-nonblock-atomic", "pipe-buffered-eof",
+             "pipe-invalid-flags", "pipe-atomic-small"),
+    "vm": ("vm-anonymous-cow",),
+    "proc": ("proc-wait-status",),
+    "exec": ("exec-argv-env-cloexec", "exec-failure-preserves-fd"),
+    "course": ("course-exec-exit-status",),
+    "fs": ("fs-unlink-open", "fs-truncate-zero-growth"),
+    "poll": ("poll-pipe-ready", "poll-pipe-hup"),
+    "pressure": ("pressure-resources-1000",),
+}
 
 master, slave = pty.openpty()
 tty.setraw(master)
@@ -30,22 +77,29 @@ cmd = [
     QEMU,
     "-machine", "virt,gic-version=3",
     "-cpu", "cortex-a72",
-    "-smp", "4",
+    "-smp", str(CPUS),
     "-m", "4096",
     "-display", "none",
     "-monitor", "none",
     "-serial", "stdio",
     "-global", "virtio-mmio.force-legacy=false",
-    "-drive", "file=boot/sd.img,if=none,format=raw,id=d0",
+    "-drive", "file=" + IMAGE.replace("\\", "/") + ",if=none,format=raw,id=d0",
     "-device", "virtio-blk-device,drive=d0,bus=virtio-mmio-bus.0",
     "-kernel", "src/kernel8.elf",
 ]
 if DEBUG_LOG:
     cmd.extend(["-d", "int", "-D", DEBUG_LOG])
-proc = subprocess.Popen(
-    cmd, cwd=BUILD, stdin=slave, stdout=slave, stderr=subprocess.PIPE,
-    close_fds=True,
-)
+try:
+    proc = subprocess.Popen(
+        cmd, cwd=BUILD, stdin=slave, stdout=slave, stderr=subprocess.PIPE,
+        close_fds=True,
+    )
+except BaseException:
+    os.close(master)
+    os.close(slave)
+    if OWN_IMAGE:
+        os.unlink(IMAGE)
+    raise
 os.close(slave)
 buf = bytearray()
 
@@ -61,9 +115,9 @@ def pump(seconds, stop=None, offset=0):
             try:
                 data = os.read(master, 4096)
             except OSError:
-                return proc.poll() is None
+                return False
             if not data:
-                return proc.poll() is None
+                return False
             buf.extend(data)
             if stop is not None and stop in buf[offset:]:
                 return True
@@ -105,7 +159,24 @@ def send(command, timeout=90, stop=b"$ "):
 def require(condition, message, output=b""):
     if not condition:
         raise RuntimeError(message + ("\n" + output.decode(errors="replace")
-                                      if output else ""))
+                                       if output else ""))
+
+
+def run_family(family):
+    out = send(("finaltests %s\n" % family).encode(), COMMAND_TIMEOUT)
+    require_guest_success(
+        out,
+        program="finaltests",
+        family=family,
+        required_cases=FAMILIES[family],
+    )
+    if family == "course":
+        for program in ("usertests", "mmaptest"):
+            require_guest_status(out, program=program, family="course")
+        require(b"vm_bonus_test: OK" in out,
+                "course mmaptest omitted vm_bonus_test marker", out)
+    print("EXTENSION_%s: OK" % family.upper(), flush=True)
+    return out
 
 
 try:
@@ -129,41 +200,71 @@ try:
             b"syscall_output_cow_test: OK" in out,
             "mmaptest did not verify partial unmap and syscall COW isolation",
             out)
+    require(b"vm_bonus_test: OK" in out,
+            "mmaptest did not report the independent VM bonus family", out)
     print("MMAPTEST: OK", flush=True)
+    print("VM_BONUS: OK", flush=True)
 
     # Use a per-run name so repeat_final.py can reuse the same disk image.
     directory = "qt-dir-%d" % os.getpid()
     filename = "qt-%d.txt" % os.getpid()
-    out = send(("mkdir %s\n" % directory).encode(), 30)
-    require(b"mkdir:" not in out, "mkdir command failed", out)
-    send(("echo hello > %s\n" % filename).encode(), 30)
-    out = send(("cat %s\n" % filename).encode(), 30)
-    require(re.search(rb"(?:^|\n)hello\r?\n", out),
-            "cat did not read redirected file content", out)
-    out = send(b"ls\n", 30)
-    require(directory.encode() in out and filename.encode() in out,
-            "ls did not list the created directory and file", out)
+    if not PERSISTENT:
+        out = send(("mkdir %s\n" % directory).encode(), 30)
+        require(b"mkdir:" not in out, "mkdir command failed", out)
+        send(("echo hello > %s\n" % filename).encode(), 30)
+        out = send(("cat %s\n" % filename).encode(), 30)
+        require(re.search(rb"(?:^|\n)hello\r?\n", out),
+                "cat did not read redirected file content", out)
+        out = send(b"ls\n", 30)
+        require(directory.encode() in out and filename.encode() in out,
+                "ls did not list the created directory and file", out)
+    else:
+        if PERSISTENT_RUN <= 1:
+            send(b"echo persistence-anchor > qt-persist.txt\n", 30)
+        out = send(b"cat qt-persist.txt\n", 30)
+        require(re.search(rb"(?:^|\n)persistence-anchor\r?\n", out),
+                "persistent image did not retain a real guest file", out)
     out = send(b"echo device-write > console\n", 30)
     require(re.search(rb"(?:^|\n)device-write\r?\n", out),
             "console device-file write failed", out)
 
     out = send(b"echo alpha > qt-io.txt\n", 30)
     out = send(b"cat qt-io.txt\n", 30)
-    require(b"alpha" in out, "shell > redirection failed", out)
+    require(re.search(rb"(?:^|\n)alpha\r?\n", out),
+            "shell > redirection failed", out)
     out = send(b"echo beta >> qt-io.txt\n", 30)
     out = send(b"cat qt-io.txt\n", 30)
     require(b"alpha" in out and b"beta" in out,
             "shell >> append redirection failed", out)
     out = send(b"echo piped | cat\n", 30)
-    require(b"piped" in out, "shell pipe failed", out)
+    require(re.search(rb"(?:^|\n)piped\r?\n", out), "shell pipe failed", out)
     out = send(b"echo chain | cat | cat\n", 30)
-    require(b"chain" in out, "shell multi-stage pipe failed", out)
+    require(re.search(rb"(?:^|\n)chain\r?\n", out),
+            "shell multi-stage pipe failed", out)
     out = send(b"echo quxp\x7f\x7fk\n", 30)
     require(re.search(rb"(?:^|\n)quk\r?\n", out),
             "console backspace did not edit the command", out)
     out = send(b"echo junk\x15echo clean\n", 30)
-    require(b"clean" in out, "console Ctrl-U command failed", out)
+    require(re.search(rb"(?:^|\n)clean\r?\n", out),
+            "console Ctrl-U command failed", out)
     print("SHELL_IO: OK", flush=True)
+
+    if EXTENSIONS:
+        for family in FAMILIES:
+            run_family(family)
+
+    if PRESSURE_SECONDS > 0:
+        deadline = time.monotonic() + PRESSURE_SECONDS
+        segment = 0
+        while time.monotonic() < deadline:
+            started = time.monotonic()
+            run_family("pressure")
+            segment += 1
+            print("PRESSURE_SEGMENT index=%d seconds=%.2f elapsed=%.2f" %
+                  (segment, time.monotonic() - started,
+                   time.monotonic() - (deadline - PRESSURE_SECONDS)), flush=True)
+        print("PRESSURE_COMPLETE segments=%d requested_seconds=%d" %
+              (segment, PRESSURE_SECONDS), flush=True)
 
     # Read through the console inode, then use Ctrl-D to close its input side.
     start = len(buf)
@@ -180,7 +281,20 @@ try:
     print("DEVICE_FILE: OK", flush=True)
     require(b"^D" in out and b"init: starting sh" in out,
             "console Ctrl-D did not terminate and restart the shell", out)
+    require(proc.poll() is None, "QEMU exited after the final guest case", out)
     print("CONSOLE_EOF: OK", flush=True)
+    require_safe_transcript(bytes(buf))
+    image_hash = hashlib.sha256()
+    with open(IMAGE, "rb") as image_file:
+        for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
+            image_hash.update(chunk)
+    print("QTEST_META cpus=%d persistent=%d extensions=%d image_owned=%d "
+          "image=%s image_sha256=%s commit=%s" %
+          (CPUS, int(PERSISTENT), int(EXTENSIONS), int(OWN_IMAGE), IMAGE,
+           image_hash.hexdigest(),
+           os.environ.get("VERIFY_COMMIT", "unrecorded-source-snapshot")),
+          flush=True)
+    print("QTEST_RUN_META persistent_run=%d" % PERSISTENT_RUN, flush=True)
     if GUEST_LOG:
         with open(GUEST_LOG, "wb") as guest_log:
             guest_log.write(buf)
@@ -201,6 +315,11 @@ finally:
         proc.kill()
         _, stderr = proc.communicate()
     os.close(master)
+    fatal = fatal_lines(stderr) if stderr else []
+    if OWN_IMAGE and os.path.exists(IMAGE):
+        os.unlink(IMAGE)
     if stderr:
-        print("QEMU_STDERR:", stderr.decode(errors="replace"),
-              file=sys.stderr)
+        print("QEMU_STDERR:", stderr.decode(errors="replace"), file=sys.stderr)
+        if fatal:
+            print("QTESTS: FAIL: fatal QEMU stderr", file=sys.stderr)
+            sys.exit(1)

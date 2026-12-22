@@ -53,7 +53,11 @@ docker run --rm -it -v "$PWD:/os" aarch64-os-lab
 
 该入口串行执行 Lab1（三次）、Lab2、Lab3、干净 Mock 构建下的 Lab5/Lab6、目录块边界与空洞测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、缓存崩溃注入、缓存所有权交接压力测试、事务对象池正确性测试、三轮缓存/分配/目录/inode 分配/内存 inode 查找基准和 Final QEMU 回归。Final 回归会验证 `usertests`、`mmaptest`、课程要求的 `mkdir/echo重定向/cat/ls` 文件系统命令、多级管道与 Console 编辑。结果保存于 `docs/logs/`，不能只凭脚本退出码代替功能断言。
 
-需要重复验证间歇性竞态时，可串行运行 `python3 docs/tools/repeat_final.py --runs 30`；脚本保存每轮日志，并要求 `USERTESTS`、`MMAPTEST`、`SHELL_IO`、`CONSOLE_EOF`、`FILESYSTEM_SMOKE`、`DEVICE_FILE` 六个标记全部出现。
+需要重复验证间歇性竞态时，可从分层入口运行 `./scripts/verify-final.sh --profile release`。独立使用 repeat driver 时先构建 `OS_LAB_EXTENDED_IMAGE=ON` 的 `build/final-extended/`，再执行 `OS_BUILD=build/final-extended QTEST_BASE_IMAGE=build/final-extended/boot/sd.img QTEST_EXTENSIONS=1 python3 docs/tools/repeat_final.py --runs 30 --cpus 4`。脚本保存每轮 host/guest 日志和 image hashes，并要求官方 Final、`vm_bonus_test` 及所有注册扩展 family marker，同时核对 guest wait status。
+
+G00–G11 分层入口为 `./scripts/verify-final.sh --profile quick|full|stress|release`；Windows 用户使用外层 `scripts/verify-final-wsl.ps1`。源码/build/raw image 均在 WSL 原生 `/tmp` 的唯一 run 目录中处理，只有证据日志复制回工作区。`quick` 会明确停止在 build failure 并标记 QEMU 为 BLOCKED；不能把未生成镜像当作测试通过。
+
+官方磁盘镜像保持 1000 个文件系统块且不安装验证专用 runner。`OS_LAB_EXTENDED_IMAGE=ON` 仅供独立验证构建使用：安装 `finaltests` 并生成 4096-block 文件系统镜像；mkfs 预检列出所有二进制数据/间接块占用，并在超过可用空间或单文件上限时失败。
 
 最近一次完整串行门禁结果：
 

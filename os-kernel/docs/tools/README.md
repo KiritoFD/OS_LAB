@@ -8,6 +8,12 @@
 - `lab_gates.py`：运行指定 Lab 的 QEMU 门禁，解析原始输出并保存日志。
 - `qtests.py`：Final 集成回归。等待 shell 提示符，验证 Exec 环境字符串，再运行 `usertests`、`mmaptest`、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。
 - `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查四个成功标记；用于验证间歇性竞态修复，不能与交互 QEMU 并行运行。
+- `compare_upstream.py`：用固定 upstream Final commit/blob SHA 比较原始 `usertests`、`mmaptest` 和构建注册；快照位于 `docs/tools/upstream/final/`。
+- `qtest_protocol.py` / `qtest_harness_selftest.py`：共享的 guest case/status/fatal-output 协议及 echo-only、marker 缺失、失败状态、超时、异常 QEMU 错误负例。
+- `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。
+- `image_capacity_test.py`：用真实 host `mkfs` 覆盖官方镜像可容纳、官方镜像超额拒绝、单文件上限及扩展镜像可容纳；每次 image generation 也运行容量预检。
+- `verify_mock_evidence.py`：为 stress/release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
+- `scripts/verify-final.sh --profile quick|full|stress|release`：分层验证入口。Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
 - `md2pdf.py`：把 Markdown 报告转换为分页 PDF；需要在具备 WeasyPrint 及其系统依赖的 WSL 环境中运行。
 
@@ -22,18 +28,50 @@ cmake --build build --target image -j4
 bash docs/tools/verify_all.sh /root/OS_LAB
 ```
 
-单独运行 Final 回归：
+单独运行官方 Final 回归（已构建 official image）：
 
 ```bash
 cd build
-python3 ../docs/tools/qtests.py
+QTEST_EXTENSIONS=0 python3 ../docs/tools/qtests.py
 ```
 
-重复运行 30 轮并保存逐轮证据：
+在 WSL 原生源码目录运行 A5 quick profile。它会执行交付审计、upstream
+快照比较、门禁负例、image capacity tests、扩展 image AArch64 构建、内核和 raw image 构建；若
+image 构建失败，明确 BLOCKED 且不会启动 QEMU：
 
 ```bash
-python3 docs/tools/repeat_final.py --runs 30
+./scripts/verify-final.sh --profile quick --cpus 4
 ```
+
+Windows PowerShell 入口把源码复制到 WSL 原生 `/tmp`，并只把新生成的
+`docs/logs/final-verify/` 证据复制回来：
+
+```powershell
+./scripts/verify-final-wsl.ps1 -Profile quick -Cpus 4
+./scripts/verify-final-wsl.ps1 -Profile release -Runs 30 -ReuseRuns 10
+```
+
+`repeat_final.py` 默认每轮从源镜像复制独立 raw image；`--persistent` 创建
+一份私有镜像供重复 guest 启动，检查真实文件跨启动保留，并记录每轮镜像
+前后 SHA-256、QEMU 版本、CPU、commit 和退出状态。常规 `verify.sh` 使用
+原始 1000-block 镜像；`verify-final.sh` 的扩展 profile 使用独立的
+`build/final-extended/boot/sd.img`（4096 filesystem blocks）。QEMU/guest
+profile 需先生成可启动 image；profile 输出不会将缺镜像标成 PASS。
+
+扩展 Final 镜像重复运行 30 轮并保存独立镜像、逐轮 host/guest 证据：
+
+```bash
+OS_BUILD=build/final-extended \
+QTEST_BASE_IMAGE=build/final-extended/boot/sd.img \
+QTEST_EXTENSIONS=1 \
+python3 docs/tools/repeat_final.py --runs 30 --cpus 4
+```
+
+正式 Windows/WSL release 流程使用
+`./scripts/verify-final-wsl.ps1 -Profile release`; 它构建扩展 image、运行
+1/2/4 CPU 子集、30 轮独立 image、10 轮私有 image persistence 和 2 小时
+pressure。当前 profile 仍由实际 kernel build 和 G01/G02 结果控制，不跳过
+失败门禁。
 
 生成报告 PDF：
 

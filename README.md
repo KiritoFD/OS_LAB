@@ -39,4 +39,14 @@ QEMU 启动后会在串口显示内核启动、块设备测试、MBR 分区和 s
 
 脚本将 `os-kernel/` 源码快照复制到 WSL 的 `/tmp` Linux 原生文件系统，执行交付审计、环境检查、干净构建和串行 Lab1–LabFinal 门禁，再把本轮日志同步回 `os-kernel/docs/logs/`。首次环境缺包时可加 `-InstallDependencies`；这会调用项目环境脚本安装 Ubuntu 包。QEMU raw 镜像始终只由串行测试使用。
 
+G00–G11 分层入口使用独立脚本；PowerShell 负责把源码复制到唯一 WSL-native `/tmp` 目录，所有 Linux 构建和 QEMU 均在该目录运行：
+
+```powershell
+.\scripts\verify-final-wsl.ps1 -Profile quick -Cpus 4
+# 完整发布 profile：默认 1/2/4 核、30 轮独立镜像、10 轮私有镜像复用和 2 小时压力
+.\scripts\verify-final-wsl.ps1 -Profile release
+```
+
+当前源若未生成可启动镜像，profile 明确输出 BLOCKED，不启动 QEMU。验证 runner 位于 `os-kernel/src/user/finaltests/`，只安装到 opt-in `OS_LAB_EXTENDED_IMAGE=ON` 镜像；官方 1000-block image 默认文件列表不变。镜像 mkfs 会在写入前核对二进制总 block/inode 预算。
+
 完整源码快照在 2026-12-10 从课程内层工作副本导出，来源提交为 `d0cd6d8`，同时包含导出时内层工作区尚未提交的文件修改。快照不含内层 Git 元数据、编译目录、生成的 musl 库和可重新生成的磁盘镜像；构建脚本会按需生成这些产物。为兼容 Windows 文件系统保留名，快照将驱动头文件 `src/driver/aux.h` 改名为 `src/driver/aux_device.h`，并同步更新引用；内层工作副本保持原样。

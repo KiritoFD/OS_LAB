@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Negative tests for output, guest status, timeout and host exit checks."""
+
+import ast
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from qtest_protocol import ProtocolError, require_guest_success, require_process_result
+
+
+GOOD = b"""$ finaltests abi
+GUEST_CASE id=abi-layout result=PASS
+GUEST_FAMILY family=abi cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=abi code=0 signal=0
+$ """
+
+
+def must_reject(name, operation):
+    try:
+        operation()
+    except ProtocolError:
+        print(f"HARNESS_NEGATIVE id={name} result=REJECTED")
+        return
+    raise SystemExit(f"harness incorrectly accepted negative case: {name}")
+
+
+def main():
+    require_guest_success(
+        GOOD,
+        program="finaltests",
+        family="abi",
+        required_cases=("abi-layout",),
+    )
+    print("HARNESS_POSITIVE id=valid-guest-status result=ACCEPTED")
+    must_reject(
+        "echo-only",
+        lambda: require_guest_success(
+            b"$ finaltests abi\n$ ",
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "removed-marker",
+        lambda: require_guest_success(
+            GOOD.replace(b"GUEST_CASE id=abi-layout result=PASS\n", b""),
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "guest-case-failed",
+        lambda: require_guest_success(
+            GOOD.replace(b"result=PASS", b"result=FAIL").replace(
+                b"failures=0", b"failures=1"
+            ),
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "guest-exit-nonzero",
+        lambda: require_guest_success(
+            GOOD.replace(b"code=0 signal=0", b"code=1 signal=0"),
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "panic-output",
+        lambda: require_guest_success(
+            GOOD + b"PANIC kernel fault\n",
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "unexpected-qemu-error",
+        lambda: require_guest_success(
+            GOOD + b"qemu-system-aarch64: Could not open drive image\n",
+            program="finaltests",
+            family="abi",
+            required_cases=("abi-layout",),
+        ),
+    )
+    must_reject(
+        "timeout",
+        lambda: require_process_result(returncode=None, timed_out=True),
+    )
+    must_reject(
+        "abnormal-process-exit",
+        lambda: require_process_result(returncode=139, timed_out=False),
+    )
+    abnormal = subprocess.run([sys.executable, "-c", "raise SystemExit(7)"])
+    must_reject(
+        "observed-nonzero-host-exit",
+        lambda: require_process_result(returncode=abnormal.returncode,
+                                       timed_out=False),
+    )
+    try:
+        subprocess.run([sys.executable, "-c", "import time; time.sleep(2)"],
+                       timeout=0.05, check=True)
+    except subprocess.TimeoutExpired:
+        print("HARNESS_NEGATIVE id=observed-host-timeout result=REJECTED")
+    else:
+        raise SystemExit("harness timeout negative did not time out")
+    root = Path(__file__).resolve().parents[2]
+    registry = json.loads((root / "docs/tools/final-test-cases.json").read_text())
+    qtests_tree = ast.parse((root / "docs/tools/qtests.py").read_text())
+    qtest_families = next(
+        ast.literal_eval(node.value)
+        for node in qtests_tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "FAMILIES"
+                for target in node.targets)
+    )
+    guest_source = (root / "src/user/finaltests/main.c").read_text()
+    guest_families = {}
+    for case_id, family in re.findall(
+        r'\{"([a-z0-9-]+)", "([a-z]+)", case_[a-z_]+\}', guest_source
+    ):
+        guest_families.setdefault(family, []).append(case_id)
+    guest_families = {family: sorted(cases) for family, cases in guest_families.items()}
+    registry_families = {
+        family: sorted(cases)
+        for family, cases in registry["families"].items()
+    }
+    if registry_families != guest_families:
+        raise SystemExit("guest case registry does not match finaltests source")
+    if {family: sorted(cases) for family, cases in qtest_families.items()} != guest_families:
+        raise SystemExit("QEMU driver case requirements do not match guest cases")
+    mmap_marker = registry["course_markers"]["mmaptest"][-1]
+    if mmap_marker not in (root / "docs/tools/qtests.py").read_text():
+        raise SystemExit("qtests.py does not require the registered mmaptest marker")
+    print("HARNESS_REGISTRY id=guest-qtests-registry result=MATCH")
+    print("QTEST_HARNESS_SELFTEST: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
