@@ -28,6 +28,10 @@
 | A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | pending | pending |
 | A5 Verification | D23–24, D27; harness, tests, documents and evidence | pending | pending |
 
+### Cross-agent interface freeze
+
+Bonus C syscall ownership is fixed: standard AArch64 numbers 173/129/101 for `getppid`/`kill`/`nanosleep`; custom 501 `os_stats(version,out,size)` and 502 `os_proc_info(pid,out)`. A1/A2/A3/A4 fill the shared versioned `os_stats_v1` using module hooks. A2 implements process info from a protected scalar snapshot and copies to userspace only after dropping scheduler locks. See `FINAL-INTERFACES.md`.
+
 ## Milestones
 
 | Milestone | Status | Evidence |
