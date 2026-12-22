@@ -73,6 +73,8 @@ struct section *section_at(struct pgdir *pd, u64 va)
 {
     va = PAGE_BASE(va);
     _for_in_list(node, &pd->section_head) {
+        if (node == &pd->section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         if (va >= s->begin && va < s->end)
             return s;
@@ -663,6 +665,8 @@ static int reserve_split_nodes(struct pgdir *pd, u64 begin, u64 end,
     init_list_node(reserved);
     usize count = 0;
     _for_in_list(node, &pd->section_head) {
+        if (node == &pd->section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         count += s->begin < begin && begin < s->end;
         count += s->begin < end && end < s->end;
@@ -718,9 +722,13 @@ static void merge_sections(struct pgdir *pd)
     do {
         merged = false;
         _for_in_list(left_node, &pd->section_head) {
+            if (left_node == &pd->section_head)
+                continue;
             struct section *left = container_of(left_node, struct section,
                                                 stnode);
             _for_in_list(right_node, &pd->section_head) {
+                if (right_node == &pd->section_head)
+                    continue;
                 struct section *right = container_of(right_node,
                                                      struct section, stnode);
                 if (left == right || !sections_mergeable(left, right))
@@ -825,6 +833,8 @@ static int shared_page_sync(struct section *s, u64 va)
 static int sync_range(struct pgdir *pd, u64 begin, u64 end)
 {
     _for_in_list(node, &pd->section_head) {
+        if (node == &pd->section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         if ((s->flags & (ST_FILE | ST_SHARED)) != (ST_FILE | ST_SHARED) ||
             s->fp == NULL || s->begin >= end || s->end <= begin)
@@ -844,6 +854,8 @@ int copy_sections(ListNode *from_head, ListNode *to_head)
 {
     init_list_node(to_head);
     _for_in_list(node, from_head) {
+        if (node == from_head)
+            continue;
         struct section *src = container_of(node, struct section, stnode);
         struct section *dst = kalloc(sizeof(*dst));
         if (dst == NULL)
@@ -1157,6 +1169,8 @@ u64 sbrk(i64 size)
     Proc *p = thisproc();
     struct section *heap = NULL;
     _for_in_list(node, &p->pgdir.section_head) {
+        if (node == &p->pgdir.section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         if (s->flags & ST_HEAP && !(s->flags & ST_FILE) &&
             !(s->flags & ST_SWAP) && !(s->flags & ST_SHARED)) {
@@ -1185,6 +1199,8 @@ u64 sbrk(i64 size)
         u64 mapped_begin = PAGE_BASE(old_end);
         u64 mapped_end = (new_end + PAGE_SIZE - 1) & ~(u64)(PAGE_SIZE - 1);
         _for_in_list(node, &p->pgdir.section_head) {
+            if (node == &p->pgdir.section_head)
+                continue;
             struct section *s = container_of(node, struct section, stnode);
             if (s != heap && s->begin < mapped_end && s->end > mapped_begin)
                 return (u64)-1;

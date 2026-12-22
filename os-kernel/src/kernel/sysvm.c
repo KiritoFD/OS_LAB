@@ -25,6 +25,8 @@ static struct file *vm_fd2file(int fd)
 static bool range_overlaps_sections(Proc *p, u64 begin, u64 end)
 {
     _for_in_list(node, &p->pgdir.section_head) {
+        if (node == &p->pgdir.section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         if (s->begin < end && s->end > begin)
             return true;
@@ -40,6 +42,8 @@ static bool range_free(Proc *p, u64 begin, u64 end)
 static bool range_replaceable(Proc *p, u64 begin, u64 end)
 {
     _for_in_list(node, &p->pgdir.section_head) {
+        if (node == &p->pgdir.section_head)
+            continue;
         struct section *s = container_of(node, struct section, stnode);
         if (s->begin < end && s->end > begin && !(s->flags & ST_MMAP))
             return false;
@@ -56,6 +60,8 @@ static bool find_mmap_gap(Proc *p, u64 top, u64 size, u64 *result)
         u64 candidate = top - size;
         struct section *collision = NULL;
         _for_in_list(node, &p->pgdir.section_head) {
+            if (node == &p->pgdir.section_head)
+                continue;
             struct section *s = container_of(node, struct section, stnode);
             if (s->begin < top && s->end > candidate &&
                 (collision == NULL || s->begin < collision->begin))

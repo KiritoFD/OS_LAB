@@ -21,6 +21,7 @@ void shared_mmap_test();
 void heap_test();
 static void syscall_output_cow_test(void);
 static void vm_bonus_test(void);
+static void section_fork_test(void);
 void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
@@ -40,12 +41,51 @@ int main(int argc, char *argv[])
 {
     mmap_test();
     fork_test();
+    section_fork_test();
     shared_mmap_test();
     syscall_output_cow_test();
     heap_test();
     vm_bonus_test();
     printf("mmaptest: all tests succeeded\n");
     exit(0);
+}
+
+static void section_fork_test(void)
+{
+    testname = "section_fork_test";
+    const char *path = "sfork";
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR);
+    if (fd < 0 || write(fd, "parent", 6) != 6)
+        err("create file-backed fork section");
+    char *file_map = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE, fd, 0);
+    char *anon_map = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (file_map == MAP_FAILED || anon_map == MAP_FAILED ||
+        memcmp(file_map, "parent", 6) != 0)
+        err("prepare file/anonymous sections for fork");
+    anon_map[0] = 'P';
+
+    int child = fork();
+    if (child < 0)
+        err("fork sections with file backing");
+    if (child == 0) {
+        if (memcmp(file_map, "parent", 6) != 0 || anon_map[0] != 'P')
+            exit(1);
+        file_map[0] = 'C';
+        anon_map[0] = 'C';
+        exit(0);
+    }
+    int status;
+    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0 || memcmp(file_map, "parent", 6) != 0 ||
+        anon_map[0] != 'P')
+        err("fork section metadata or private COW was corrupted");
+    if (munmap(file_map, PGSIZE) != 0 || munmap(anon_map, PGSIZE) != 0 ||
+        close(fd) != 0 || unlink(path) != 0)
+        err("release section fork resources");
+    printf("section_fork_test: OK\n");
 }
 
 static void vm_bonus_test(void)
