@@ -1,0 +1,53 @@
+{
+  "gate": 2,
+  "run": 1,
+  "started_utc": "2026-12-22T18:27:21.833625+00:00",
+  "elapsed_seconds": 300.16827369200473,
+  "deadline_seconds": 300.0,
+  "stop_reason": "deadline",
+  "qemu_was_alive_at_stop": true,
+  "qemu_exit_before_cleanup": null,
+  "qemu_exit_after_cleanup": -9,
+  "serial_error": null,
+  "serial_eof": false,
+  "command": [
+    "qemu-system-aarch64",
+    "-machine",
+    "virt,gic-version=3",
+    "-cpu",
+    "cortex-a72",
+    "-smp",
+    "4",
+    "-m",
+    "4096",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-serial",
+    "stdio",
+    "-global",
+    "virtio-mmio.force-legacy=false",
+    "-drive",
+    "file=boot/sd.img,if=none,format=raw,id=d0",
+    "-device",
+    "virtio-blk-device,drive=d0,bus=virtio-mmio-bus.0",
+    "-kernel",
+    "src/kernel8.elf"
+  ],
+  "cpu_count": 4,
+  "image": "/tmp/os-lab-final-verify/m1-lab2-rebuilt-424388f5cfc745c48b6e0021b5f43003/source/build/boot/sd.img",
+  "image_sha256_before": "5e5944a6a4e66cf574d86d3a67844c496201bf7800c02cbe836b2d37c32e7b25",
+  "image_sha256_after": "5e5944a6a4e66cf574d86d3a67844c496201bf7800c02cbe836b2d37c32e7b25",
+  "raw_serial_path": "/tmp/os-lab-final-verify/m1-lab2-rebuilt-424388f5cfc745c48b6e0021b5f43003/source/docs/logs/lab2-gate-run1.raw.bin",
+  "raw_serial_bytes": 130,
+  "last_serial_seconds_since_start": 0.07162059700931422,
+  "serial_silent_seconds_at_stop": 300.0966530949954,
+  "marker_first_observed_seconds": {},
+  "markers_required": [
+    "proc_test PASS"
+  ],
+  "markers_missing": [
+    "proc_test PASS"
+  ]
+}

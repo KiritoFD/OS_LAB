@@ -60,7 +60,10 @@ declaration. The supplied originating logs are `docs/logs/m0-clean-image.log`
 and `docs/logs/m0-dirty-build.log` in the main worktree; the isolated worktree
 does not import or relabel them as local generated logs. The matching clean
 build command is run and captured here as
-`docs/logs/final-baseline-build-c977f51.log`.
+`docs/logs/final-baseline-build-c977f51.log`. A later A5 quick-profile
+verification snapshot independently reproduced the same `sysproc.c` failure
+after compiling the AArch64 `finaltests` binary; see
+`docs/logs/final-verify/20261222T180340Z-quick/`.
 
 ## Harness audit at baseline
 
@@ -80,5 +83,7 @@ build command is run and captured here as
 No kernel business logic is changed by the verification work. A small guest
 test runner and its image registration are test infrastructure; unsupported
 semantics are reported as failures/blocked cases instead of being made to pass.
-Until the build failure is fixed by the kernel owners and a real `sd.img` is
-produced, QEMU-based G01/G02 and extension checks are BLOCKED, not PASS.
+Until the current source build failure is fixed by the kernel owners and a
+real image is produced from this branch, QEMU-based Final/extension checks are
+BLOCKED, not PASS. A separately rebuilt M1 integration image was used only for
+the documented Lab2 failure reproduction.
