@@ -258,9 +258,9 @@ isize file_pread(struct file *f, char *addr, isize n, u64 offset) {
     return ret;
 }
 
-static isize file_write_inode_locked(File *f, char *addr, isize n,
-                                     u64 offset, bool append,
-                                     bool update_offset) {
+static isize file_write_inode(File *f, char *addr, isize n,
+                              u64 offset, bool append,
+                              bool update_offset) {
     Inode *ip = f->ip;
     struct pgdir *pd = &thisproc()->pgdir;
     isize total = 0;
@@ -351,8 +351,8 @@ static isize file_write_at(File *f, char *addr, isize n, u64 offset,
         ret = type == INODE_DIRECTORY ? -EISDIR : -EBADF;
     } else {
         bool use_append = append && update_offset && (f->flags & O_APPEND);
-        ret = file_write_inode_locked(f, addr, n, offset, use_append,
-                                      update_offset);
+        ret = file_write_inode(f, addr, n, offset, use_append,
+                               update_offset);
     }
     return ret;
 }

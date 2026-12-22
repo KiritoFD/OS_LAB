@@ -2,7 +2,7 @@
 
 ## Scope
 
-Worktree branch: `final/fs`. Shared ABI base cherry-picked from `c488eb8`; lock-order contract cherry-picked from `6798f9f`. ABI contribution is `fs_stats_fill(struct os_stats_v1 *)` in `fs/fs.c`, combining live open-file-object, inode, bitmap, cache, block-I/O and log-commit counters.
+Worktree branch: `final/fs`. Shared ABI base cherry-picked from `c488eb8`; lock-order contract cherry-picked from `6798f9f`. ABI contribution is `fs_stats_fill(struct os_stats_v1 *)` in `fs/fs.c`, combining live open-file-object, inode, bitmap, cache, block-I/O and log-commit counters. The `fds_open_live` gauge counts allocated global `File`/OFD objects (not per-process descriptor aliases or mapping-held refs).
 
 The preserved main dirty patch was inspected read-only. Its SHA-256 is `570b0676710cb9c7da6a918e2638a1b0ba68f9456fdea75a1158704445965f29` (matches `FINAL-WORKLOG.md`). Selected FS/FD semantics were incorporated: access mode retention in `F_GETFL`, mutable status flags in `F_SETFL`, `EBADF`/`ENOTDIR` dirfd checks, `EISDIR` directory writes, `O_CREAT|O_DIRECTORY` rejection, requested-event and one-count `ppoll` readiness, `POLLNVAL`, pipe readiness, `nfds==0`, and `MAP_FIXED_NOREPLACE`. Pipe/Console/COW hunks remained outside A3. No patch file was applied wholesale.
 
@@ -52,8 +52,8 @@ Current evidence is recorded after the latest final run:
 | official cache Mock | PASS, 23/23 | `docs/logs/a3-cache.log` |
 | official inode Mock | PASS, 8/8 | `docs/logs/a3-inode.log` |
 | file-table exhaustion/concurrency | PASS, 65,536 slots and 40,000 concurrent alloc/close operations | `docs/logs/a3-file-table.log` |
-| AArch64 image build | PASS with temporary `/tmp`-only `kill` prototype rename in `sysproc.c`; image SHA-256 `1f1ec01ea862145a2cca45db1e11d3bcd00e7d80ee1110ed0179007181f5397e` | `docs/logs/a3-build.log` |
-| QEMU `qtests.py`, including BA assertions and `FILESYSTEM_BONUS: OK` | PASS; guest log SHA-256 `2080d0cff13407f116445f4a5a3c4e1cc8c8f79ff7cc6cd657ce514ffaafcdc3` | `docs/logs/a3-qemu.log` |
+| AArch64 image build | PASS with temporary `/tmp`-only `kill` prototype rename in `sysproc.c`; image SHA-256 `dea8193f5e23cea1d4f794f38f76424b9c0bbf6c53790355e483007ace095d05` | `docs/logs/a3-build.log` |
+| QEMU `qtests.py`, including BA assertions and `FILESYSTEM_BONUS: OK` | PASS; guest log SHA-256 `b0b97fb4f14885455f49f5f54f0c5b2ec8ddbe7fdb30b99b9ad506f78ade545f` | `docs/logs/a3-qemu.log` |
 
 The temporary WSL-native QEMU build used a local-only macro rename around the unrelated `sysproc.c`/musl `kill` prototype collision. That edit is not in this worktree. The final guest run was performed after the sysfile/sysfs split, current BA usertest source, current branch FS/syscall source, and private `/tmp` image were copied and rebuilt.
 

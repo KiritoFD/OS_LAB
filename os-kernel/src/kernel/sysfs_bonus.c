@@ -249,9 +249,6 @@ define_syscall(getcwd, char *buffer, usize size)
         return -EINVAL;
 
     const usize path_capacity = PAGE_SIZE / 2;
-    usize checked = MIN(size, path_capacity);
-    if (!user_writeable(buffer, checked))
-        return -EFAULT;
     acquire_sleeplock(&fs_namespace_lock);
     char *path = kalloc(path_capacity);
     if (path == NULL) {
@@ -356,8 +353,11 @@ define_syscall(getcwd, char *buffer, usize size)
     usize length = strlen(path) + 1;
     if (size < length) {
         kfree(path);
-        release_sleeplock(&fs_namespace_lock);
         return -ERANGE;
+    }
+    if (!user_writeable(buffer, length)) {
+        kfree(path);
+        return -EFAULT;
     }
     if (copyout(&thisproc()->pgdir, buffer, path, length) != 0) {
         kfree(path);
