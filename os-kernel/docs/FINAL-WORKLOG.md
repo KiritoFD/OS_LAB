@@ -6,7 +6,8 @@
 |---|---|
 | Specification | `spec.md`, version 2026-12-22/v1.0 |
 | Main HEAD at start | `1f40ee0` (`clear`) |
-| Main HEAD after M0/interface commits | `6798f9fd987af21d973f4d197408cf1c51bd47b4` |
+| Main HEAD after initial M0/interface freeze | `6798f9fd987af21d973f4d197408cf1c51bd47b4` |
+| Main documentation HEAD after M0 state records | `e567a0c` |
 | Recent functional base | `feb75d4` |
 | Upstream final ref | `1715f9b9df06add448bc58c4ab37def818a3d296` (`rfieldsy/OS-26Fall-FDU`, `final`) |
 | Current public course-doc ref | `JiaXtian/OS-26Fall-FDU.github.io`, `main` (`b9458b5766d5268cc8c9fe96307c3cd911a2d8ed`) |
