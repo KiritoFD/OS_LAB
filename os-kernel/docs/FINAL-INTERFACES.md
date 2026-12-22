@@ -42,6 +42,22 @@ Agents must verify every acquisition path and document exceptions before merging
 
 Any change to `sysfile.c`, `proc.h`, `paging.h`, `file.h`, `sem.h`, `syscallno.h`, `core.c`, or build/image registration requires main-agent review and a full affected-module rebuild. Agents must not silently duplicate syscall definitions or alter the official disk ABI.
 
+## Official and extension image contract
+
+- `OS_LAB_EXTENDED_IMAGE=OFF` is the default and preserves the official user
+  binary list and 1000-block filesystem. The verification-only `finaltests`
+  binary is not installed into this image.
+- `OS_LAB_EXTENDED_IMAGE=ON` is an opt-in verification image: it adds
+  `finaltests`, sets mkfs capacity to 4096 blocks, and keeps the same on-disk
+  layout. `mkfs` preflights each input size, direct/indirect data blocks, root
+  directory blocks and inode count. The 1000-block threshold is unchanged.
+- A5's full/stress/release QEMU driver uses
+  `build/final-extended/boot/sd.img` and sets `OS_BUILD` to that same build
+  directory. `scripts/verify.sh` stays on the default image and runs the
+  official `usertests`/`mmaptest` with `QTEST_EXTENSIONS=0`; A5 families run
+  against the extended image. A4/main should preserve this conditional when
+  registering guest tools or changing the shell image list.
+
 ## Bonus C ABI allocation (frozen by main agent)
 
 - Use the standard AArch64 syscall numbers already exposed by musl for `getppid` (173), `kill` (129), and `nanosleep` (101); do not redefine their numbers. `kill(pid, sig)` supports only signal 0, SIGTERM and SIGKILL; unsupported signals return `-EINVAL`.

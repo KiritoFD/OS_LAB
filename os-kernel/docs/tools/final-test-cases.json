@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "upstream_final": "1715f9b9df06add448bc58c4ab37def818a3d296",
+  "abi": {
+    "header": "src/common/os_stats.h",
+    "layout": {
+      "os_stats_v1_size": 280,
+      "os_proc_info_v1_size": 32,
+      "assertion": "src/user/finaltests/main.c"
+    },
+    "syscalls": {
+      "getppid": 173,
+      "kill": 129,
+      "nanosleep": 101,
+      "os_stats": 501,
+      "os_proc_info": 502,
+      "pstat_preserved": 500
+    }
+  },
+  "families": {
+    "abi": ["abi-layout"],
+    "fd": ["fd-dup-offset", "fd-flags-closed", "fd-limit-recovery", "fd-append-shared-status"],
+    "path": ["path-dirfd", "path-dot-parent"],
+    "io": ["io-zero-length", "io-pread-pwrite-offset"],
+    "pipe": ["pipe-nonblock-empty", "pipe-nonblock-full", "pipe-small-nonblock-atomic", "pipe-epipe", "pipe-buffered-eof", "pipe-invalid-flags", "pipe-atomic-small"],
+    "vm": ["vm-anonymous-cow"],
+    "proc": ["proc-wait-status"],
+    "exec": ["exec-argv-env-cloexec", "exec-failure-preserves-fd"],
+    "course": ["course-exec-exit-status"],
+    "fs": ["fs-unlink-open", "fs-truncate-zero-growth"],
+    "poll": ["poll-pipe-ready", "poll-pipe-hup"],
+    "pressure": ["pressure-resources-1000"]
+  },
+  "course_markers": {
+    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK"]
+  },
+  "blocked_without_kernel_owner_implementation": [
+    "stats-syscall-snapshot",
+    "proc-info-syscall-snapshot",
+    "fault-injection-allocation-sites",
+    "guest-crash-cut-recovery",
+    "mprotect-msync-madvise",
+    "long-pressure-resource-counter-snapshots",
+    "guest-performance-ab"
+  ]
+}

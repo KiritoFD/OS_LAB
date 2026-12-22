@@ -3,6 +3,7 @@
 # TODO: generate filesystem image.
 
 from os import system
+import os
 from sys import argv
 from pathlib import Path
 from argparse import ArgumentParser
@@ -31,7 +32,11 @@ def generate_boot_image(target, files):
         sh(f'mcopy -i {target} {file} ::{Path(file).name};')
 
 def generate_fs_image(target, files):
-	sh(f'cc ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/')
+	image_mode = os.environ.get('OS_LAB_EXTENDED_IMAGE', '0')
+	if image_mode not in ('0', '1'):
+		raise ValueError(f'OS_LAB_EXTENDED_IMAGE must be 0 or 1, got {image_mode!r}')
+	mkfs_flag = '-DOS_LAB_EXTENDED_IMAGE=1' if image_mode == '1' else ''
+	sh(f'cc {mkfs_flag} ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/')
 	# args.root is <build>/boot; user binaries live in <build>/src/user.
 	user_dir = str(Path(sys.argv[1]).parent / 'src' / 'user')
 	file_list=""
