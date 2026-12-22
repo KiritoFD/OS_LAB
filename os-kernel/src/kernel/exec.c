@@ -100,9 +100,10 @@ int execve(const char *path, char *const argv[], char *const envp[])
                      (void *)((u64)argv + i * sizeof(char *)), sizeof(entry));
         if (ret != 0)
             return ret;
-        usize len = user_strlen(entry, MAX_ARG_BYTES + 1);
-        if (len == 0)
-            return -EFAULT;
+        usize len;
+        ret = user_string_length(entry, MAX_ARG_BYTES + 1, &len);
+        if (ret != 0)
+            return ret;
         if (len > MAX_ARG_BYTES || len > ARG_MAX_BYTES - argument_bytes)
             return -E2BIG;
         argument_bytes += len;
@@ -115,9 +116,10 @@ int execve(const char *path, char *const argv[], char *const envp[])
                      (void *)((u64)envp + i * sizeof(char *)), sizeof(entry));
         if (ret != 0)
             return ret;
-        usize len = user_strlen(entry, MAX_ARG_BYTES + 1);
-        if (len == 0)
-            return -EFAULT;
+        usize len;
+        ret = user_string_length(entry, MAX_ARG_BYTES + 1, &len);
+        if (ret != 0)
+            return ret;
         if (len > MAX_ARG_BYTES || len > ARG_MAX_BYTES - argument_bytes)
             return -E2BIG;
         argument_bytes += len;
