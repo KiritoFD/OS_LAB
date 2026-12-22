@@ -4,6 +4,8 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 
 ## Course items and known defects
 
+Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 still requires rerunning every original suite on the release commit.
+
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
 | C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | pending | pending | IN PROGRESS |
