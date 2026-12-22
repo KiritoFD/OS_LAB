@@ -167,6 +167,9 @@ user_context_probe:
     b.ne .Lgpr_bad
     cmp x22, #22
     b.ne .Lgpr_bad
+    mov x10, #0x1234
+    cmp x23, x10
+    b.ne .Lgpr_bad
     cmp x24, #24
     b.ne .Lgpr_bad
     cmp x25, #25

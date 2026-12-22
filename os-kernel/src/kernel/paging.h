@@ -48,7 +48,6 @@ struct section {
     /* Shared anonymous mappings hold a sparse page-indexed backing object. */
     struct anon_backing *anon;
 };
-};
 
 int pgfault_handler(u64 iss, bool instruction);
 void init_sections(ListNode *section_head);

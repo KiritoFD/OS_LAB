@@ -14,20 +14,6 @@
  * the user ABI kill(pid_t, sig), which is not the kernel process helper. */
 #define WAIT4_WNOHANG 1
 
-/* Other owners may replace these weak no-op hooks with subsystem counters. */
-__attribute__((weak)) void vm_stats_fill(struct os_stats_v1 *stats)
-{
-    (void)stats;
-}
-__attribute__((weak)) void fs_stats_fill(struct os_stats_v1 *stats)
-{
-    (void)stats;
-}
-__attribute__((weak)) void ipc_stats_fill(struct os_stats_v1 *stats)
-{
-    (void)stats;
-}
-
 define_syscall(gettid) { return thisproc()->pid; }
 
 define_syscall(getpid) { return thisproc()->pid; }
@@ -110,6 +96,8 @@ define_syscall(nanosleep, const struct kernel_timespec *req,
     return do_nanosleep(req, rem);
 }
 
+/* The raw Linux syscall ABI returns -errno. musl's clock_nanosleep wrapper
+ * negates that result and exposes the required positive errno to callers. */
 define_syscall(clock_nanosleep, int clockid, int flags,
                const struct kernel_timespec *req,
                struct kernel_timespec *rem)

@@ -25,9 +25,11 @@ set(user_files "init"
 "mkfs"
 "mkdir"
 "usertests"
-"mmaptest"
-"proctest"
-"execprobe")
+"mmaptest")
+
+if(OS_LAB_PROC_TESTS)
+    list(APPEND user_files proctest execprobe estate)
+endif()
 
 foreach(file ${user_files})
     list(APPEND bin_list ../src/user/${file})
