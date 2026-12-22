@@ -6,6 +6,8 @@
 #include <driver/interrupt.h>
 #include <kernel/console.h>
 
+static u64 tx_bytes;
+
 void uart_poll()
 {
     while (!(device_get_u32(UART_FR) & FR_RXFE)) {
@@ -46,6 +48,12 @@ void uart_put_char(char c)
     if (spins >= 1000000)
         return;
     device_put_u32(UART_DR, c);
+    __atomic_add_fetch(&tx_bytes, 1, __ATOMIC_RELAXED);
+}
+
+u64 uart_tx_bytes(void)
+{
+    return __atomic_load_n(&tx_bytes, __ATOMIC_RELAXED);
 }
 
 __attribute__((weak, alias("uart_put_char"))) void putch(char);

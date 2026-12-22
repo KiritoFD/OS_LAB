@@ -1,7 +1,6 @@
 #include <common/sem.h>
 #include <kernel/mem.h>
 #include <kernel/sched.h>
-#include <kernel/printk.h>
 #include <common/list.h>
 
 void init_sem(Semaphore *sem, int val)
@@ -48,17 +47,6 @@ int get_all_sem(Semaphore *sem)
     return ret;
 }
 
-int post_all_sem(Semaphore *sem)
-{
-    int ret = -1;
-    _lock_sem(sem);
-    do
-        _post_sem(sem), ret++;
-    while (!_get_sem(sem));
-    _unlock_sem(sem);
-    return ret;
-}
-
 bool _wait_sem(Semaphore *sem, bool alertable)
 {
     if (--sem->val >= 0) {
@@ -66,6 +54,11 @@ bool _wait_sem(Semaphore *sem, bool alertable)
         return true;
     }
     WaitData *wait = kalloc(sizeof(WaitData));
+    if (wait == NULL) {
+        sem->val++;
+        release_spinlock(&sem->lock);
+        return false;
+    }
     wait->proc = thisproc();
     wait->up = false;
     _insert_into_list(&sem->sleeplist, &wait->slnode);
@@ -93,4 +86,19 @@ void _post_sem(Semaphore *sem)
         _detach_from_list(&wait->slnode);
         activate_proc(wait->proc);
     }
+}
+
+/* Broadcast a condition change to all current waiters, retaining at most one
+ * token when the event races ahead of the next waiter. */
+void post_sem_all_once(Semaphore *sem)
+{
+    _lock_sem(sem);
+    if (sem->val < 0) {
+        do {
+            _post_sem(sem);
+        } while (sem->val < 0);
+    } else {
+        sem->val = 1;
+    }
+    _unlock_sem(sem);
 }

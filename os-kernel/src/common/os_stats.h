@@ -76,3 +76,4 @@ void vm_stats_fill(struct os_stats_v1 *stats);
 void proc_stats_fill(struct os_stats_v1 *stats);
 void fs_stats_fill(struct os_stats_v1 *stats);
 void ipc_stats_fill(struct os_stats_v1 *stats);
+void virtio_stats_fill(struct os_stats_v1 *stats);

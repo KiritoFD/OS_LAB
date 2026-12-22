@@ -6,6 +6,7 @@
 #include <kernel/printk.h>
 #include <driver/timer.h>
 #include <driver/uart.h>
+#include <kernel/ipc.h>
 
 static struct {
     ClockHandler handler;
@@ -44,6 +45,8 @@ void invoke_clock_handler()
     if (cpuid() == 0)
         uart_poll();
     clock.handler();
+    if (cpuid() == 0)
+        ipc_poll_tick();
 }
 
 u64 get_timestamp_ms()

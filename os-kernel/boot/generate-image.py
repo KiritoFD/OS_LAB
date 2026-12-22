@@ -2,7 +2,7 @@
 
 # TODO: generate filesystem image.
 
-from os import system
+from os import system, environ
 from sys import argv
 from pathlib import Path
 from argparse import ArgumentParser
@@ -31,7 +31,8 @@ def generate_boot_image(target, files):
         sh(f'mcopy -i {target} {file} ::{Path(file).name};')
 
 def generate_fs_image(target, files):
-	sh(f'cc ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/')
+	fs_size = int(environ.get('OS_FS_SIZE', '1000'))
+	sh(f'cc -DFSSIZE={fs_size} ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/')
 	# args.root is <build>/boot; user binaries live in <build>/src/user.
 	user_dir = str(Path(sys.argv[1]).parent / 'src' / 'user')
 	file_list=""

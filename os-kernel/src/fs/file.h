@@ -30,8 +30,8 @@ typedef struct file {
         /* Used only while type == FD_NONE and ref == 0, under ftable.lock. */
         struct file* next_free;
     };
-    // offset of the file in bytes.
-    // For a pipe, it is the number of bytes that have been written/read.
+    // Offset of a regular inode open-file description. Pipes and devices do
+    // not have a seek position and leave this field unused.
     usize off;
 } File;
 

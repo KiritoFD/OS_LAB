@@ -26,6 +26,11 @@ set(user_files "init"
 "mkdir"
 "usertests"
 "mmaptest")
+set(OS_FS_SIZE 1000)
+if(OS_EXTENDED_IMAGE)
+    set(OS_FS_SIZE 2048)
+    list(APPEND user_files "ipctest" "tools")
+endif()
 
 foreach(file ${user_files})
     list(APPEND bin_list ../src/user/${file})
@@ -34,7 +39,8 @@ endforeach()
 add_custom_command(
     OUTPUT sd.img
     BYPRODUCTS boot.img
-    COMMAND ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
+    COMMAND ${CMAKE_COMMAND} -E env OS_FS_SIZE=${OS_FS_SIZE}
+        ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
     # bugfix: CMake won't rebuild sd.img when user_bin changes since it is a target-
     # level dependency. This is a workaround that adds the binaries (i.e. bin_list) as
     # file-level dependencies too.
