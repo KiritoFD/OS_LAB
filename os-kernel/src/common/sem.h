@@ -18,13 +18,13 @@ typedef struct {
 
 void init_sem(Semaphore *, int val);
 void _post_sem(Semaphore *);
+void post_sem_all_once(Semaphore *);
 WARN_RESULT bool _wait_sem(Semaphore *, bool alertable);
 bool _get_sem(Semaphore *);
 WARN_RESULT int _query_sem(Semaphore *);
 void _lock_sem(Semaphore *);
 void _unlock_sem(Semaphore *);
 int get_all_sem(Semaphore *);
-int post_all_sem(Semaphore *);
 #define wait_sem(sem)                                      \
     ({                                                     \
         _lock_sem(sem);                                    \

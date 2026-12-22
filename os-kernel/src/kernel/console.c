@@ -1,105 +1,140 @@
 #include <kernel/console.h>
-#include <aarch64/intrinsic.h>
+#include <kernel/ipc.h>
 #include <aarch64/mmu.h>
 #include <kernel/pt.h>
+#include <kernel/syscall.h>
 #include <kernel/sched.h>
-#include <kernel/printk.h>
 #include <driver/uart.h>
 #include <common/string.h>
 #include <errno.h>
 
+#define CONSOLE_EOF 0x100
+
 struct console cons;
+static u64 rx_bytes;
+
+static void console_emit(char c)
+{
+    uart_put_char(c);
+}
 
 void console_init()
 {
+    ipc_init();
     init_spinlock(&cons.lock);
+    init_spinlock(&cons.output_lock);
     init_sem(&cons.sem, 0);
     cons.read_idx = cons.write_idx = cons.edit_idx = 0;
-    cons.eof = false;
+    cons.full_end = 0;
+    cons.full_submit = false;
+    cons.eof_pending = false;
+    cons.last_was_cr = false;
     memset(cons.buf, 0, sizeof(cons.buf));
 }
 
-/**
- * console_write - write n bytes from buf to the UART.
- */
+/** Write n bytes from the user buffer to the UART. */
 isize console_write(Inode *ip, char *buf, isize n)
 {
     (void)ip;
+    if (n <= 0)
+        return 0;
+    SpinLock *lock = &cons.output_lock;
+    acquire_spinlock(lock);
     for (isize i = 0; i < n; i++) {
-        PTEntriesPtr pte = get_pte(&thisproc()->pgdir, (u64)buf + i, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
+        char c;
+        if (copyin_prepared(&thisproc()->pgdir, &c, buf + i, 1) != 0) {
+            release_spinlock(lock);
             return i > 0 ? i : -EFAULT;
-        char c = *(char *)(P2K(PTE_ADDRESS(*pte)) +
-                           (((u64)buf + i) & (PAGE_SIZE - 1)));
-        uart_put_char(c);
+        }
+        console_emit(c);
     }
+    release_spinlock(lock);
     return n;
 }
 
-/**
- * console_read - read up to n bytes from the input ring buffer, blocking
- * through the semaphore when the buffer is empty.
- */
+/** Read committed input records. Ctrl-D is consumed once and never sticks. */
 isize console_read(Inode *ip, char *dst, isize n)
 {
     (void)ip;
     if (n <= 0)
         return 0;
+
     isize got = 0;
     while (got < n) {
+        if (!user_writeable(dst + got, 1))
+            return got > 0 ? got : -EFAULT;
         acquire_spinlock(&cons.lock);
         if (cons.read_idx != cons.write_idx) {
-            char c = cons.buf[cons.read_idx];
-            cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
-            if (c == C('D'))
-                cons.eof = true;
-            release_spinlock(&cons.lock);
-            if (c == C('D')) {
-                /* Ctrl-D is an input record, not a byte delivered to stdio.
-                 * Return buffered bytes first, then report persistent EOF. */
+            u16 c = cons.buf[cons.read_idx];
+            if (c == CONSOLE_EOF) {
+                if (got == 0)
+                    cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
+                release_spinlock(&cons.lock);
                 return got;
             }
-            if (copyout_prepared(&thisproc()->pgdir, dst + got, &c, 1) != 0)
+            cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
+            if (copyout_prepared(&thisproc()->pgdir, dst + got, &c, 1) != 0) {
+                release_spinlock(&cons.lock);
                 return got > 0 ? got : -EFAULT;
+            }
             got++;
-            /* A completed line ends the read: stdio callers (fgets) need
-             * the newline back so they can process the line. Blocking
-             * until the full request is filled would swallow the command
-             * and wait forever for more input. */
-            if (c == '\n')
-                break;
+            bool submitted_full = cons.full_submit &&
+                                  cons.read_idx == cons.full_end;
+            if (c == '\n' || submitted_full) {
+                if (submitted_full)
+                    cons.full_submit = false;
+                release_spinlock(&cons.lock);
+                return got;
+            }
+            release_spinlock(&cons.lock);
             continue;
         }
-        if (cons.eof) {
+        if (cons.eof_pending) {
+            if (got == 0) {
+                cons.eof_pending = false;
+                cons.full_submit = false;
+            }
+            release_spinlock(&cons.lock);
+            return got;
+        }
+        if (cons.full_submit) {
+            cons.full_submit = false;
             release_spinlock(&cons.lock);
             return got;
         }
         release_spinlock(&cons.lock);
-        /* Wait for input. An interrupted wait is reported to the caller
-         * instead of being mistaken for a completed line. */
         if (!wait_sem(&cons.sem))
             return got > 0 ? got : -EINTR;
     }
     return got;
 }
 
-/**
- * console_buffered - number of whole buffered lines available to readers.
- * Used by the ppoll() emulation to report POLLIN readiness.
- */
+/** Number of complete records currently available to poll/read. */
 isize console_buffered()
 {
     acquire_spinlock(&cons.lock);
-    isize n = 0;
+    isize ready = 0;
     usize i = cons.read_idx;
     while (i != cons.write_idx) {
-        char c = cons.buf[i];
+        u16 c = cons.buf[i];
         i = (i + 1) % IBUF_SIZE;
-        if (c == '\n' || c == C('D'))
-            n++;
+        if (c == '\n' || c == CONSOLE_EOF)
+            ready++;
     }
+    if (cons.full_submit || cons.eof_pending)
+        ready++;
     release_spinlock(&cons.lock);
-    return n;
+    return ready;
+}
+
+u64 console_rx_bytes(void)
+{
+    return __atomic_load_n(&rx_bytes, __ATOMIC_RELAXED);
+}
+
+u64 console_tx_bytes(void)
+{
+    return uart_tx_bytes();
 }
 
 static bool console_full_locked(void)
@@ -113,47 +148,65 @@ static void console_backspace_locked(void)
         return;
     cons.edit_idx = (cons.edit_idx + IBUF_SIZE - 1) % IBUF_SIZE;
     cons.buf[cons.edit_idx] = 0;
-    uart_put_char('\b');
-    uart_put_char(' ');
-    uart_put_char('\b');
+    console_emit('\b');
+    console_emit(' ');
+    console_emit('\b');
 }
 
-/**
- * console_intr - called by the UART interrupt for each received character.
- * Handles backspace and line editing; a completed line is made readable by
- * moving write_idx and waking a blocked reader.
- */
+/** UART input editing and canonical record commit. */
 void console_intr(char c)
 {
     acquire_spinlock(&cons.lock);
+    __atomic_add_fetch(&rx_bytes, 1, __ATOMIC_RELAXED);
+    if (cons.eof_pending) {
+        release_spinlock(&cons.lock);
+        return;
+    }
+
+    if (c == '\n' && cons.last_was_cr) {
+        cons.last_was_cr = false;
+        release_spinlock(&cons.lock);
+        return;
+    }
+    cons.last_was_cr = c == '\r';
+
     if (c == C('H') || c == 0x7f) {
         console_backspace_locked();
     } else if (c == C('U')) {
         while (cons.edit_idx != cons.write_idx)
             console_backspace_locked();
     } else if (c == C('D')) {
-        if (!console_full_locked()) {
-            cons.buf[cons.edit_idx] = c;
+        console_emit('^');
+        console_emit('D');
+        if (console_full_locked()) {
+            cons.write_idx = cons.edit_idx;
+            cons.eof_pending = true;
+        } else {
+            cons.buf[cons.edit_idx] = CONSOLE_EOF;
             cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
             cons.write_idx = cons.edit_idx;
-            uart_put_char('^');
-            uart_put_char('D');
-            post_sem(&cons.sem);
         }
+        post_sem_all_once(&cons.sem);
+        ipc_poll_wake();
     } else if (c == '\n' || c == '\r') {
-        if (!console_full_locked()) {
-            uart_put_char('\n');
+        console_emit('\n');
+        if (console_full_locked()) {
+            /* Submit the full segment as a short record rather than leaving
+             * the reader asleep because no slot remains for a newline. */
+            cons.full_end = cons.edit_idx;
+            cons.write_idx = cons.edit_idx;
+            cons.full_submit = true;
+        } else {
             cons.buf[cons.edit_idx] = '\n';
             cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
             cons.write_idx = cons.edit_idx;
-            post_sem(&cons.sem);
         }
-    } else if (c >= ' ' && c < 0x7f) {
-        if (!console_full_locked()) {
-            cons.buf[cons.edit_idx] = c;
-            cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
-            uart_put_char(c);
-        }
+        post_sem_all_once(&cons.sem);
+        ipc_poll_wake();
+    } else if (c >= ' ' && c < 0x7f && !console_full_locked()) {
+        cons.buf[cons.edit_idx] = (u8)c;
+        cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
+        console_emit(c);
     }
     release_spinlock(&cons.lock);
 }

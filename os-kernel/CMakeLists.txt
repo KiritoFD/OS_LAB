@@ -5,7 +5,11 @@ project(rpi-os VERSION 0.1.0 LANGUAGES C ASM)
 # Optional early boot gates for reproducible Lab1/2/3 evidence. Normal builds
 # leave these disabled so the allocator stress tests do not delay shell boot.
 set(OS_LAB_GATE "0" CACHE STRING "Early lab gate: 0=off, 1=allocator, 2=process, 3=user VM, 4=slab selector benchmark")
-option(OS_LAB_EXTENDED_IMAGE "Install verification-only guest programs in a larger filesystem image" OFF)
+option(OS_LAB_EXTENDED_IMAGE "Install all verification-only guest programs in a 4096-block filesystem image" OFF)
+option(OS_EXTENDED_IMAGE "Compatibility alias for OS_LAB_EXTENDED_IMAGE" OFF)
+if(OS_EXTENDED_IMAGE)
+    set(OS_LAB_EXTENDED_IMAGE ON)
+endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS True)
 

@@ -8,16 +8,18 @@ This is the integration contract for G00–G11. It records the contract before p
 - `copyin` and ordinary `copyout` use validated user mappings. Exec-only construction uses a separate build path with an explicitly legal new address space.
 - No user page allocation, disk I/O, or blocking wait occurs while a pipe/cache/shared-page spinlock is held.
 
-## Lock-order contract (source paths reviewed; cross-owner exceptions below)
+## Lock-order contract and A4 validation
 
 1. User-buffer range validation/fault-in finishes before endpoint, OFD, target-inode, cache or pipe operation locks. File-backed fault-in may take only its VMA backing inode lock during the fault, with no operation lock held, and releases it before returning.
 2. An OFD serialization lock, when needed for shared offset/flags, may precede transaction begin; it must not be acquired while holding an inode or cache lock.
 3. A filesystem mutation obtains its log transaction/reservation before the inode sleep lock. This closes the currently audited inversion: shared-map unmap uses begin-op → inode, while ordinary file write currently uses inode → begin-op.
 4. Inode sleep lock → block-cache sleep lock is allowed for a single data path. Cache metadata spinlock is only held for metadata/refcount operations and is released before waiting for a block lock or performing device I/O.
 5. Shared-page registry spinlock must never nest page allocation, inode lock, transaction wait, or device I/O. Look up/publish in short critical sections and do slow work outside.
-6. Pipe/console predicate lock → semaphore lock → scheduler lock is the wake path. Waiters release endpoint/console lock before semaphore sleep, then recheck the condition; scheduler lock never nests filesystem I/O or endpoint locks.
+6. Pipe predicate lock → pipe semaphore lock → scheduler lock is the wake path. Pipe waiters release the endpoint lock before semaphore sleep, then reacquire it and recheck the condition.
+7. Console process output uses an output serialization lock. UART IRQ/poll input takes only the console predicate lock and never waits for a lock held by an interrupted CPU-0 writer. Console readers fault-in output buffers before taking the predicate lock and release it before semaphore sleep.
+8. Poll readiness snapshots take a pipe predicate lock only while reading endpoint/ring state; it is released before sleeping on the poll event semaphore. Endpoint changes wake poll waiters while the predicate is protected.
 
-Agents must verify every acquisition path and document exceptions before merging. The goal is not to assert a total order that the current source violates.
+The A4 call-graph review and test plan are in `docs/IPC-TESTS.md`. No pipe endpoint lock is held across user-buffer copy, page preparation, or blocking wait. Console's in-lock `copyout_prepared` is preceded by `user_writeable` fault-in/COW resolution for that byte, so it cannot allocate a user page while locked. Agents must document source-validated exceptions; the contract is not a claim that the current implementation already has no exceptions.
 
 ### A1 VM path audit
 
@@ -58,7 +60,7 @@ Any change to `sysfile.c`, `proc.h`, `paging.h`, `file.h`, `sem.h`, `syscallno.h
   binary list and 1000-block filesystem. The verification-only `finaltests`
   binary is not installed into this image.
 - `OS_LAB_EXTENDED_IMAGE=ON` is an opt-in verification image: it adds
-  `finaltests`, sets mkfs capacity to 4096 blocks, and keeps the same on-disk
+  `finaltests`, `ipctest`, and multicall `tools`, sets mkfs capacity to 4096 blocks, and keeps the same on-disk
   layout. `mkfs` preflights each input size, direct/indirect data blocks, root
   directory blocks and inode count. The 1000-block threshold is unchanged.
 - A5's full/stress/release QEMU driver uses
@@ -66,7 +68,7 @@ Any change to `sysfile.c`, `proc.h`, `paging.h`, `file.h`, `sem.h`, `syscallno.h
   directory. `scripts/verify.sh` stays on the default image and runs the
   official `usertests`/`mmaptest` with `QTEST_EXTENSIONS=0`; A5 families run
   against the extended image. A4/main should preserve this conditional when
-  registering guest tools or changing the shell image list.
+  registering guest tools or changing the shell image list. `OS_EXTENDED_IMAGE=ON` is a compatibility alias for the same extended profile.
 
 ## Bonus C ABI allocation (frozen by main agent)
 

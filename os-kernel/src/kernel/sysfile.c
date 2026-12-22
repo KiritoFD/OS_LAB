@@ -11,6 +11,8 @@
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
 #include <sys/time.h>
+#include <sys/ioctl.h>
+#include <poll.h>
 #include <time.h>
 #include <stddef.h>
 
@@ -25,6 +27,7 @@
 #include <fs/inode.h>
 #include <fs/pipe.h>
 #include <kernel/console.h>
+#include <kernel/ipc.h>
 #include <kernel/mem.h>
 #include <kernel/paging.h>
 #include <kernel/printk.h>
@@ -65,12 +68,21 @@ int fdalloc(struct file *f)
     return -1;
 }
 
-define_syscall(ioctl, int fd, u64 request)
+define_syscall(ioctl, int fd, u64 request, void *argp)
 {
-    // 0x5413 is TIOCGWINSZ (I/O Control to Get the WINdow SIZe, a magic request
-    // to get the stdin terminal size) in our implementation. Just ignore it.
-    ASSERT(request == 0x5413);
-    (void)fd;
+    struct file *f = fd2file(fd);
+    if (f == NULL)
+        return -EBADF;
+    if (request != TIOCGWINSZ)
+        return -ENOTTY;
+    if (f->type != FD_INODE || f->ip == NULL ||
+        f->ip->entry.type != INODE_DEVICE || f->ip->entry.major != 1)
+        return -ENOTTY;
+    if (!user_writeable(argp, sizeof(struct winsize)))
+        return -EFAULT;
+    struct winsize ws = { .ws_row = 24, .ws_col = 80 };
+    if (copyout(&thisproc()->pgdir, argp, &ws, sizeof(ws)) != 0)
+        return -EFAULT;
     return 0;
 }
 
@@ -288,55 +300,100 @@ define_syscall(lseek, int fd, long offset, int whence)
     return new_off;
 }
 
-/* ppoll is only used by musl for blocking stdin reads with no interesting
- * timeout/sigmask; emulate by sleeping until input is available. */
-struct pollfd {
-    int fd;
-    short events;
-    short revents;
-};
-
 define_syscall(ppoll, struct pollfd *fds, unsigned long nfds,
-               const struct timespec *tmo, const void *sigmask)
+                const struct timespec *tmo, const void *sigmask)
 {
-    (void)tmo;
-    (void)sigmask;
-    if (nfds > USER_TOP / sizeof(struct pollfd) ||
-        !user_writeable(fds, sizeof(struct pollfd) * nfds))
-        return -1;
-    int nready = 0;
-    for (unsigned long i = 0; i < nfds; i++) {
-        struct file *f = fd2file(fds[i].fd);
-        fds[i].revents = 0;
-        if (f == NULL)
-            continue;
-        /* Console input is interrupt-driven: poll POLLIN readiness by
-         * checking the console ring buffer; everything else is always
-         * ready for reading/writing. */
-        if (f->type == FD_INODE && f->ip != NULL &&
-            f->ip->entry.type == INODE_DEVICE &&
-            f->ip->entry.major == 1) {
-            if (f->readable) {
-                fds[i].revents |= 0x0001; /* POLLIN */
-                if (console_buffered() > 0)
-                    nready++;
-            }
-            if (f->writable) {
-                fds[i].revents |= 0x0004; /* POLLOUT */
-                nready++;
-            }
-        } else {
-            if (f->readable) {
-                fds[i].revents |= 0x0001;
-                nready++;
-            }
-            if (f->writable) {
-                fds[i].revents |= 0x0004;
-                nready++;
-            }
-        }
+    if (sigmask != NULL)
+        return -EINVAL;
+    if (nfds > USER_TOP / sizeof(struct pollfd))
+        return -EINVAL;
+    if (nfds != 0 &&
+        !user_writeable(fds, sizeof(struct pollfd) * (usize)nfds))
+        return -EFAULT;
+
+    bool timed = tmo != NULL;
+    u64 deadline = 0;
+    if (timed) {
+        struct timespec ts;
+        if (!user_readable(tmo, sizeof(ts)) ||
+            copyin(&thisproc()->pgdir, &ts, (void *)tmo, sizeof(ts)) != 0)
+            return -EFAULT;
+        if (ts.tv_sec < 0 || ts.tv_nsec < 0 || ts.tv_nsec >= 1000000000L)
+            return -EINVAL;
+        u64 fraction = ((u64)ts.tv_nsec + 999999) / 1000000;
+        if ((u64)ts.tv_sec > ((u64)-1 - fraction) / 1000)
+            return -EINVAL;
+        u64 delay = (u64)ts.tv_sec * 1000 + fraction;
+        u64 now = get_timestamp_ms();
+        if (delay > (u64)-1 - now)
+            return -EINVAL;
+        deadline = now + delay;
     }
-    return nready;
+
+    for (;;) {
+        int nready = 0;
+        for (unsigned long i = 0; i < nfds; i++) {
+            struct pollfd item;
+            if (copyin(&thisproc()->pgdir, &item, &fds[i], sizeof(item)) != 0)
+                return -EFAULT;
+            item.revents = 0;
+            if (item.fd < 0) {
+                if (copyout(&thisproc()->pgdir, &fds[i], &item, sizeof(item)) != 0)
+                    return -EFAULT;
+                continue;
+            }
+            struct file *f = fd2file(item.fd);
+            if (f == NULL) {
+                item.revents = POLLNVAL;
+            } else if (f->type == FD_PIPE) {
+                Pipe *pi = f->pipe;
+                acquire_spinlock(&pi->lock);
+                usize available = pi->nwrite - pi->nread;
+                if (f->readable &&
+                    ((item.events & (POLLIN | POLLRDNORM)) != 0) &&
+                    (available != 0 || !pi->writeopen)) {
+                    item.revents |= item.events & (POLLIN | POLLRDNORM);
+                }
+                if (f->writable && pi->readopen &&
+                    PIPE_SIZE - available != 0 &&
+                    (item.events & (POLLOUT | POLLWRNORM)) != 0) {
+                    item.revents |= item.events & (POLLOUT | POLLWRNORM);
+                }
+                if (f->readable && !pi->writeopen)
+                    item.revents |= POLLHUP;
+                if (f->writable && !pi->readopen)
+                    item.revents |= POLLERR;
+                release_spinlock(&pi->lock);
+            } else if (f->type == FD_INODE && f->ip != NULL &&
+                       f->ip->entry.type == INODE_DEVICE &&
+                       f->ip->entry.major == 1) {
+                if (f->readable && console_buffered() > 0)
+                    item.revents |= item.events & (POLLIN | POLLRDNORM);
+                if (f->writable)
+                    item.revents |= item.events & (POLLOUT | POLLWRNORM);
+            } else if (f->type == FD_INODE && f->ip != NULL &&
+                       f->ip->entry.type == INODE_DEVICE) {
+                item.revents = POLLERR;
+            } else if (f->type == FD_INODE) {
+                if (f->readable)
+                    item.revents |= item.events & (POLLIN | POLLRDNORM);
+                if (f->writable)
+                    item.revents |= item.events & (POLLOUT | POLLWRNORM);
+            } else {
+                item.revents = POLLNVAL;
+            }
+            if (item.revents != 0)
+                nready++;
+            if (copyout(&thisproc()->pgdir, &fds[i], &item, sizeof(item)) != 0)
+                return -EFAULT;
+        }
+        if (nready != 0)
+            return nready;
+        if (timed && get_timestamp_ms() >= deadline)
+            return 0;
+        if (!ipc_poll_wait(timed))
+            return -EINTR;
+    }
 }
 
 define_syscall(clock_gettime, int clk, struct timespec *ts)
@@ -793,8 +850,9 @@ define_syscall(pipe2, int pipefd[2], int flags)
     if (!user_writeable(pipefd, 2 * sizeof(int)))
         return -EFAULT;
     File *rf, *wf;
-    if (pipe_alloc(&rf, &wf) != 0)
-        return -ENFILE;
+    int alloc_result = pipe_alloc(&rf, &wf);
+    if (alloc_result != 0)
+        return alloc_result;
     if (flags & O_NONBLOCK) {
         rf->flags |= O_NONBLOCK;
         wf->flags |= O_NONBLOCK;

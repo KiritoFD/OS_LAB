@@ -157,10 +157,7 @@ isize file_read(struct file* f, char* addr, isize n) {
 
     if (f->type == FD_PIPE) {
         bool nonblock = (f->flags & O_NONBLOCK) != 0;
-        int ret = pipe_read(f->pipe, (u64)addr, (int)n, nonblock);
-        if (ret >= 0)
-            f->off += (usize)ret;
-        return ret;
+        return pipe_read(f->pipe, (u64)addr, (int)n, nonblock);
     }
     if (f->type != FD_INODE)
         return -1;
@@ -168,8 +165,11 @@ isize file_read(struct file* f, char* addr, isize n) {
     inodes.lock(f->ip);
     isize ret;
     if (f->ip->entry.type == INODE_DEVICE) {
-        /* Device files bypass the block-backed inode layer. */
-        ret = dev_read(f->ip->entry.major, f->ip, addr, n);
+        short major = f->ip->entry.major;
+        /* Console input may sleep. Do not hold the inode sleeplock across it:
+         * an independent writer of the same device must remain runnable. */
+        inodes.unlock(f->ip);
+        return dev_read(major, f->ip, addr, n);
     } else {
         struct pgdir *pd = &thisproc()->pgdir;
         isize total = 0;
@@ -214,10 +214,7 @@ isize file_write(struct file* f, char* addr, isize n) {
 
     if (f->type == FD_PIPE) {
         bool nonblock = (f->flags & O_NONBLOCK) != 0;
-        int ret = pipe_write(f->pipe, (u64)addr, (int)n, nonblock);
-        if (ret >= 0)
-            f->off += (usize)ret;
-        return ret;
+        return pipe_write(f->pipe, (u64)addr, (int)n, nonblock);
     }
     if (f->type != FD_INODE)
         return -1;
@@ -225,8 +222,9 @@ isize file_write(struct file* f, char* addr, isize n) {
     inodes.lock(f->ip);
     isize ret;
     if (f->ip->entry.type == INODE_DEVICE) {
-        /* Device files bypass the block-backed inode layer. */
-        ret = dev_write(f->ip->entry.major, f->ip, addr, n);
+        short major = f->ip->entry.major;
+        inodes.unlock(f->ip);
+        return dev_write(major, f->ip, addr, n);
     } else {
         struct pgdir *pd = &thisproc()->pgdir;
         isize total = 0;

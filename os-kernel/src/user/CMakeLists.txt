@@ -19,7 +19,7 @@ set(CMAKE_EXE_LINKER_FLAGS "")
 # Note: you need to add the new executable name to boot/CMakeLists.txt too! Check that
 set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest)
 if(OS_LAB_EXTENDED_IMAGE)
-    list(APPEND bin_list finaltests)
+    list(APPEND bin_list finaltests ipctest tools)
 endif()
 
 add_custom_target(user_bin

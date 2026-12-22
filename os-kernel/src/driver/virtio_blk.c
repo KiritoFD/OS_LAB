@@ -5,6 +5,7 @@
 #include <common/buf.h>
 #include <common/sem.h>
 #include <common/string.h>
+#include <common/os_stats.h>
 #include <kernel/mem.h>
 #include <kernel/printk.h>
 
@@ -17,6 +18,10 @@ struct disk {
      * allocation, posted by the completion IRQ after freeing. */
     Semaphore free_slots;
 } disk;
+
+static u64 request_count;
+static u64 read_request_count;
+static u64 write_request_count;
 
 static void desc_init(struct virtq *virtq)
 {
@@ -119,6 +124,11 @@ int virtio_blk_rw(Buf *b)
     arch_fence();
     REG(VIRTIO_REG_QUEUE_NOTIFY) = 0;
     arch_fence();
+    __atomic_add_fetch(&request_count, 1, __ATOMIC_RELAXED);
+    if (op == DREAD)
+        __atomic_add_fetch(&read_request_count, 1, __ATOMIC_RELAXED);
+    else
+        __atomic_add_fetch(&write_request_count, 1, __ATOMIC_RELAXED);
 
     /* LAB 4 TODO 1: sleep until the completion interrupt marks the request
      * done. disk.lk is RELEASED above so the handler can take it; the
@@ -142,6 +152,16 @@ int virtio_blk_rw(Buf *b)
     b->flags |= B_VALID;
     b->flags &= ~B_DIRTY;
     return 0;
+}
+
+void virtio_stats_fill(struct os_stats_v1 *stats)
+{
+    stats->virtio_requests =
+            __atomic_load_n(&request_count, __ATOMIC_RELAXED);
+    stats->virtio_read_requests =
+            __atomic_load_n(&read_request_count, __ATOMIC_RELAXED);
+    stats->virtio_write_requests =
+            __atomic_load_n(&write_request_count, __ATOMIC_RELAXED);
 }
 
 static void virtio_blk_intr()
