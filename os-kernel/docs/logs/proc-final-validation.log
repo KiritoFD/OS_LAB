@@ -1,0 +1,6 @@
+Exact source commit: 8649582d6e6a27e5cc2541700a90d5a0f87d1b2b
+Clean course/process/Lab2 builds: PASS
+Official qtests: FAIL at A1 VM bonus PROT_NONE isolation after USERTESTS and upstream mmap tests; see proc-qtests-markers.log
+Process/Exec probe: PASS, including execprobe PASS and execstateprobe PASS
+Lab2 gate: PASS 20/20
+Hashes: proc-final-hashes.log
