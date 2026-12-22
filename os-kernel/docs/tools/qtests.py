@@ -222,8 +222,8 @@ try:
                 "ls did not list the created directory and file", out)
     else:
         if PERSISTENT_RUN <= 1:
-            send(b"echo persistence-anchor > qt-persist.txt\n", 30)
-        out = send(b"cat qt-persist.txt\n", 30)
+            send(b"echo persistence-anchor > persist.txt\n", 30)
+        out = send(b"cat persist.txt\n", 30)
         require(re.search(rb"(?:^|\n)persistence-anchor\r?\n", out),
                 "persistent image did not retain a real guest file", out)
     out = send(b"echo device-write > console\n", 30)
