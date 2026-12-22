@@ -1,0 +1,6 @@
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-final-integration/os-kernel/build
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+/tmp/os-lab-final-integration/os-kernel/docs/logs/lab2-gate-run1.log: missing=['proc_test PASS'], panic_or_fail=False
