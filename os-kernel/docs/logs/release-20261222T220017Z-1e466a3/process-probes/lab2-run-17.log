@@ -1,0 +1,19 @@
+CPU 3: hello
+CPU 0: hello
+CPU 1: hello
+CPU 2: hello
+Hello, world! (Core 3)
+proc_test
+proc_test_1
+proc 1 exit
+proc 7 exit
+proc 6 exit
+proc 5 exit
+proc 4 exit
+proc 8 exit
+proc 3 exit
+proc 2 exit
+proc 0 exit
+proc 9 exit
+proc_test PASS
+[0

@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-release-20261222T220017Z/os-kernel/build-official/qtest-tr6ahf6n.img image_sha256=17de0ec67e8d982852bdef4ac562b8a28665907312e700392b245e05bba58c5a commit=1e466a3f802776344fbbcd679d7216613530ae3d
+QTEST_RUN_META persistent_run=0

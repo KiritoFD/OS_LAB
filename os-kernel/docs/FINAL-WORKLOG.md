@@ -1,16 +1,16 @@
 # LabFinal G00–G11 Worklog
 
-## Release integration update — commit `99a50ea`
+## Release integration update — commit `ed65770`
 
 - A1 VM, A2 Process/Exec, A3 FS/FD, A4 IPC/Shell and A5 verification changes
-  are integrated on `final-hardening` at `99a50ea96dfda489fcf37dae53e31e8eac71f38b`.
+  are integrated on `final-hardening` at `ed6577089669712da84afdda4a616137a9900cc4`.
 - The exact native-WSL release run built separate official and extended images.
   Official QEMU passed all base Final markers. Extended QEMU passed all base
   markers plus ABI, FD, path, positional-I/O, pipe, VM, process, Exec, course,
   FS, poll, tool-alias and 1000-iteration pressure families.
 - The independent process/Exec runner passed and Lab2 passed 20/20 on the same
   release source. Raw evidence is under
-  `docs/logs/release-20261222T213355Z-99a50ea/`.
+  `docs/logs/release-20261222T220017Z-1e466a3/`.
 - The current release evidence does not close G03's complete D01–D28 matrix or
   G05–G11 release-scale requirements. Those remain explicitly pending until
   their own current commands and logs exist.

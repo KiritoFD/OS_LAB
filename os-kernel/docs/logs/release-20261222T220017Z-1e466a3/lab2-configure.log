@@ -6,6 +6,6 @@
 -- Check for working C compiler: /usr/bin/cc - skipped
 -- Detecting C compile features
 -- Detecting C compile features - done
--- Configuring done (2.9s)
+-- Configuring done (2.7s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/os-lab-cpu2-recheck-99a50ea/os-kernel/build
+-- Build files have been written to: /tmp/os-lab-release-20261222T220017Z/os-kernel/build-lab2

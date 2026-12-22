@@ -1,17 +1,19 @@
-CPU 1: hello
+CPU 2: hello
 CPU 0: hello
-Hello, world! (Core 1)
+CPU 1: hello
+CPU 3: hello
+Hello, world! (Core 2)
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 711496262 cycles, speed: 0.1 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 229605609 cycles, speed: 0.5 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 187105321 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 773957926 cycles, speed: 0.1 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device
-[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
 [fs] bcache ok
 [fs] inodes ok
 [fs] ftable ok
@@ -76,13 +78,13 @@ Page fault: unhandled esr=92000007 iss=7 far=7ff000 pid=9
 Page fault: unhandled esr=8200000f iss=f far=7eb000 pid=9
 vm_bonus_test: OK
 mmaptest: all tests succeeded
-$ mkdir qt-dir-6737
-$ echo hello > qt-6737.txt
-$ cat qt-6737.txt
+$ mkdir qt-dir-13736
+$ echo hello > qt-13736.txt
+$ cat qt-13736.txt
 hello
 $ ls
-.              4000 1 1344
-..             4000 1 1344
+.              4000 1 1040
+..             4000 1 1040
 init           8000 2 13728
 envcheck       8000 3 9576
 cat            8000 4 34632
@@ -93,28 +95,9 @@ mkfs           8000 8 42600
 mkdir          8000 9 30056
 usertests      8000 10 54632
 mmaptest       8000 11 54648
-finaltests     8000 12 55128
-ipctest        8000 13 46688
-tools          8000 14 42584
-ps             8000 15 42584
-kill           8000 16 42584
-sleep          8000 17 42584
-free           8000 18 42584
-vmstat         8000 19 42584
-df             8000 20 42584
-iostat         8000 21 42584
-pwd            8000 22 42584
-rm             8000 23 42584
-touch          8000 24 42584
-wc             8000 25 42584
-mv             8000 26 42584
-ln             8000 27 42584
-proctest       8000 28 50544
-execprobe      8000 29 9576
-estate         8000 30 3440
-console        2000 31 0
-qt-dir-6737    4000 35 32
-qt-6737.txt    8000 44 6
+console        2000 12 0
+qt-dir-13736   4000 16 32
+qt-13736.txt   8000 25 6
 $ echo device-write > console
 device-write
 $ echo alpha > qt-io.txt

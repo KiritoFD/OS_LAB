@@ -4,11 +4,16 @@ Each release claim below is tied to the exact integration commit and a raw log. 
 
 ## Current release evidence
 
-Release commit: `99a50ea96dfda489fcf37dae53e31e8eac71f38b`.
+Release commit: `ed6577089669712da84afdda4a616137a9900cc4`.
 
-- Exact native-WSL extended-image build and QEMU suite: `docs/logs/release-20261222T213355Z-99a50ea/extended-*`; all base markers, registered extension families, tool aliases, and the 1000-iteration pressure family passed on 4 CPUs; the one-CPU profile also passed.
-- Exact native-WSL official-image build and QEMU suite: `docs/logs/release-20261222T213355Z-99a50ea/official-*`; all official Final markers passed on the default image.
-- Exact process/Exec probe: `docs/logs/release-20261222T213355Z-99a50ea/process-runner.log`; process probe passed and Lab2 passed 20/20.
+The guest release images in the evidence directory were built at parent
+commit `1e466a3f802776344fbbcd679d7216613530ae3d`; the commits after it close
+host-only serial verification and test-harness gaps without changing kernel or
+user guest behavior. The serial host gate below was rerun from the final source.
+
+- Exact native-WSL extended-image build and QEMU suite: `docs/logs/release-20261222T220017Z-1e466a3/extended-*`; all base markers, registered extension families, tool aliases, and the 1000-iteration pressure family passed on 4 CPUs; the one-CPU profile also passed.
+- Exact native-WSL official-image build and QEMU suite: `docs/logs/release-20261222T220017Z-1e466a3/official-*`; all official Final markers passed on the default image.
+- Exact process/Exec probe: `docs/logs/release-20261222T220017Z-1e466a3/process-runner.log`; process probe passed and Lab2 passed 20/20.
 - The registered guest matrix is current and real. It does not by itself close the broader D01–D28, crash-cut, performance, 30/10-repeat, or two-hour gates; those remain explicitly pending below until independently run.
 
 M0 baseline notes: both the preserved dirty main snapshot (`m0-dirty-build.log`) and the clean integration worktree (`m0-clean-image.log`) currently fail compilation before G00 can start. The first has a missing `shared_page_get` forward declaration; the clean tracked tree has a `kill()` declaration conflict from `<sys/wait.h>`. `m0-clean-libc.log` confirms libc built successfully. These are baseline FAIL/diagnostics, not release-gate results.
@@ -23,15 +28,15 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|
-| G00 | source audit + clean build | exact commit, native-WSL configure/libc/image builds; delivery audit | release build logs; `docs/logs/audit-99a50ea.log`; `docs/logs/capacity-99a50ea.log`; `docs/logs/harness-selftest-99a50ea.log` | PASS for audit, capacity, harness negatives and exact official/extended builds; fresh-clone closure pending |
-| G01 | Lab0–Lab6 official serial gates | `bash scripts/verify.sh` | `docs/logs/lab-serial-<stamp>-99a50ea/` | IN PROGRESS; a first exact-source attempt reached host FS execution but pre-fix host adapters stopped the run; rerun pending |
-| G02 | Final official QEMU suite | `QTEST_EXTENSIONS=0 python3 docs/tools/qtests.py` | `docs/logs/release-20261222T213355Z-99a50ea/official-qtest-*` | PASS |
-| G03 | D01–D28 + extension matrix | extended `qtests.py` registered families | `docs/logs/release-20261222T213355Z-99a50ea/extended-qtest-*` | PARTIAL: all registered families PASS; full D01–D28 matrix is not closed |
-| G04 | BA/BB/BC QEMU suites | extended registered FS/VM/stats/tools families | `docs/logs/release-20261222T213355Z-99a50ea/extended-qtest-guest.log` | PARTIAL: registered guest behavior PASS; complete BA/BB/BC evidence matrix remains open |
+| G00 | source audit + clean build | exact commit, native-WSL configure/libc/image builds; delivery audit | release build logs; `docs/logs/audit-1e466a3.log`; `docs/logs/capacity-1e466a3.log`; `docs/logs/harness-selftest-1e466a3.log` | PASS for audit, capacity, harness negatives and exact official/extended builds; fresh-clone closure pending |
+| G01 | Lab0–Lab6 official serial gates | `bash scripts/verify.sh` | `docs/logs/lab-serial-20261222T222957Z-d52238b/` | PASS: Lab1 3/3, Lab2, Lab3, I/O/MBR, host cache/inode/file-table/file-I/O/bench/crash suites, and final official regression completed with exit 0 |
+| G02 | Final official QEMU suite | `QTEST_EXTENSIONS=0 python3 docs/tools/qtests.py` | `docs/logs/release-20261222T220017Z-1e466a3/official-qtest-*` | PASS |
+| G03 | D01–D28 + extension matrix | extended `qtests.py` registered families | `docs/logs/release-20261222T220017Z-1e466a3/extended-qtest-*` | PARTIAL: all registered families PASS; full D01–D28 matrix is not closed |
+| G04 | BA/BB/BC QEMU suites | extended registered FS/VM/stats/tools families | `docs/logs/release-20261222T220017Z-1e466a3/extended-qtest-guest.log` | PARTIAL: registered guest behavior PASS; complete BA/BB/BC evidence matrix remains open |
 | G05 | fault injection/resource/concurrency | host Mock suites plus guest pressure family | `docs/logs/host-fs-20261222T213002Z/` and exact extended qtest log | PARTIAL: pressure, host concurrency and crash-cut Mock evidence PASS; deterministic kernel fault-injection and full concurrency matrix pending |
 | G06 | crash/recovery independent images | host crash cuts plus guest raw-image crash cuts | `docs/logs/final-verify/host-mock-base/cache_crash_test.log` | PARTIAL: host crash cuts PASS; guest crash-cut/restart consistency pending |
-| G07 | 1/2/4 CPU profiles | exact extended qtests at CPU 1/2/4 | `docs/logs/release-20261222T213355Z-99a50ea/extended-cpu*.log`; `docs/logs/cpu2-timeout-recheck-99a50ea/` | IN PROGRESS: CPU 4 and CPU 1 extended profiles PASS; CPU 2 base Final PASS with 180-second boot-ready timeout after the initial 60-second harness deadline expired during the disk test; extended CPU 2 profile pending |
-| G08 | 30 Final + 10 image reuse | repeat driver | `docs/logs/repeat-<stamp>-99a50ea/` | IN PROGRESS at CPU 4 |
+| G07 | 1/2/4 CPU profiles | exact extended qtests at CPU 1/2/4 | `docs/logs/release-20261222T220017Z-1e466a3/extended-cpu*.log` | PASS: exact final-source extended profiles passed at CPU 1, CPU 2 and CPU 4 with the explicit 180-second boot-ready timeout |
+| G08 | 30 Final + 10 image reuse | repeat driver | `docs/logs/repeat-<stamp>-1e466a3/` | IN PROGRESS at CPU 4 |
 | G09 | performance A/B | paired QEMU benchmark | pending | NOT RUN |
 | G10 | 2-hour mixed guest pressure | stress/release profile | pending | NOT RUN |
 | G11 | fresh clone/release artifact/PDF | fresh clone, final reports and PDF | `docs/FINAL-REPORT.md` / `FINAL-REPORT.pdf` | IN PROGRESS; exact release builds and current report/PDF exist, fresh-clone check pending |
