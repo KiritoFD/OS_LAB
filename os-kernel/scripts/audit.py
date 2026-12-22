@@ -40,6 +40,7 @@ REQUIRED = [
     "docs/tools/verify_mock_evidence.py",
     "docs/tools/final-test-cases.json", "docs/tools/upstream/README.md",
     "docs/logs/final-verify/image-capacity-tests.log",
+    "docs/logs/final-verify/fresh-clone-host.log",
     *[f"docs/logs/final-verify/binary-image-capacity/{name}"
       for name in ("run.meta", "configure.log", "libc.log", "user-bin.log",
                    "official-capacity.log", "extended-capacity.log")],

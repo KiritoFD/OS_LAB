@@ -60,6 +60,11 @@
   same `sysproc.c` musl/kernel `kill` prototype conflict and recorded
   `QEMU_STARTED=0`. Raw logs are under
   `docs/logs/final-verify/20261222T190916Z-quick/`.
+- A native WSL fresh clone/checkout at final A5 commit
+  `7a35a0800165fc15514c2d3cec7b66cde4e8e281` passed the audit, upstream,
+  negative harness, image capacity and host Mock evidence checks. QEMU remained
+  unstarted because no image was built; exact output is in
+  `docs/logs/final-verify/fresh-clone-host.log`.
 - WSL host mkfs was also run on the actual A5 registered binary bundle including
   `finaltests`: 771/908 data blocks required for the official size and 771/4004
   for extended. Both host-generated filesystem images succeeded. The separate
