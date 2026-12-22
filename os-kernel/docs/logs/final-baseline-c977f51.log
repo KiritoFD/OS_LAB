@@ -1,0 +1,31 @@
+BASELINE_DATE=2026-12-23
+WORKTREE=C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify
+HEAD=c977f512574d1de302fe7aa0621a3bf1f3530551
+BRANCH=detached
+STATUS=clean
+ORIGIN_MAIN=1f40ee024d1fd931738b49de3d184711889c245f
+UPSTREAM_FINAL=1715f9b9df06add448bc58c4ab37def818a3d296
+
+$ git status --short --branch
+## HEAD (no branch)
+
+$ py -3 scripts/audit.py
+Required files checked: 239
+First-party text files scanned for credentials: 447
+Executable entry points checked: 35
+Local documentation links checked: 0 broken
+PASS: delivery audit
+
+$ wsl.exe -d ext4 --exec bash -lc 'python3 --version; command -v qemu-system-aarch64; command -v cmake; command -v ninja; command -v gcc; command -v git'
+Python 3.12.3
+/usr/bin/qemu-system-aarch64
+/usr/bin/cmake
+/usr/bin/ninja
+/usr/bin/gcc
+/usr/bin/git
+
+$ git ls-remote https://github.com/rfieldsy/OS-26Fall-FDU.git refs/heads/final
+1715f9b9df06add448bc58c4ab37def818a3d296 refs/heads/final
+
+BASELINE_VERIFY_STATUS=NOT_RUN
+BASELINE_VERIFY_REASON=Native WSL snapshot and new evidence driver were not yet established.
