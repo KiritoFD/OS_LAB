@@ -10,6 +10,8 @@
 | User dirty files preserved | `src/fs/file.c`, `src/fs/pipe.c`, `src/kernel/console.c`, `src/kernel/console.h`, `src/kernel/paging.c`, `src/kernel/paging.h`, `src/kernel/syscall.c`, `src/kernel/sysfile.c`, `src/user/usertests/main.c` |
 | Current known failure | Dirty snapshot build stops in `paging.c`: `shared_page_get` used before static declaration with `-Werror` |
 | Official prior proof | Historical only; must be rerun on final integration commit |
+| M0 execution-plan commit | `c977f51` |
+| Dirty patch backup | `C:\Users\xy\AppData\Local\Temp\opencode\os-lab-final-main-dirty.patch` |
 
 ### Rules
 
@@ -22,11 +24,11 @@
 
 | Agent | Ownership | Worktree | Commit/evidence |
 |---|---|---|---|
-| A1 VM | D01–03, D15–20, D28 VM; BB1–BB8 | pending | pending |
-| A2 Process/Exec | D10, D25–26 process; Exec/Bonus C process control | pending | pending |
-| A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | pending | pending |
-| A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | pending | pending |
-| A5 Verification | D23–24, D27; harness, tests, documents and evidence | pending | pending |
+| A1 VM | D01–03, D15–20, D28 VM; BB1–BB8 | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-vm` | active; commit pending |
+| A2 Process/Exec | D10, D25–26 process; Exec/Bonus C process control | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-proc` | active; commit pending |
+| A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-fs` | active; commit pending |
+| A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-ipc` | active; commit pending |
+| A5 Verification | D23–24, D27; harness, tests, documents and evidence | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify` | active; commit pending |
 
 ## Milestones
 
