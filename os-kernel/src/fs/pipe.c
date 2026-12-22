@@ -217,15 +217,16 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
     usize available = pi->nwrite - pi->nread;
     usize count = MIN(want, available);
     for (usize i = 0; i < count; i++)
-        buffer[i] = pi->data[pi->nread++ % PIPE_SIZE];
-    post_sem_all_once(&pi->wlock);
-    ipc_poll_wake();
-    release_spinlock(&pi->lock);
-
+        buffer[i] = pi->data[(pi->nread + i) % PIPE_SIZE];
     if (copyout_prepared(&thisproc()->pgdir, (void *)addr, buffer, count) != 0) {
+        release_spinlock(&pi->lock);
         kfree_page(buffer);
         return -EFAULT;
     }
+    pi->nread += count;
+    post_sem_all_once(&pi->wlock);
+    ipc_poll_wake();
+    release_spinlock(&pi->lock);
     __atomic_add_fetch(&pipe_bytes_read, count, __ATOMIC_RELAXED);
     kfree_page(buffer);
     return (int)count;
