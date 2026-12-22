@@ -8,8 +8,9 @@
   notify readers and pollers; release the pipe lock. Large writes prepare each
   chunk outside the lock and may return a short count. Pipe reader prepares its
   output range and scratch buffer first, takes `Pipe.lock` to wait/recheck and
-  snapshot/consume bytes, notifies writers/pollers, releases the lock, then
-  copies the snapshot with `copyout_prepared`. Pipe close takes `Pipe.lock`, changes the
+  snapshot bytes and uses `copyout_prepared` while the lock is held (the range
+  was faulted-in before entry), then consumes/notifies and releases the lock.
+  Pipe close takes `Pipe.lock`, changes the
   endpoint predicate, broadcasts the matching wait semaphore and poll event,
   drops the lock, and only then frees backing storage if both final endpoint
   references closed.

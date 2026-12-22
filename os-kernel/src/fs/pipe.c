@@ -22,7 +22,6 @@ static int pipe_copyin(u64 va, void *dst, usize len)
 void init_pipe(Pipe *pi)
 {
     init_spinlock(&pi->lock);
-    init_sleeplock(&pi->read_lock);
     init_sem(&pi->wlock, 0);
     init_sem(&pi->rlock, 0);
     pi->nread = 0;
@@ -113,7 +112,8 @@ static int pipe_wait_for_space(Pipe *pi, usize need, bool nonblock,
             return written > 0 ? written : -EAGAIN;
         }
         __atomic_add_fetch(&pipe_waits, 1, __ATOMIC_RELAXED);
-        if (!wait_sem_unlock(&pi->wlock, &pi->lock))
+        release_spinlock(&pi->lock);
+        if (!wait_sem(&pi->wlock))
             return written > 0 ? written : -EINTR;
         acquire_spinlock(&pi->lock);
     }
@@ -183,19 +183,13 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
     if (n == 0)
         return 0;
 
-    if (!acquire_sleeplock(&pi->read_lock))
-        return -EINTR;
-
     char *buffer = kalloc_page();
-    if (buffer == NULL) {
-        release_sleeplock(&pi->read_lock);
+    if (buffer == NULL)
         return -ENOMEM;
-    }
 
     usize want = MIN((usize)n, (usize)PIPE_SIZE);
     if (!user_writeable((void *)addr, want)) {
         kfree_page(buffer);
-        release_sleeplock(&pi->read_lock);
         return -EFAULT;
     }
 
@@ -204,13 +198,12 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
         if (nonblock) {
             release_spinlock(&pi->lock);
             kfree_page(buffer);
-            release_sleeplock(&pi->read_lock);
             return -EAGAIN;
         }
         __atomic_add_fetch(&pipe_waits, 1, __ATOMIC_RELAXED);
-        if (!wait_sem_unlock(&pi->rlock, &pi->lock)) {
+        release_spinlock(&pi->lock);
+        if (!wait_sem(&pi->rlock)) {
             kfree_page(buffer);
-            release_sleeplock(&pi->read_lock);
             return -EINTR;
         }
         acquire_spinlock(&pi->lock);
@@ -218,7 +211,6 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
     if (pi->nwrite == pi->nread) {
         release_spinlock(&pi->lock);
         kfree_page(buffer);
-        release_sleeplock(&pi->read_lock);
         return 0;
     }
 
@@ -226,21 +218,15 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
     usize count = MIN(want, available);
     for (usize i = 0; i < count; i++)
         buffer[i] = pi->data[(pi->nread + i) % PIPE_SIZE];
-    release_spinlock(&pi->lock);
-    /* The read serializer reserves this ring prefix while copyout may fault. */
     if (copyout_prepared(&thisproc()->pgdir, (void *)addr, buffer, count) != 0) {
+        release_spinlock(&pi->lock);
         kfree_page(buffer);
-        release_sleeplock(&pi->read_lock);
         return -EFAULT;
     }
-    acquire_spinlock(&pi->lock);
     pi->nread += count;
-    if (count) {
-        post_sem_all_once(&pi->wlock);
-        ipc_poll_wake();
-    }
+    post_sem_all_once(&pi->wlock);
+    ipc_poll_wake();
     release_spinlock(&pi->lock);
-    release_sleeplock(&pi->read_lock);
     __atomic_add_fetch(&pipe_bytes_read, count, __ATOMIC_RELAXED);
     kfree_page(buffer);
     return (int)count;
