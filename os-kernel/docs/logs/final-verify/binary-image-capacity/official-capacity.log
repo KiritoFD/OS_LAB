@@ -1,0 +1,26 @@
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/init bytes=13728 data_blocks=27
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/envcheck bytes=9576 data_blocks=19
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/cat bytes=34632 data_blocks=68
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/sh bytes=42608 data_blocks=84
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/echo bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/ls bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mkfs bytes=42600 data_blocks=84
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mkdir bytes=30056 data_blocks=59
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/usertests bytes=42344 data_blocks=83
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mmaptest bytes=46456 data_blocks=91
+image_capacity_file name=/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/finaltests bytes=54880 data_blocks=108
+image_capacity: files=11 data_blocks=759 indirect_blocks=11 root_blocks=1 root_indirect=0 required=771 available=908 free=137 total=1000
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 908 total 1000
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/init' -> 'init'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/envcheck' -> 'envcheck'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/cat' -> 'cat'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/sh' -> 'sh'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/echo' -> 'echo'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/ls' -> 'ls'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mkfs' -> 'mkfs'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mkdir' -> 'mkdir'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/usertests' -> 'usertests'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/mmaptest' -> 'mmaptest'
+input: '/tmp/os-lab-final-verify/binary-capacity-1797966881/build/src/user/finaltests' -> 'finaltests'
+balloc: first 863 blocks have been allocated
+balloc: write bitmap block at sector 91
