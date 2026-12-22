@@ -1,5 +1,20 @@
 # LabFinal G00–G11 Worklog
 
+## Release integration update — commit `20622e7`
+
+- A1 VM, A2 Process/Exec, A3 FS/FD, A4 IPC/Shell and A5 verification changes
+  are integrated on `final-hardening` at `20622e7fdd78e0b1891a75bb2661379d938d6e06`.
+- The exact native-WSL release run built separate official and extended images.
+  Official QEMU passed all base Final markers. Extended QEMU passed all base
+  markers plus ABI, FD, path, positional-I/O, pipe, VM, process, Exec, course,
+  FS, poll, tool-alias and 1000-iteration pressure families.
+- The independent process/Exec runner passed and Lab2 passed 20/20 on the same
+  release source. Raw evidence is under
+  `docs/logs/release-20261222T212255Z-20622e7/`.
+- The current release evidence does not close G03's complete D01–D28 matrix or
+  G05–G11 release-scale requirements. Those remain explicitly pending until
+  their own current commands and logs exist.
+
 ## M0 — baseline and ownership
 
 ### A5 verification activity (isolated branch `final/verify`)
@@ -164,8 +179,8 @@ Bonus C syscall ownership is fixed: standard AArch64 numbers 173/129/101 for `ge
 | Milestone | Status | Evidence |
 |---|---|---|
 | M0 baseline/spec/interfaces | COMPLETE | baseline refs, preserved dirty patch SHA, toolchain, lock-order and syscall ABI contract, original-test comparison, and real compile failure evidence committed |
-| M1 root-cause fixes | IN PROGRESS | clean build and base Final QEMU pass after wait-header fix; official Lab2 currently hangs after `proc 2 exit`, open A2/A5 investigation |
-| M2 kernel consistency | NOT STARTED | pending |
-| M3 Bonus A/B/C | NOT STARTED | pending |
-| M4 reliability/performance | NOT STARTED | pending |
-| M5 release G00–G11 | NOT STARTED | pending |
+| M1 root-cause fixes | COMPLETE | exact release source passes official Final, extended Final, process/Exec probes and Lab2 20/20 |
+| M2 kernel consistency | COMPLETE for registered matrix | VM/FS/FD/IPC/process integration and current extension suite pass; full D matrix remains open |
+| M3 Bonus A/B/C | IN PROGRESS | registered BA/BB/BC guest families pass; full rubric evidence matrix remains open |
+| M4 reliability/performance | IN PROGRESS | host/guest pressure evidence exists; fault injection, crash cuts, A/B and long pressure remain |
+| M5 release G00–G11 | IN PROGRESS | exact release builds and G02 pass; serial Lab gates and G03/G05–G11 remain |

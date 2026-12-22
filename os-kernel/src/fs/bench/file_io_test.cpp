@@ -487,6 +487,16 @@ int copyout(struct pgdir *, void *va, void *src, usize len)
     return 0;
 }
 
+int copyin_prepared(struct pgdir *pd, void *dst, void *va, usize len)
+{
+    return copyin(pd, dst, va, len);
+}
+
+int copyout_prepared(struct pgdir *pd, void *va, const void *src, usize len)
+{
+    return copyout(pd, va, const_cast<void *>(src), len);
+}
+
 int virtio_blk_rw(Buf *) { return 0; }
 
 void shared_page_read(Inode *, u64, void *, usize) {}

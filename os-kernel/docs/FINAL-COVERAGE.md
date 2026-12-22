@@ -2,20 +2,34 @@
 
 Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires current source, current command, current log, and the commit SHA that produced it.
 
+## Exact release-commit guest evidence
+
+Commit `20622e7fdd78e0b1891a75bb2661379d938d6e06` was built in native WSL with
+separate official and 4096-block extended images. The exact logs are under
+`docs/logs/release-20261222T212255Z-20622e7/`:
+
+- official QEMU: all base Final markers PASS;
+- extended QEMU: all base markers, ABI/FD/path/I/O/pipe/VM/proc/Exec/course/FS/
+  poll/tools/pressure families PASS;
+- process/Exec probe: PASS, including Lab2 20/20;
+- every guest marker was emitted by the guest runner and checked by the host
+  protocol. These results cover the registered matrix below, not the separate
+  release-scale G05–G10 requirements.
+
 ## Course items and known defects
 
 Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 still requires rerunning every original suite on the release commit.
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
-| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | pending | pending | IN PROGRESS |
+| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `20622e7` | PASS for registered suite |
 | C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | pending | pending | IN PROGRESS |
 | C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | pending | pending | IN PROGRESS |
 | C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | pending | pending | IN PROGRESS |
 | C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | pending | pending | IN PROGRESS |
 | C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | pending | pending | IN PROGRESS |
-| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | pending | pending | IN PROGRESS |
-| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | pending | pending | IN PROGRESS |
+| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `20622e7` | PASS for registered suite |
+| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `20622e7` | PASS for registered suite |
 
 ## Defects D01–D28
 
@@ -54,15 +68,15 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Each function has guest behavior, errno/boundary/resource test and log | NOT STARTED |
-| BB1–BB8 | A1 | Each mapping/permission/backing/stat feature has guest behavior and log | NOT STARTED |
-| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | NOT STARTED |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; full BA evidence matrix pending |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: registered cases PASS; full BB evidence matrix pending |
+| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
 ## Gates G00–G11
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS / FAIL / BLOCKED | M1 G01 Lab2 FAIL reproduced with private image; current-source quick build remains BLOCKED. See `FINAL-VALIDATION.md` and `FINAL-M1-LAB2-REPRO.md`. |
+| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `20622e7`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

@@ -1,6 +1,15 @@
 # LabFinal G00–G11 Validation Record
 
-This file is intentionally initialized with no PASS claims. Each gate will be filled only after running its command against the final integration commit and preserving the raw log, environment, image hash, CPU profile and exit status.
+Each release claim below is tied to the exact integration commit and a raw log. Earlier M0/M1 entries remain historical diagnostics and are not used as current release proof.
+
+## Current release evidence
+
+Release commit: `20622e7fdd78e0b1891a75bb2661379d938d6e06`.
+
+- Exact native-WSL extended-image build and QEMU suite: `docs/logs/release-20261222T212255Z-20622e7/extended-*`; all base markers, registered extension families, tool aliases, and the 1000-iteration pressure family passed on 4 CPUs.
+- Exact native-WSL official-image build and QEMU suite: `docs/logs/release-20261222T212255Z-20622e7/official-*`; all official Final markers passed on the default image.
+- Exact process/Exec probe: `docs/logs/release-20261222T212255Z-20622e7/process-runner.log`; process probe passed and Lab2 passed 20/20.
+- The registered guest matrix is current and real. It does not by itself close the broader D01–D28, crash-cut, performance, 1/2-CPU, 30/10-repeat, or two-hour gates; those remain explicitly pending below until independently run.
 
 M0 baseline notes: both the preserved dirty main snapshot (`m0-dirty-build.log`) and the clean integration worktree (`m0-clean-image.log`) currently fail compilation before G00 can start. The first has a missing `shared_page_get` forward declaration; the clean tracked tree has a `kill()` declaration conflict from `<sys/wait.h>`. `m0-clean-libc.log` confirms libc built successfully. These are baseline FAIL/diagnostics, not release-gate results.
 
@@ -14,18 +23,18 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|
-| G00 | source audit + clean build | `pwsh -NoProfile -File scripts/verify-final-wsl.ps1 -Profile quick -Cpus 4` | `docs/logs/final-verify/20261222T190916Z-quick/` | Audit/upstream/negative/capacity/registry/configure/libc PASS; image build FAIL at `sysproc.c` (`kill` prototype conflict). No image/QEMU. AArch64 `finaltests` target PASS at `current-extension-build-final/`. |
-| G01 | Lab0–Lab6 official serial gates | M1 source copy: `python3 docs/tools/lab_gates.py --gate 2 --runs 1 --timeout 300` | `docs/FINAL-M1-LAB2-REPRO.md`, `docs/logs/final-verify/m1-lab2-rebuilt-424388f5cfc745c48b6e0021b5f43003/` | FAIL: QEMU remained alive, emitted no serial bytes for the remaining 300 s after `proc 2 exit`, and missed `proc_test PASS`; no panic/fail output |
-| G02 | Final official QEMU suite | blocked until image build succeeds | pending | BLOCKED; no QEMU image; `vm_bonus_test: OK` is a required marker, not observed |
-| G03 | D01–D28 + extension matrix | extension source registry and host protocol self-tests | quick-profile logs; `FINAL-COVERAGE.md` | PARTIAL; source-level coverage exists, guest cases blocked; D01–D28 not closed |
-| G04 | BA/BB/BC QEMU suites | blocked pending owner implementations and image | pending | BLOCKED; frozen ABI is compiled, syscall functionality not implemented/verified |
-| G05 | fault injection/resource/concurrency | host cache/inode Mock tests, harness negative cases, registered guest pressure family | `docs/logs/final-verify/host-mock-base/` | PARTIAL: cache 23/23, inode 8/8, host stress tests pass; guest and allocation-fault coverage blocked |
-| G06 | crash/recovery independent images | 22-write-point host Mock crash test | `docs/logs/final-verify/host-mock-base/cache_crash_test.log` | PARTIAL: all 22 host Mock cuts recovered; guest raw-image crash cuts/restart consistency not run |
-| G07 | 1/2/4 CPU profiles | isolated M1 Lab2 reproduction on 4 CPUs; A5 driver supports 1/2/4 | M1 reproduction report/raw log | PARTIAL: 4-CPU Lab2 stall reproduced; 1/2 CPU not run |
-| G08 | 30 Final + 10 image reuse | private per-run/reuse image driver added; blocked until image build succeeds | pending | BLOCKED; no QEMU image |
-| G09 | performance A/B | pending | pending | BLOCKED; no bootable image or comparable QEMU guest benchmark |
-| G10 | 2-hour mixed guest pressure | stress/release profile driver | pending | BLOCKED; no bootable image |
-| G11 | fresh clone/release artifact/PDF | `git clone --no-checkout file:///mnt/g/GitHub/OS_LAB`, checkout `final/verify`, run host checks under `/tmp` | `docs/logs/final-verify/fresh-clone-host.log` | PARTIAL: fresh branch checkout audit, upstream manifest, host negative, mkfs capacity and Mock-evidence checks PASS; clean kernel/image build and PDF/release remain blocked |
+| G00 | source audit + clean build | exact commit, native-WSL configure/libc/image builds | `docs/logs/release-20261222T212255Z-20622e7/*-configure.log`, `*-libc.log`, `*-image.log` | PASS for the exact official and extended builds; full audit/fresh-clone closure pending |
+| G01 | Lab0–Lab6 official serial gates | `bash scripts/verify.sh` | `docs/logs/lab-serial-<stamp>-20622e7/` | IN PROGRESS; exact serial run launched from a fresh native-WSL snapshot |
+| G02 | Final official QEMU suite | `QTEST_EXTENSIONS=0 python3 docs/tools/qtests.py` | `docs/logs/release-20261222T212255Z-20622e7/official-qtest-*` | PASS |
+| G03 | D01–D28 + extension matrix | extended `qtests.py` registered families | `docs/logs/release-20261222T212255Z-20622e7/extended-qtest-*` | PARTIAL: all registered families PASS; full D01–D28 matrix is not closed |
+| G04 | BA/BB/BC QEMU suites | extended registered FS/VM/stats/tools families | `docs/logs/release-20261222T212255Z-20622e7/extended-qtest-guest.log` | PARTIAL: registered guest behavior PASS; complete BA/BB/BC evidence matrix remains open |
+| G05 | fault injection/resource/concurrency | host Mock suites plus guest pressure family | host Mock logs and exact extended qtest log | PARTIAL: pressure and host Mock evidence PASS; deterministic kernel fault-injection and full concurrency matrix pending |
+| G06 | crash/recovery independent images | host crash cuts plus guest raw-image crash cuts | `docs/logs/final-verify/host-mock-base/cache_crash_test.log` | PARTIAL: host crash cuts PASS; guest crash-cut/restart consistency pending |
+| G07 | 1/2/4 CPU profiles | exact qtests at CPU 4; CPU 1/2 pending | release qtest logs | PARTIAL: CPU 4 PASS; CPU 1/2 pending |
+| G08 | 30 Final + 10 image reuse | repeat driver | pending | NOT RUN at release scale |
+| G09 | performance A/B | paired QEMU benchmark | pending | NOT RUN |
+| G10 | 2-hour mixed guest pressure | stress/release profile | pending | NOT RUN |
+| G11 | fresh clone/release artifact/PDF | fresh clone, final reports and PDF | pending | IN PROGRESS; exact release builds PASS, fresh-clone and current PDF checks pending |
 
 ## M0 baseline distinction
 
