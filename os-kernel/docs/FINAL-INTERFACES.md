@@ -8,6 +8,17 @@ This is the integration contract for G00–G11. It records the contract before p
 - `copyin` and ordinary `copyout` use validated user mappings. Exec-only construction uses a separate build path with an explicitly legal new address space.
 - No user page allocation, disk I/O, or blocking wait occurs while a pipe/cache/shared-page spinlock is held.
 
+## Provisional lock-order contract (owners must validate against call graphs)
+
+1. User buffer range fault-in/pinning occurs before endpoint, OFD, inode, cache or pipe spinlocks.
+2. An OFD serialization lock, when needed for shared offset/flags, may precede transaction begin; it must not be acquired while holding an inode or cache lock.
+3. A filesystem mutation obtains its log transaction/reservation before the inode sleep lock. This closes the currently audited inversion: shared-map unmap uses begin-op → inode, while ordinary file write currently uses inode → begin-op.
+4. Inode sleep lock → block-cache sleep lock is allowed for a single data path. Cache metadata spinlock is only held for metadata/refcount operations and is released before waiting for a block lock or performing device I/O.
+5. Shared-page registry spinlock must never nest page allocation, inode lock, transaction wait, or device I/O. Look up/publish in short critical sections and do slow work outside.
+6. Pipe/console predicate lock → semaphore lock → scheduler lock is the wake path. Waiters release endpoint/console lock before semaphore sleep, then recheck the condition; scheduler lock never nests filesystem I/O or endpoint locks.
+
+Agents must verify every acquisition path and document exceptions before merging. The goal is not to assert a total order that the current source violates.
+
 ## Process/Exec contract
 
 - `wait4(pid, status, options, rusage)` is the AArch64 ABI. Supported PID/options and unsupported signal/process-group semantics are explicit.
