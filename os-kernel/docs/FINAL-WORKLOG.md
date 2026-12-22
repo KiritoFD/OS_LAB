@@ -43,6 +43,10 @@ Result: FAIL, before image generation. `docs/logs/m0-dirty-build.log` records th
 | A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-ipc` | active; commit pending |
 | A5 Verification | D23–24, D27; harness, tests, documents and evidence | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify` | active; commit pending |
 
+### Integration worktree
+
+The clean release integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration`, created from the tracked M0 documentation baseline. It is the eventual G00–G11 release branch; the original main worktree remains untouched with its user dirty files and untracked artifacts.
+
 ## Milestones
 
 | Milestone | Status | Evidence |
