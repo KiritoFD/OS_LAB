@@ -6,6 +6,15 @@ No Bonus item is marked complete until it has real guest behavior, boundary/erro
 
 BA1 `pread64/pwrite64`; BA2 `ftruncate/truncate`; BA3 `fsync/fdatasync`; BA4 `getcwd`; BA5 `linkat`; BA6 atomic `renameat`; BA7 `statfs/fstatfs`; BA8 `O_SYNC/O_DSYNC`; BA9 `getdents64`; BA10 strengthened `*at`/FD extension; BA11 bounded resource recovery.
 
+A3 source/test record: `docs/A3-FSFD-IMPLEMENTATION.md`. Guest BA assertions are in `src/user/usertests/main.c`; host inode/cache/file-I/O/file-table regressions are under `src/fs/bench/`.
+
+| Item | Evidence | Status |
+|---|---|---|
+| BA1, BA2, BA4–BA10 | QEMU `FILESYSTEM_BONUS: OK`; `docs/logs/a3-qemu.log` | PASS for current QEMU case set |
+| BA3 | fsync/fdatasync regular-file behavior and synchronous commit path; VM shared-map flush/truncate hook pending | IN PROGRESS |
+| BA6 crash injection | Single-transaction rename; all-WAL-write-point crash harness pending | NOT RUN |
+| BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases |
+
 ## Bonus B — VM mapping
 
 BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-process hole allocator; BB5 shared file dirty/coherence; BB6 `madvise(MADV_DONTNEED)`; BB7 VM/fault/page statistics; BB8 guard/NX/permission behavior.
@@ -14,4 +23,4 @@ BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-proce
 
 Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
 
-Evidence table will be populated per item after implementation and current QEMU verification.
+Other subsystem evidence tables are maintained by their owners. A3 logs are copied into `docs/logs/` only after the final rerun on the current source.

@@ -19,13 +19,20 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 
 | IDs | Status | Evidence |
 |---|---|---|
-| D01–D28 | IN PROGRESS | Baseline audit in `spec.md`; each item must be split into a named executable case before closure. |
+| D09 | PASS | `fdtest` closed-FD F_DUPFD/F_DUPFD_CLOEXEC; `a3-qemu.log`. |
+| D13 | PASS | `filesystem_bonus_test` F_GETFL/F_SETFL access/status; `a3-qemu.log`. OFD serialization in `file.c`. |
+| D14 | PASS | `filesystem_bonus_test` EMFILE before O_TRUNC/O_CREAT; existing data/name assertions; `a3-qemu.log`. |
+| D21 | PASS (host regression) | `file_io_test:test_write_truncate_lock_order`, concurrent writers/truncate all joined; `a3-file-io.log`. |
+| D22 | PASS (source + guest device test) | Device inode dispatch drops inode lock before console I/O; `DEVICE_FILE` marker in `a3-qemu.log`. |
+| D26 | IN PROGRESS | `file_io_test:test_no_space_recovery` and guest EMFILE recovery; `a3-file-io.log`, `a3-qemu.log`. Additional inode/cache multi-resource exhaustion remains. |
+| D28 | IN PROGRESS | truncate/block reclaim tests; shared-map alias truncate/sync hook pending VM owner. |
+| Other D IDs | IN PROGRESS | Owned by other subsystem worktrees. |
 
 ## Bonus groups
 
 | Group | Items | Status |
 |---|---|---|
-| BA | BA1–BA11 enhanced Unix filesystem | NOT STARTED |
+| BA | BA1–BA11 enhanced Unix filesystem | IN PROGRESS; QEMU `FILESYSTEM_BONUS: OK`, host FS suite PASS; shared-page hooks and rename crash injection open |
 | BB | BB1–BB8 complete VM mapping | NOT STARTED |
 | BC | observability, process control and user tools | NOT STARTED |
 

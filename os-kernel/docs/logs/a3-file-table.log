@@ -1,0 +1,4 @@
+file_table_exhaustion: capacity=65536 recycled=LIFO dup=delayed
+file_table_drain: unique=65536 exhaustion=OK
+file_table_concurrent: workers=8 rounds=5000 allocations=40000 duplicates=0 post_stress=65536
+file_table_test: OK
