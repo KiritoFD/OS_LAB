@@ -76,8 +76,14 @@ printf '#!/bin/sh\nexec "${REALGCC:-aarch64-linux-gnu-gcc}" "$@" -specs "%s/musl
 chmod +x obj/musl-gcc
 make: Leaving directory '/tmp/os-lab-final-vm/src/musl'
 [0/2] Re-checking globbed directories...
-[1/46] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
-[2/46] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[1/55] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[2/55] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[3/55] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[4/55] Linking C static library src/aarch64/libaarch64.a
+[5/55] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[6/55] Linking C static library src/common/libcommon.a
+[7/55] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[8/55] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
 FAILED: src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o 
 aarch64-linux-gnu-gcc -DOS_LAB_GATE=0 -I/tmp/os-lab-final-vm/src/src -I/tmp/os-lab-final-vm/src/src/../musl/obj/include -I/tmp/os-lab-final-vm/src/src/../musl/include -I/tmp/os-lab-final-vm/src/src/../musl/arch/aarch64 -I/tmp/os-lab-final-vm/src/src/../musl/arch/generic -Werror -Wall -Wextra     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -Og -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -Wl,--whole-archive     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a72+nofp -mtune=cortex-a72 -DUSE_ARMVIRT -Wno-error=unused-parameter -std=gnu11 -MD -MT src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o -MF src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o.d -o src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o -c /tmp/os-lab-final-vm/src/src/kernel/sysproc.c
 In file included from /tmp/os-lab-final-vm/src/src/../musl/include/sys/wait.h:26,
@@ -90,7 +96,7 @@ In file included from /tmp/os-lab-final-vm/src/src/kernel/paging.h:4,
 /tmp/os-lab-final-vm/src/src/kernel/proc.h:81:17: note: previous declaration of ‘kill’ with type ‘int(int)’
    81 | WARN_RESULT int kill(int pid);
       |                 ^~~~
-[3/46] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
-[4/46] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
-[5/46] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[9/55] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[10/55] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[11/55] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
 ninja: build stopped: subcommand failed.

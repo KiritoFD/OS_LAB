@@ -522,6 +522,9 @@ int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access)
     u64 end = va + len;
     for (u64 current = va; current < end; ) {
         struct section *s = section_at(pd, current);
+        if (s != NULL && (current < s->begin ||
+                          ((s->flags & ST_HEAP) && current >= s->end)))
+            s = NULL;
         if (s == NULL) {
             u64 page_va = PAGE_BASE(current);
             PTEntriesPtr pte = get_pte(pd, page_va, false);
@@ -554,6 +557,32 @@ int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access)
     return 0;
 }
 
+int vm_check_resident_range(struct pgdir *pd, u64 va, usize len,
+                            unsigned access)
+{
+    if (pd == NULL || (len != 0 && (va == 0 || va >= USER_TOP ||
+                                    len > USER_TOP - va)))
+        return -1;
+    if (len == 0)
+        return 0;
+
+    u64 end = va + len;
+    for (u64 page_va = PAGE_BASE(va); page_va < end;
+         page_va += PAGE_SIZE) {
+        struct section *s = section_at(pd, page_va);
+        PTEntriesPtr pte = get_pte(pd, page_va, false);
+        if ((s != NULL && !section_allows(s, access)) || pte == NULL ||
+            !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+            ((access & VM_ACCESS_EXEC) && (*pte & PTE_HIGH_NX)) ||
+            ((access & VM_ACCESS_WRITE) && (*pte & PTE_RO)))
+            return -1;
+        /* Bootstrap VA 0 is read-only and cannot be accessed for writes. */
+        if (s == NULL && (page_va != 0 || (access & VM_ACCESS_WRITE)))
+            return -1;
+    }
+    return 0;
+}
+
 int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
                           unsigned access)
 {
@@ -572,6 +601,7 @@ int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
 
 void vm_stats_fill(struct os_stats_v1 *stats)
 {
+    physical_page_stats(&stats->page_total, &stats->page_free);
     stats->vm_translation_faults =
         __atomic_load_n(&vm_translation_faults, __ATOMIC_RELAXED);
     stats->vm_permission_faults =
@@ -671,6 +701,7 @@ static void release_split_nodes(ListNode *reserved)
 }
 
 static void free_section(struct section *s);
+static void prune_empty_tables(struct pgdir *pd, u64 va);
 
 static bool sections_mergeable(const struct section *left,
                                const struct section *right)
@@ -916,6 +947,7 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end)
                                      s->offset + (va - s->begin));
                 user_page_put(page);
                 *pte = 0;
+                prune_empty_tables(pd, va);
             }
         }
         if (s->flags & ST_MMAP)
@@ -987,6 +1019,39 @@ int vm_msync(struct pgdir *pd, u64 begin, u64 length, int flags)
     return sync_range(pd, begin, end);
 }
 
+/* Reclaim now-empty table pages bottom-up after the leaf PTE is cleared. */
+static void prune_empty_tables(struct pgdir *pd, u64 va)
+{
+    if (pd->pt == NULL)
+        return;
+    PTEntriesPtr table = pd->pt;
+    PTEntriesPtr tables[3];
+    PTEntry *parents[3];
+    for (int level = 0; level < 3; level++) {
+        PTEntry *entry = &table[(va >> (39 - level * 9)) & 0x1ff];
+        if (!(*entry & PTE_VALID) || (*entry & PTE_TABLE) != PTE_TABLE)
+            return;
+        parents[level] = entry;
+        tables[level] = (PTEntriesPtr)P2K(PTE_ADDRESS(*entry));
+        table = tables[level];
+    }
+
+    for (int level = 2; level >= 0; level--) {
+        bool empty = true;
+        for (int i = 0; i < N_PTE_PER_TABLE; i++) {
+            if (tables[level][i] & PTE_VALID) {
+                empty = false;
+                break;
+            }
+        }
+        if (!empty)
+            return;
+        *parents[level] = 0;
+        arch_tlbi_vmalle1is();
+        kfree_page(tables[level]);
+    }
+}
+
 int vm_mprotect(struct pgdir *pd, u64 begin, u64 length, unsigned prot)
 {
     if ((prot & ~(VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXEC)) != 0)
@@ -1037,11 +1102,13 @@ int vm_mprotect(struct pgdir *pd, u64 begin, u64 length, unsigned prot)
         if (prot & VM_PROT_WRITE)
             s->flags &= ~ST_RO;
         else
-            s->flags |= ST_RO;
+        s->flags |= ST_RO;
 
         PTEntriesPtr pte = get_pte(pd, va, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
+        if (pte == NULL || !(*pte & PTE_VALID)) {
+            prune_empty_tables(pd, va);
             continue;
+        }
         if (prot == 0) {
             *pte &= ~PTE_USER;
             continue;
@@ -1078,12 +1145,8 @@ int vm_madvise(struct pgdir *pd, u64 begin, u64 length, int advice)
     if (ret != 0)
         return ret;
     for (u64 va = begin; va < end; va += PAGE_SIZE) {
-        struct section *s = section_at(pd, va);
-        /* A shared-anonymous discard is local to one alias and must not erase
-         * the backing page observed by other processes. */
-        if ((s->flags & (ST_SHARED | ST_FILE)) == ST_SHARED)
-            continue;
-        discard_page(pd, s, va);
+        discard_page(pd, section_at(pd, va), va);
+        prune_empty_tables(pd, va);
     }
     arch_tlbi_vmalle1is();
     return 0;
@@ -1138,6 +1201,8 @@ u64 sbrk(i64 size)
         for (u64 va = first; va < last; va += PAGE_SIZE)
             if (unmap_page(&p->pgdir, heap, va) != 0)
                 return (u64)-1;
+            else
+                prune_empty_tables(&p->pgdir, va);
         if (first < last)
             arch_tlbi_vmalle1is();
         heap->end = new_end;

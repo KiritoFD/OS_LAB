@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <limits.h>
 #include <sys/mman.h>
 
 #include <aarch64/mmu.h>
@@ -94,7 +95,7 @@ define_syscall(mmap, void *addr, size_t length, int prot, int flags, int fd,
     Proc *p = thisproc();
     struct file *f = NULL;
     if (!anonymous) {
-        if ((u64)offset > (u64)-1 - (u64)length)
+        if ((u64)offset > (u64)LLONG_MAX - size)
             return -EOVERFLOW;
         f = vm_fd2file(fd);
         if (f == NULL || f->type != FD_INODE)

@@ -25,7 +25,7 @@ static int copy_user_bytes(struct pgdir *pd, const void *src, void *dst,
         return -EFAULT;
     if (vm_prepare_user_range(pd, addr, len, VM_ACCESS_READ) != 0)
         return -EFAULT;
-    return copyin(pd, dst, (void *)src, len) == 0 ? 0 : -EFAULT;
+    return copyin_prepared(pd, dst, (void *)src, len) == 0 ? 0 : -EFAULT;
 }
 
 static int user_string_length(const char *src, usize cap, usize *result_len)
@@ -83,6 +83,47 @@ int execve(const char *path, char *const argv[], char *const envp[])
     ret = copy_user_bytes(&p->pgdir, path, kpath, path_len);
     if (ret != 0)
         return ret;
+
+    u64 argv_ptr[MAX_ARGS], envp_ptr[MAX_ARGS];
+    usize argv_len[MAX_ARGS], envp_len[MAX_ARGS];
+    int argc, envc;
+    ret = count_user_vector(argv, argv_ptr, &argc);
+    if (ret != 0)
+        return ret;
+    ret = count_user_vector(envp, envp_ptr, &envc);
+    if (ret != 0)
+        return ret;
+    usize argument_bytes = 0;
+    for (int i = 0; i < argc; i++) {
+        char *entry;
+        ret = copyin_prepared(&p->pgdir, &entry,
+                     (void *)((u64)argv + i * sizeof(char *)), sizeof(entry));
+        if (ret != 0)
+            return ret;
+        usize len = user_strlen(entry, MAX_ARG_BYTES + 1);
+        if (len == 0)
+            return -EFAULT;
+        if (len > MAX_ARG_BYTES || len > ARG_MAX_BYTES - argument_bytes)
+            return -E2BIG;
+        argument_bytes += len;
+        argv_ptr[i] = (u64)entry;
+        argv_len[i] = len;
+    }
+    for (int i = 0; i < envc; i++) {
+        char *entry;
+        ret = copyin_prepared(&p->pgdir, &entry,
+                     (void *)((u64)envp + i * sizeof(char *)), sizeof(entry));
+        if (ret != 0)
+            return ret;
+        usize len = user_strlen(entry, MAX_ARG_BYTES + 1);
+        if (len == 0)
+            return -EFAULT;
+        if (len > MAX_ARG_BYTES || len > ARG_MAX_BYTES - argument_bytes)
+            return -E2BIG;
+        argument_bytes += len;
+        envp_ptr[i] = (u64)entry;
+        envp_len[i] = len;
+    }
 
     Inode *ip = namei(kpath, NULL);
     if (ip == NULL)
@@ -218,50 +259,6 @@ int execve(const char *path, char *const argv[], char *const envp[])
         ret = -ENOEXEC;
         goto fail;
     }
-    u64 argv_ptr[MAX_ARGS], envp_ptr[MAX_ARGS];
-    usize argv_len[MAX_ARGS], envp_len[MAX_ARGS];
-    int argc, envc;
-    ret = count_user_vector(argv, argv_ptr, &argc);
-    if (ret != 0)
-        goto fail;
-    ret = count_user_vector(envp, envp_ptr, &envc);
-    if (ret != 0)
-        goto fail;
-
-    usize argument_bytes = 0;
-    for (int i = 0; i < argc; i++) {
-        usize len;
-        ret = user_string_length((char *)argv_ptr[i], MAX_ARG_BYTES + 1, &len);
-        if (ret != 0)
-            goto fail;
-        if (len > MAX_ARG_BYTES) {
-            ret = -E2BIG;
-            goto fail;
-        }
-        if (len > ARG_MAX_BYTES - argument_bytes) {
-            ret = -E2BIG;
-            goto fail;
-        }
-        argument_bytes += len;
-        argv_len[i] = len;
-    }
-    for (int i = 0; i < envc; i++) {
-        usize len;
-        ret = user_string_length((char *)envp_ptr[i], MAX_ARG_BYTES + 1, &len);
-        if (ret != 0)
-            goto fail;
-        if (len > MAX_ARG_BYTES) {
-            ret = -E2BIG;
-            goto fail;
-        }
-        if (len > ARG_MAX_BYTES - argument_bytes) {
-            ret = -E2BIG;
-            goto fail;
-        }
-        argument_bytes += len;
-        envp_len[i] = len;
-    }
-
     /* Build the AArch64 startup stack in the new address space. */
     u64 sp = USER_STACK_TOP;
     struct section *stack = kalloc(sizeof(*stack));
@@ -273,7 +270,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
         goto fail;
     }
     memset(stack, 0, sizeof(*stack));
-    stack->flags = ST_ANON;
+    stack->flags = ST_ANON | ST_BUILD;
     stack->begin = USER_STACK_BOTTOM;
     stack->end = USER_STACK_TOP;
     stack->length = USER_STACK_TOP - USER_STACK_BOTTOM;
@@ -356,6 +353,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
         goto fail;
     }
     kfree(words);
+    stack->flags &= ~ST_BUILD;
 
     /* No further executable reads are needed. Drop its inode lock before
      * CLOEXEC descriptors are closed (one may refer to this same inode). */

@@ -59,7 +59,7 @@ isize console_read(Inode *ip, char *dst, isize n)
                  * Return buffered bytes first, then report persistent EOF. */
                 return got;
             }
-            if (copyout(&thisproc()->pgdir, dst + got, &c, 1) != 0)
+            if (copyout_prepared(&thisproc()->pgdir, dst + got, &c, 1) != 0)
                 return got > 0 ? got : -EFAULT;
             got++;
             /* A completed line ends the read: stdio callers (fgets) need

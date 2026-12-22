@@ -185,7 +185,8 @@ isize file_read(struct file* f, char* addr, isize n) {
             usize got = inodes.read(f->ip, (u8 *)kbuf, f->off, chunk);
             if (got > 0)
                 shared_page_read(f->ip, f->off, kbuf, got);
-            if (got > 0 && copyout(pd, addr + total, kbuf, got) != 0) {
+            if (got > 0 &&
+                copyout_prepared(pd, addr + total, kbuf, got) != 0) {
                 ret = total > 0 ? total : -EFAULT;
                 break;
             }
@@ -240,7 +241,7 @@ isize file_write(struct file* f, char* addr, isize n) {
         }
         while (kbuf != NULL && total < n) {
             usize chunk = MIN((usize)(n - total), (usize)FILE_IO_CHUNK);
-            if (copyin(pd, kbuf, addr + total, chunk) != 0) {
+            if (copyin_prepared(pd, kbuf, addr + total, chunk) != 0) {
                 ret = total > 0 ? total : -EFAULT;
                 break;
             }

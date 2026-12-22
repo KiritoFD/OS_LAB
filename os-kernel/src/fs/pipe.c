@@ -8,25 +8,6 @@
 #include <errno.h>
 #include <fcntl.h>
 
-// copy `len` bytes from user address `va` into kernel buffer `p`.
-static int pipe_copyin(u64 va, void *p, usize len) {
-    u8 *dst = p;
-    while (len > 0) {
-        PTEntriesPtr pte = get_pte(&thisproc()->pgdir, va, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
-            return -1;
-        u8 *src = (u8 *)P2K(PTE_ADDRESS(*pte)) + (va & 0xfff);
-        usize n = PAGE_SIZE - (va & 0xfff);
-        if (n > len)
-            n = len;
-        memcpy(dst, src, n);
-        dst += n;
-        va += n;
-        len -= n;
-    }
-    return 0;
-}
-
 void init_pipe(Pipe *pi)
 {
     init_spinlock(&pi->lock);
@@ -129,7 +110,8 @@ int pipe_write(Pipe *pi, u64 addr, int n, bool nonblock)
         usize room = PIPE_SIZE - (pi->nwrite - pi->nread);
         usize chunk = MIN(room, (usize)(n - written));
         release_spinlock(&pi->lock);
-        if (pipe_copyin(addr + written, buf, chunk) != 0)
+        if (copyin_prepared(&thisproc()->pgdir, buf,
+                            (void *)(addr + written), chunk) != 0)
             return written > 0 ? written : -EFAULT;
 
         acquire_spinlock(&pi->lock);
@@ -179,7 +161,8 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
         usize i = pi->nread % PIPE_SIZE;
         char ch = pi->data[i];
         /* Do not consume input when the destination is invalid. */
-        if (copyout(&thisproc()->pgdir, (void *)(addr + read), &ch, 1) != 0) {
+        if (copyout_prepared(&thisproc()->pgdir, (void *)(addr + read), &ch,
+                             1) != 0) {
             release_spinlock(&pi->lock);
             return read > 0 ? read : -EFAULT;
         }
