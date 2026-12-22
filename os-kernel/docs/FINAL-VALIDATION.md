@@ -2,7 +2,7 @@
 
 This file is intentionally initialized with no PASS claims. Each gate will be filled only after running its command against the final integration commit and preserving the raw log, environment, image hash, CPU profile and exit status.
 
-M0 baseline note: the preserved dirty main snapshot currently fails compilation before G00 can start; see `docs/logs/m0-dirty-build.log`. This is a baseline FAIL/diagnostic, not a release-gate result.
+M0 baseline notes: both the preserved dirty main snapshot (`m0-dirty-build.log`) and the clean integration worktree (`m0-clean-image.log`) currently fail compilation before G00 can start. The first has a missing `shared_page_get` forward declaration; the clean tracked tree has a `kill()` declaration conflict from `<sys/wait.h>`. `m0-clean-libc.log` confirms libc built successfully. These are baseline FAIL/diagnostics, not release-gate results.
 
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|

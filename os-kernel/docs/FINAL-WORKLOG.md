@@ -26,6 +26,10 @@ cmake --build build --target image -j4
 
 Result: FAIL, before image generation. `docs/logs/m0-dirty-build.log` records the real compiler output: `paging.c` reports an implicit declaration of `shared_page_get`, followed by `static declaration ... follows non-static declaration` and `-Werror` termination. No QEMU result is claimed for this dirty snapshot.
 
+### Clean integration baseline
+
+The tracked integration worktree was configured in WSL at `/mnt/c/Users/xy/.local/share/opencode/worktree/e6d989/final-integration/os-kernel`, with a separate `build/` and generated image path. `libc` built successfully, then `cmake --build build --target image -j4` failed at `sysproc.c`: including `<sys/wait.h>` introduces musl `kill(pid_t,int)` which conflicts with the kernel's existing `kill(int)` declaration from `proc.h`. Raw logs are `docs/logs/m0-clean-libc.log` and `docs/logs/m0-clean-image.log`; this is a compile failure, no QEMU was run.
+
 ### Rules
 
 - Main Agent owns cross-module interfaces, lock order, integration and final release.
