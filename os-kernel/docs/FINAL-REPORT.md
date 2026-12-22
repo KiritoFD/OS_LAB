@@ -19,8 +19,9 @@ fresh native-WSL source snapshots and independent disk images.
 - Host FS verification: cache 23/23, inode 8/8, file I/O, file-table exhaustion
   and concurrency, and 22/22 cache crash cuts passed.
 - Delivery audit, image-capacity scenarios and harness negative tests passed;
-  logs are `audit-1e466a3.log`, `capacity-1e466a3.log` and
-  `harness-selftest-1e466a3.log`.
+  current-HEAD logs are `audit-441beb1.log` and
+  `harness-selftest-441beb1.log`; capacity cases are in
+  `capacity-1e466a3.log`.
 - CPU profiles: the exact extended Final passed on four, two and one CPUs. The
   initial two-CPU attempt expired during the built-in disk check at the old
   60-second limit; the corrected 180-second boot-ready profile passed.
