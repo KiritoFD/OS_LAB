@@ -1,25 +1,27 @@
 .arch armv8-a+simd
 
 .macro CHECK_ZERO reg, scratch
-    movi v\scratch\().16b, #0
-    cmeq v\scratch\().16b, v\reg\().16b, v\scratch\().16b
-    umov x10, v\scratch\().d[0]
-    cmn x10, #1
-    b.ne .Lfail
-    umov x10, v\scratch\().d[1]
-    cmn x10, #1
-    b.ne .Lfail
+    umov x10, v\reg\().d[0]
+    cbz x10, .Lzero0\@
+    mov x0, #(\reg + 40)
+    b .Lexit
+.Lzero0\@:
+    umov x10, v\reg\().d[1]
+    cbz x10, .Lzero1\@
+    mov x0, #(\reg + 40)
+    b .Lexit
+.Lzero1\@:
 .endm
 
 .global _start
 _start:
-    cbnz x23, .Lfail
+    cbnz x23, .Lfail_x23
     mrs x10, tpidr_el0
-    cbnz x10, .Lfail
+    cbnz x10, .Lfail_tls
     mrs x10, fpcr
-    cbnz x10, .Lfail
+    cbnz x10, .Lfail_fpcr
     mrs x10, fpsr
-    cbnz x10, .Lfail
+    cbnz x10, .Lfail_fpsr
 
     CHECK_ZERO 31, 30
     CHECK_ZERO 30, 31
@@ -64,18 +66,25 @@ _start:
 
 .Lfail:
     mov x0, #2
-    adr x1, fail_message
-    mov x2, #20
-    mov x8, #64
-    svc #0
-    mov x0, #1
+    b .Lexit
+.Lfail_tls:
+    mov x0, #30
+    b .Lexit
+.Lfail_fpcr:
+    mov x0, #31
+    b .Lexit
+.Lfail_fpsr:
+    mov x0, #32
+    b .Lexit
 .Lexit:
     mov x8, #93
     svc #0
     brk #0
 
+.Lfail_x23:
+    mov x0, #23
+    b .Lexit
+
 .section .rodata
 pass_message:
     .ascii "execstateprobe PASS\n"
-fail_message:
-    .ascii "execstateprobe FAIL\n"

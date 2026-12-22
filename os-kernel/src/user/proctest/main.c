@@ -406,9 +406,13 @@ static int exec_state_reset_test(void)
     }
 
     int status;
-    return check(waitpid(pid, &status, 0) == pid && WIFEXITED(status) &&
-                     WEXITSTATUS(status) == 0,
-                 "Exec resets TLS/SIMD/FP at new entry");
+    if (waitpid(pid, &status, 0) != pid || !WIFEXITED(status))
+        return check(0, "wait for Exec state-reset child");
+    if (WEXITSTATUS(status) != 0) {
+        printf("execstateprobe exit=%d\n", WEXITSTATUS(status));
+        return check(0, "Exec resets TLS/SIMD/FP at new entry");
+    }
+    return 0;
 }
 
 int main(void)
