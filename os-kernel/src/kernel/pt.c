@@ -90,6 +90,9 @@ void attach_pgdir(struct pgdir *pgdir)
         arch_set_ttbr0(K2P(&invalid_pt));
 }
 
+static int copyout_checked(struct pgdir *pd, void *va, const void *p,
+                           usize len, bool prepared);
+
 void vmmap(struct pgdir *pd, u64 va, void *ka, u64 flags)
 {
     PTEntriesPtr pte = get_pte(pd, va, true);
@@ -102,17 +105,19 @@ void vmmap(struct pgdir *pd, u64 va, void *ka, u64 flags)
  * Allocate physical pages if required.
  */
 static int copyout_checked(struct pgdir *pd, void *va, const void *p,
-                           usize len)
+                           usize len, bool prepared)
 {
     const u8 *src = p;
     u64 addr = (u64)va;
-    if (vm_prepare_user_range(pd, addr, len, VM_ACCESS_WRITE) != 0)
+    int ret = prepared
+                  ? vm_check_resident_range(pd, addr, len, VM_ACCESS_WRITE)
+                  : vm_prepare_user_range(pd, addr, len, VM_ACCESS_WRITE);
+    if (ret != 0)
         return -1;
     while (len > 0) {
         PTEntriesPtr pte = get_pte(pd, addr, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
-            (*pte & PTE_RO))
-            return -1;
+        ASSERT(pte != NULL && (*pte & PTE_VALID) && (*pte & PTE_USER) &&
+               !(*pte & PTE_RO));
         u8 *dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff);
         usize n = PAGE_SIZE - (addr & 0xfff);
         if (n > len)
@@ -127,25 +132,45 @@ static int copyout_checked(struct pgdir *pd, void *va, const void *p,
 
 int copyout(struct pgdir *pd, void *va, void *p, usize len)
 {
-    return copyout_checked(pd, va, p, len);
+    return copyout_checked(pd, va, p, len, false);
+}
+
+int copyout_prepared(struct pgdir *pd, void *va, const void *p, usize len)
+{
+    return copyout_checked(pd, va, p, len, true);
 }
 
 int copyout_build(struct pgdir *pd, void *va, const void *p, usize len)
 {
-    return copyout_checked(pd, va, p, len);
+    u64 begin = (u64)va;
+    if (pd == NULL || (len != 0 && (begin == 0 || begin >= USER_TOP ||
+                                    len > USER_TOP - begin)))
+        return -1;
+    u64 end = begin + len;
+    for (u64 current = begin; current < end; ) {
+        struct section *s = section_at(pd, current);
+        if (s == NULL || !(s->flags & ST_BUILD) ||
+            !(s->prot & VM_PROT_WRITE) || (s->flags & ST_NONE))
+            return -1;
+        current = MIN(end, s->end);
+    }
+    return copyout_checked(pd, va, p, len, false);
 }
 
 /* Copy len bytes from user address va into the kernel buffer dst. */
-int copyin(struct pgdir *pd, void *dst, void *va, usize len)
+static int copyin_checked(struct pgdir *pd, void *dst, void *va, usize len,
+                          bool prepared)
 {
     u8 *out = dst;
     u64 addr = (u64)va;
-    if (vm_prepare_user_range(pd, addr, len, VM_ACCESS_READ) != 0)
+    int ret = prepared
+                  ? vm_check_resident_range(pd, addr, len, VM_ACCESS_READ)
+                  : vm_prepare_user_range(pd, addr, len, VM_ACCESS_READ);
+    if (ret != 0)
         return -1;
     while (len > 0) {
         PTEntriesPtr pte = get_pte(pd, addr, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
-            return -1;
+        ASSERT(pte != NULL && (*pte & PTE_VALID) && (*pte & PTE_USER));
         u8 *src = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff);
         usize n = PAGE_SIZE - (addr & 0xfff);
         if (n > len)
@@ -156,4 +181,14 @@ int copyin(struct pgdir *pd, void *dst, void *va, usize len)
         len -= n;
     }
     return 0;
+}
+
+int copyin(struct pgdir *pd, void *dst, void *va, usize len)
+{
+    return copyin_checked(pd, dst, va, len, false);
+}
+
+int copyin_prepared(struct pgdir *pd, void *dst, void *va, usize len)
+{
+    return copyin_checked(pd, dst, va, len, true);
 }

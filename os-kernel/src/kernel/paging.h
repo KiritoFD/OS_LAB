@@ -12,6 +12,7 @@
 #define ST_EXEC (1 << 6)   /* instruction fetch permitted; otherwise NX. */
 #define ST_NONE (1 << 7)   /* PROT_NONE: retain the VMA, not resident access. */
 #define ST_MMAP (1 << 8)   /* User-created mmap VMA, replaceable by MAP_FIXED. */
+#define ST_BUILD (1 << 9)  /* Exec-only authorized initial stack construction. */
 #define ST_TEXT (ST_FILE | ST_RO | ST_EXEC)
 #define ST_DATA ST_FILE
 #define ST_BSS ST_FILE
@@ -61,6 +62,8 @@ struct section *section_at(struct pgdir *pd, u64 va);
 bool user_mapping_writable(struct pgdir *pd, u64 va);
 int resolve_user_cow(struct pgdir *pd, u64 va);
 int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access);
+int vm_check_resident_range(struct pgdir *pd, u64 va, usize len,
+                            unsigned access);
 int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access);
 int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
                           unsigned access);

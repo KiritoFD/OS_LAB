@@ -1,5 +1,7 @@
 #include <fcntl.h>
 #include <errno.h>
+#include <limits.h>
+#include <common/os_stats.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +57,11 @@ static void vm_bonus_test(void)
     int fd = open(path, O_CREAT | O_TRUNC | O_RDWR);
     if (fd < 0 || write(fd, payload, sizeof(payload)) != sizeof(payload))
         err("create VM bonus backing file");
+    off_t near_limit = (off_t)((u64)LLONG_MAX & ~(u64)(PGSIZE - 1));
+    errno = 0;
+    if (mmap(NULL, 1, PROT_READ, MAP_PRIVATE, fd, near_limit) != MAP_FAILED ||
+        errno != EOVERFLOW)
+        err("rounded file mmap offset overflow was accepted");
     if (lseek(fd, 0, SEEK_SET) != 0)
         err("rewind VM bonus backing file");
 
@@ -73,16 +80,26 @@ static void vm_bonus_test(void)
         err("write from untouched file mapping");
     close(copied_fd);
 
-    char *cross_page = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+    static struct os_stats_v1 stats;
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("warm versioned physical-memory stats");
+
+    char *cross_page = mmap(NULL, 2 * PGSIZE, PROT_READ | PROT_WRITE,
                             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (cross_page == MAP_FAILED)
+    if (cross_page == MAP_FAILED ||
+        munmap(cross_page + PGSIZE, PGSIZE) != 0)
         err("map cross-page validation buffer");
-    long pages_before = syscall(500);
+    u64 free_before_invalid = stats.page_free;
     if (read(fd, cross_page + PGSIZE - 4, sizeof(payload)) != -1 ||
-        errno != EFAULT || syscall(500) != pages_before)
+        errno != EFAULT ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free != free_before_invalid)
         err("invalid cross-page output created a partial mapping");
     if (read(fd, (void *)0x20000000ull, sizeof(payload)) != -1 ||
-        errno != EFAULT || syscall(500) != pages_before)
+        errno != EFAULT ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free != free_before_invalid)
         err("invalid syscall output created user pages");
     if (lseek(fd, 0, SEEK_SET) != 0 ||
         read(fd, cross_page, sizeof(payload)) != sizeof(payload) ||
@@ -123,6 +140,22 @@ static void vm_bonus_test(void)
         private_anon[7] != 0)
         err("private anonymous DONTNEED did not refault zero");
 
+    char *resident_probe = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (resident_probe == MAP_FAILED ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("prepare resident-page accounting probe");
+    u64 free_before_touch = stats.page_free;
+    resident_probe[0] = 1;
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free >= free_before_touch)
+        err("resident allocation did not decrement page_free");
+    u64 free_after_touch = stats.page_free;
+    if (madvise(resident_probe, PGSIZE, MADV_DONTNEED) != 0 ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free <= free_after_touch)
+        err("DONTNEED did not restore a resident physical page");
+
     char *shared = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
                         MAP_SHARED, fd, 0);
     if (shared == MAP_FAILED)
@@ -152,25 +185,82 @@ static void vm_bonus_test(void)
     if (private == MAP_FAILED)
         err("map private file for madvise");
     private[0] = 'P';
+    if (lseek(fd, 0, SEEK_SET) != 0 || read(fd, &first, 1) != 1 ||
+        first != 'V')
+        err("MAP_PRIVATE write changed the backing file");
     if (madvise(private, PGSIZE, MADV_DONTNEED) != 0 || private[0] != 'V')
         err("madvise did not reload private file page");
+    if (private[sizeof(payload)] != 0 || private[PGSIZE - 1] != 0)
+        err("last partial file-backed page was not zero-filled after EOF");
+
+    char *after_eof = mmap(NULL, 2 * PGSIZE, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (after_eof == MAP_FAILED)
+        err("map full page beyond file EOF");
+    int eof_child = fork();
+    if (eof_child < 0)
+        err("fork full page beyond EOF fault test");
+    if (eof_child == 0) {
+        volatile char value = after_eof[PGSIZE];
+        (void)value;
+        exit(0);
+    }
+    if (waitpid(eof_child, &status, 0) != eof_child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) == 0)
+        err("full file-backed page beyond EOF did not fault");
 
     char *anon = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
                       MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (anon == MAP_FAILED)
         err("map shared anonymous backing");
+    int ready[2], release[2];
+    if (pipe(ready) != 0 || pipe(release) != 0)
+        err("create shared-anonymous DONTNEED gates");
     int child = fork();
     if (child < 0)
         err("fork untouched shared anonymous mapping");
     if (child == 0) {
+        close(ready[0]);
+        close(release[1]);
         anon[13] = 0x6d;
-        exit(0);
+        char token = 'R';
+        if (write(ready[1], &token, 1) != 1 || read(release[0], &token, 1) != 1)
+            exit(1);
+        close(ready[1]);
+        close(release[0]);
+        exit(anon[13] == 0x6d ? 0 : 1);
     }
-    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
-        WEXITSTATUS(status) != 0 || anon[13] != 0x6d)
+    close(ready[1]);
+    close(release[0]);
+    char token;
+    if (read(ready[0], &token, 1) != 1 || token != 'R')
+        err("shared-anonymous child did not publish its write");
+    if (anon[13] != 0x6d)
         err("shared anonymous mapping lost pre-fault fork data");
-    if (madvise(anon, PGSIZE, MADV_DONTNEED) != 0 || anon[13] != 0x6d)
-        err("shared anonymous DONTNEED damaged another alias");
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("read VM stats before shared-anonymous refault");
+    u64 faults_before_anon_refault = stats.vm_translation_faults;
+    if (madvise(anon, PGSIZE, MADV_DONTNEED) != 0 || anon[13] != 0x6d ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.vm_translation_faults <= faults_before_anon_refault)
+        err("shared anonymous DONTNEED did not drop and refault this alias");
+    token = 'G';
+    if (write(release[1], &token, 1) != 1 ||
+        waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0)
+        err("shared-anonymous discard erased the child alias");
+    close(ready[0]);
+    close(release[1]);
+
+    char *middle_unmap = mmap(NULL, 3 * PGSIZE, PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (middle_unmap == MAP_FAILED)
+        err("map middle-page unmap range");
+    middle_unmap[0] = 0x31;
+    middle_unmap[PGSIZE] = 0x32;
+    middle_unmap[2 * PGSIZE] = 0x33;
+    if (munmap(middle_unmap + PGSIZE, PGSIZE) != 0 ||
+        middle_unmap[0] != 0x31 || middle_unmap[2 * PGSIZE] != 0x33)
+        err("middle-page unmap damaged adjacent pages");
 
     int guard_child = fork();
     if (guard_child < 0)
@@ -224,13 +314,39 @@ static void vm_bonus_test(void)
             MAP_FAILED || errno != EEXIST || fixed[0] != 0)
         err("MAP_FIXED_NOREPLACE replaced an existing mapping");
 
-    if (munmap(fixed, PGSIZE) || munmap(executable, PGSIZE) ||
+    if (munmap(fixed, PGSIZE) || munmap(after_eof, 2 * PGSIZE) ||
+        munmap(middle_unmap, PGSIZE) ||
+        munmap(resident_probe, PGSIZE) ||
+        munmap(middle_unmap + 2 * PGSIZE, PGSIZE) ||
+        munmap(executable, PGSIZE) ||
         munmap(private_anon, PGSIZE) || munmap(anon, PGSIZE) ||
         munmap(private, PGSIZE) || munmap(shared, PGSIZE) ||
         munmap(protected, 3 * PGSIZE) || munmap(cross_page, PGSIZE) ||
         munmap(lazy_in, PGSIZE) ||
         munmap(lazy_out, PGSIZE))
         err("release VM bonus mappings");
+
+    char *reuse_addr = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (reuse_addr == MAP_FAILED)
+        err("map page-table reuse warmup");
+    reuse_addr[0] = 1;
+    if (munmap(reuse_addr, PGSIZE) != 0 ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("warm repeated mmap/unmap accounting");
+    u64 free_before_reuse = stats.page_free;
+    for (int i = 0; i < 10000; i++) {
+        char *mapping = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (mapping != reuse_addr)
+            err("10000-cycle mmap VMA reuse");
+        mapping[0] = (char)i;
+        if (munmap(mapping, PGSIZE) != 0)
+            err("10000-cycle mmap VMA/page-table reuse");
+    }
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free != free_before_reuse)
+        err("repeated mmap/unmap leaked physical page tables");
     close(fd);
     unlink(path);
     unlink("mmap.vm-copy");

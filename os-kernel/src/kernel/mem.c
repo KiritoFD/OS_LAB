@@ -51,6 +51,8 @@ static u32 user_page_refs[NPAGE];
 
 static SpinLock page_lock;
 static void *page_free_list;    /* head of the reclaimed frames */
+static u64 page_free_list_count;
+static u64 page_first_page;      /* first frame managed by this allocator */
 static u64 page_first_unused;   /* first frame never handed out (physical) */
 
 /* Physical page number of a kernel virtual address, in [0, NPAGE). */
@@ -65,7 +67,9 @@ void kinit()
     init_spinlock(&page_lock);
 
     page_free_list = NULL;
-    page_first_unused = round_up((u64)K2P((u64)end), PAGE_SIZE);
+    page_free_list_count = 0;
+    page_first_page = round_up((u64)K2P((u64)end), PAGE_SIZE);
+    page_first_unused = page_first_page;
 }
 
 void *kalloc_page()
@@ -76,6 +80,7 @@ void *kalloc_page()
     if (page_free_list) {
         p = page_free_list;
         page_free_list = *(void **)p;
+        page_free_list_count--;
     } else if (page_first_unused < PHYSTOP) {
         p = (void *)P2K(page_first_unused);
         page_first_unused += PAGE_SIZE;
@@ -100,6 +105,7 @@ void kfree_page(void *p)
     acquire_spinlock(&page_lock);
     *(void **)p = page_free_list;
     page_free_list = p;
+    page_free_list_count++;
     release_spinlock(&page_lock);
 
     decrement_rc(&kalloc_page_cnt);
@@ -191,6 +197,18 @@ void kfree(void *ptr)
 u64 left_page_cnt()
 {
     return (PHYSTOP - page_first_unused) / PAGE_SIZE;
+}
+
+/* Snapshot the frames managed by the allocator, including reclaimed frames.
+ * Keep both values under page_lock so an allocation/free cannot be counted in
+ * neither or both sides of the snapshot. */
+void physical_page_stats(u64 *total, u64 *free)
+{
+    acquire_spinlock(&page_lock);
+    *total = (PHYSTOP - page_first_page) / PAGE_SIZE;
+    *free = page_free_list_count +
+            (PHYSTOP - page_first_unused) / PAGE_SIZE;
+    release_spinlock(&page_lock);
 }
 
 /* A single shared zero page, used for anonymous COW / swap mappings. */
