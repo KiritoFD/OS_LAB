@@ -3,23 +3,17 @@
 #include <fcntl.h>
 #include <common/string.h>
 #include <common/defines.h>
-#include <kernel/console.h>
 #include <kernel/proc.h>
 #include <kernel/sched.h>
-#include <kernel/syscall.h>
 #include <kernel/pt.h>
 #include <kernel/mem.h>
 #include <kernel/paging.h>
-#include <kernel/printk.h>
-#include <aarch64/intrinsic.h>
-#include <aarch64/trap.h>
 #include <fs/file.h>
 #include <fs/inode.h>
 
-extern int fdalloc(struct file *f);
-
 #define MAX_ARGS 16
 #define MAX_ARG_BYTES 2048
+#define ARG_MAX_BYTES 8192
 #define USER_STACK_TOP 0x1000000ull
 #define USER_STACK_BOTTOM 0x800000ull
 
@@ -28,6 +22,8 @@ static int copy_user_bytes(struct pgdir *pd, const void *src, void *dst,
 {
     u8 *out = dst;
     u64 addr = (u64)src;
+    if (len != 0 && (addr == 0 || addr >= USER_TOP || len > USER_TOP - addr))
+        return -EFAULT;
     while (len != 0) {
         PTEntriesPtr pte = get_pte(pd, addr, false);
         if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
@@ -43,36 +39,44 @@ static int copy_user_bytes(struct pgdir *pd, const void *src, void *dst,
     return 0;
 }
 
-static int copy_user_string(const char *src, char *dst, usize cap,
-                            usize *result_len)
+static int user_string_length(const char *src, usize cap, usize *result_len)
 {
-    usize len = user_strlen(src, cap);
-    if (len == 0)
-        return -EFAULT;
-    /* user_strlen() includes the terminating NUL in its result. */
-    if (len >= cap)
+    u64 addr = (u64)src;
+    if (cap == 0)
         return -E2BIG;
-    int ret = copy_user_bytes(&thisproc()->pgdir, src, dst, len);
-    if (ret != 0)
-        return ret;
-    *result_len = len;
-    return 0;
+    for (usize i = 0; i < cap; i++) {
+        char c;
+        if (copy_user_bytes(&thisproc()->pgdir, (void *)(addr + i), &c, 1) != 0)
+            return -EFAULT;
+        if (c == '\0') {
+            *result_len = i + 1;
+            return 0;
+        }
+    }
+    return -E2BIG;
 }
 
-static int count_user_vector(char *const *vector, int *count)
+static int count_user_vector(char *const *vector, u64 *values, int *count)
 {
     int n = 0;
     if (vector == NULL) {
         *count = 0;
         return 0;
     }
-    while (1) {
-        if (!user_readable(&vector[n], sizeof(char *)))
+    u64 base = (u64)vector;
+    while (n <= MAX_ARGS) {
+        if (base == 0 || base >= USER_TOP ||
+            (u64)(n + 1) > (USER_TOP - base) / sizeof(char *))
             return -EFAULT;
-        if (vector[n] == NULL)
+        char *value;
+        if (copy_user_bytes(&thisproc()->pgdir, (void *)(base + n * sizeof(char *)),
+                            &value, sizeof(value)) != 0)
+            return -EFAULT;
+        if (value == NULL)
             break;
         if (n == MAX_ARGS)
             return -E2BIG;
+        values[n] = (u64)value;
         n++;
     }
     *count = n;
@@ -84,10 +88,12 @@ int execve(const char *path, char *const argv[], char *const envp[])
     Proc *p = thisproc();
     char kpath[256];
     usize path_len;
-    int ret = copy_user_string(path, kpath, sizeof(kpath), &path_len);
+    int ret = user_string_length(path, sizeof(kpath), &path_len);
     if (ret != 0)
         return ret;
-    (void)path_len;
+    ret = copy_user_bytes(&p->pgdir, path, kpath, path_len);
+    if (ret != 0)
+        return ret;
 
     Inode *ip = namei(kpath, NULL);
     if (ip == NULL)
@@ -108,6 +114,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
         ehdr.e_ident[EI_VERSION] != EV_CURRENT ||
         ehdr.e_type != ET_EXEC || ehdr.e_machine != EM_AARCH64 ||
         ehdr.e_version != EV_CURRENT || ehdr.e_phentsize != sizeof(Elf64_Phdr) ||
+        ehdr.e_ehsize != sizeof(Elf64_Ehdr) ||
         ehdr.e_phnum == 0 || ehdr.e_phnum > 8) {
         ret = -ENOEXEC;
         goto fail;
@@ -115,28 +122,53 @@ int execve(const char *path, char *const argv[], char *const envp[])
 
     Elf64_Phdr phdr[8];
     usize phsz = (usize)ehdr.e_phnum * sizeof(Elf64_Phdr);
+    usize file_size = ip->entry.num_bytes;
+    if (ehdr.e_phoff > file_size || phsz > file_size - ehdr.e_phoff) {
+        ret = -ENOEXEC;
+        goto fail;
+    }
     if (inodes.read(ip, (u8 *)phdr, ehdr.e_phoff, phsz) != phsz) {
         ret = -ENOEXEC;
         goto fail;
     }
 
     bool entry_mapped = false;
+    bool phdr_mapped = false;
+    u64 phdr_addr = 0;
     for (int i = 0; i < ehdr.e_phnum; i++) {
+        if (phdr[i].p_type == PT_INTERP || phdr[i].p_type == PT_DYNAMIC) {
+            ret = -ENOEXEC;
+            goto fail;
+        }
         if (phdr[i].p_type != PT_LOAD)
             continue;
         u64 vaddr = phdr[i].p_vaddr;
         u64 memsz = phdr[i].p_memsz;
         u64 filesz = phdr[i].p_filesz;
-        if (vaddr == 0 || vaddr >= USER_TOP || memsz < filesz ||
+        u64 align = phdr[i].p_align;
+        if (vaddr == 0 || vaddr >= HEAP_BASE || memsz < filesz ||
+            memsz > HEAP_BASE - vaddr ||
             memsz > USER_TOP - vaddr || filesz > USER_TOP - vaddr ||
-            phdr[i].p_offset > USER_TOP ||
-            filesz > USER_TOP - phdr[i].p_offset) {
+            phdr[i].p_offset > file_size || filesz > file_size - phdr[i].p_offset ||
+            (align > 1 && ((align & (align - 1)) != 0 ||
+                           (vaddr & (align - 1)) !=
+                               (phdr[i].p_offset & (align - 1)))) ||
+            (memsz != 0 && (vaddr < USER_STACK_TOP &&
+                            vaddr + memsz > USER_STACK_BOTTOM))) {
             ret = -ENOEXEC;
             goto fail;
         }
+        if (memsz == 0)
+            continue;
         if (ehdr.e_entry >= vaddr && ehdr.e_entry < vaddr + memsz &&
             (phdr[i].p_flags & PF_X))
             entry_mapped = true;
+        if (ehdr.e_phoff >= phdr[i].p_offset &&
+            phsz <= filesz &&
+            ehdr.e_phoff - phdr[i].p_offset <= filesz - phsz) {
+            phdr_addr = vaddr + (ehdr.e_phoff - phdr[i].p_offset);
+            phdr_mapped = true;
+        }
 
         u64 seg_end = vaddr + memsz;
         u64 file_end = vaddr + filesz;
@@ -187,42 +219,51 @@ int execve(const char *path, char *const argv[], char *const envp[])
         sec->end = PAGE_BASE((seg_end + PAGE_SIZE - 1));
         _insert_into_list(&new_pgdir.section_head, &sec->stnode);
     }
-    if (!entry_mapped) {
+    if (!entry_mapped || (ehdr.e_entry & 3) != 0) {
         ret = -ENOEXEC;
         goto fail;
     }
+    u64 argv_ptr[MAX_ARGS], envp_ptr[MAX_ARGS];
+    usize argv_len[MAX_ARGS], envp_len[MAX_ARGS];
     int argc, envc;
-    ret = count_user_vector(argv, &argc);
+    ret = count_user_vector(argv, argv_ptr, &argc);
     if (ret != 0)
         goto fail;
-    ret = count_user_vector(envp, &envc);
+    ret = count_user_vector(envp, envp_ptr, &envc);
     if (ret != 0)
         goto fail;
 
-    u64 argv_ptr[MAX_ARGS], envp_ptr[MAX_ARGS];
-    usize argv_len[MAX_ARGS], envp_len[MAX_ARGS];
+    usize argument_bytes = 0;
     for (int i = 0; i < argc; i++) {
         usize len;
-        ret = copy_user_string(argv[i], kpath, MAX_ARG_BYTES + 1, &len);
+        ret = user_string_length((char *)argv_ptr[i], MAX_ARG_BYTES + 1, &len);
         if (ret != 0)
             goto fail;
         if (len > MAX_ARG_BYTES) {
             ret = -E2BIG;
             goto fail;
         }
-        argv_ptr[i] = (u64)argv[i];
+        if (len > ARG_MAX_BYTES - argument_bytes) {
+            ret = -E2BIG;
+            goto fail;
+        }
+        argument_bytes += len;
         argv_len[i] = len;
     }
     for (int i = 0; i < envc; i++) {
         usize len;
-        ret = copy_user_string(envp[i], kpath, MAX_ARG_BYTES + 1, &len);
+        ret = user_string_length((char *)envp_ptr[i], MAX_ARG_BYTES + 1, &len);
         if (ret != 0)
             goto fail;
         if (len > MAX_ARG_BYTES) {
             ret = -E2BIG;
             goto fail;
         }
-        envp_ptr[i] = (u64)envp[i];
+        if (len > ARG_MAX_BYTES - argument_bytes) {
+            ret = -E2BIG;
+            goto fail;
+        }
+        argument_bytes += len;
         envp_len[i] = len;
     }
 
@@ -230,35 +271,40 @@ int execve(const char *path, char *const argv[], char *const envp[])
     u64 sp = USER_STACK_TOP;
     u64 strp[MAX_ARGS], envstrp[MAX_ARGS];
     /* Copy old user pages -> kernel byte -> new user page. */
+    u8 string_chunk[128];
     for (int i = 0; i < argc; i++) {
         sp -= argv_len[i];
         strp[i] = sp;
-        for (usize j = 0; j < argv_len[i]; j++) {
-            u8 c;
-            ret = copy_user_bytes(&p->pgdir,
-                                  (void *)(argv_ptr[i] + j), &c, 1);
-            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j), &c, 1) != 0) {
+        for (usize j = 0; j < argv_len[i];) {
+            usize n = MIN((usize)sizeof(string_chunk), argv_len[i] - j);
+            ret = copy_user_bytes(&p->pgdir, (void *)(argv_ptr[i] + j),
+                                  string_chunk, n);
+            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j),
+                                    string_chunk, n) != 0) {
                 ret = ret != 0 ? ret : -ENOMEM;
                 goto fail;
             }
+            j += n;
         }
     }
     for (int i = 0; i < envc; i++) {
         sp -= envp_len[i];
         envstrp[i] = sp;
-        for (usize j = 0; j < envp_len[i]; j++) {
-            u8 c;
-            ret = copy_user_bytes(&p->pgdir,
-                                  (void *)(envp_ptr[i] + j), &c, 1);
-            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j), &c, 1) != 0) {
+        for (usize j = 0; j < envp_len[i];) {
+            usize n = MIN((usize)sizeof(string_chunk), envp_len[i] - j);
+            ret = copy_user_bytes(&p->pgdir, (void *)(envp_ptr[i] + j),
+                                  string_chunk, n);
+            if (ret != 0 || copyout(&new_pgdir, (void *)(sp + j),
+                                    string_chunk, n) != 0) {
                 ret = ret != 0 ? ret : -ENOMEM;
                 goto fail;
             }
+            j += n;
         }
     }
 
     sp &= ~15ull;
-    usize stackwords = 1 + (usize)argc + 1 + (usize)envc + 1 + 2;
+    usize stackwords = 1 + (usize)argc + 1 + (usize)envc + 1 + 12;
     sp -= 8 * stackwords;
     sp &= ~15ull;
     u64 *words = kalloc(sizeof(u64) * stackwords);
@@ -274,7 +320,17 @@ int execve(const char *path, char *const argv[], char *const envp[])
     for (int i = 0; i < envc; i++)
         words[k++] = envstrp[i];
     words[k++] = 0;
-    words[k++] = 0; /* AT_NULL */
+    words[k++] = AT_PHDR;
+    words[k++] = phdr_mapped ? phdr_addr : 0;
+    words[k++] = AT_PHENT;
+    words[k++] = sizeof(Elf64_Phdr);
+    words[k++] = AT_PHNUM;
+    words[k++] = ehdr.e_phnum;
+    words[k++] = AT_PAGESZ;
+    words[k++] = PAGE_SIZE;
+    words[k++] = AT_ENTRY;
+    words[k++] = ehdr.e_entry;
+    words[k++] = AT_NULL;
     words[k++] = 0;
     if (copyout(&new_pgdir, (void *)sp, words, 8 * stackwords) != 0) {
         kfree(words);
@@ -325,7 +381,7 @@ int execve(const char *path, char *const argv[], char *const envp[])
     attach_pgdir(&p->pgdir);
 
     UserContext *ctx = p->ucontext;
-    ctx->x0 = ctx->x1 = ctx->x2 = 0;
+    memset(ctx, 0, sizeof(*ctx));
     ctx->sp_el0 = sp;
     ctx->elr_el1 = ehdr.e_entry;
     ctx->spsr_el1 = 0;

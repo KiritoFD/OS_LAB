@@ -47,7 +47,7 @@ void trap_global_handler(UserContext *context)
              * it via exit() instead of taking down the whole kernel. */
             printk("Page fault: unhandled esr=%llx iss=%llx far=%p pid=%d\n",
                    esr, iss, (void *)arch_get_far(), thisproc()->pid);
-            thisproc()->killed = true;
+            __atomic_store_n(&thisproc()->killed, true, __ATOMIC_RELEASE);
         }
     } break;
     case ESR_EC_IABORT_EL1:
@@ -71,8 +71,9 @@ void trap_global_handler(UserContext *context)
      * some subsystem's lock or mid-handler.
      */
     Proc *this = thisproc();
-    if (this->killed && (context->spsr_el1 & SPSR_M_MASK) == SPSR_M_EL0)
-        exit(-1);
+    if (proc_is_killed(this) &&
+        (context->spsr_el1 & SPSR_M_MASK) == SPSR_M_EL0)
+        exit_signal(this->term_signal != 0 ? this->term_signal : 9);
 }
 
 NO_RETURN void trap_error_handler(u64 type)

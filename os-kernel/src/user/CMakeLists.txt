@@ -17,10 +17,11 @@ set(CMAKE_EXE_LINKER_FLAGS "")
 
 # Add targets here if needed
 # Note: you need to add the new executable name to boot/CMakeLists.txt too! Check that
-set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest)
+set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest proctest execprobe)
 
 add_custom_target(user_bin
     DEPENDS ${bin_list})
 foreach(bin ${bin_list})
     add_executable(${bin} ${CMAKE_CURRENT_SOURCE_DIR}/${bin}/main.c)
 endforeach(bin)
+target_sources(proctest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/proctest/contextprobe.S)

@@ -25,7 +25,9 @@ set(user_files "init"
 "mkfs"
 "mkdir"
 "usertests"
-"mmaptest")
+"mmaptest"
+"proctest"
+"execprobe")
 
 foreach(file ${user_files})
     list(APPEND bin_list ../src/user/${file})
