@@ -1,4 +1,4 @@
-WSL-native extended-image QEMU repeat run
+WSL-native extended-image independent IPC runner
 OS_BUILD=/tmp/os-lab-final-ipc/build-extended
-Final-source verification after the clean image build:
 round 1: IPC_QTESTS: OK
+round 2: IPC_QTESTS: OK

@@ -73,11 +73,26 @@ a 4096-byte page-backed ring and does not copy its unrelated VM/FS edits.
 ## Current WSL-native evidence
 
 - Default course image: `OS_EXTENDED_IMAGE=OFF`, 1000 filesystem blocks, only
-  the original course program set installed. Its raw usertests and mmaptest
-  output passed. The preserved `qtests.py` then fails only its historical
-  Console EOF assertion: after `cat < console` consumes Ctrl-D, the test still
-  expects the old persistent EOF behavior to kill/restart the shell. This is
-  inconsistent with the one-shot EOF contract; A5 owns updating that harness.
+  the original course program set installed. The preserved `qtests.py` now
+  validates that `cat < console` returns payload and Ctrl-D to the existing
+  shell, then executes `echo after-eof` and checks its output and prompt. Two
+  consecutive fresh QEMU runs both exited 0 with exactly:
+
+  ```text
+  USERTESTS: OK
+  MMAPTEST: OK
+  SHELL_IO: OK
+  FILESYSTEM_SMOKE: OK
+  DEVICE_FILE: OK
+  CONSOLE_EOF: OK
+  ```
+
+  The marker summary is in `docs/logs/a4-original-qtests-course.log`; raw guest
+  transcripts for the two runs are `docs/logs/a4-qtests-eof-run-1.log` and
+  `docs/logs/a4-qtests-eof-run-2.log`. Both transcripts include
+  `cat < console`, the echoed and cat-written `console-read-payload`, the
+  existing-shell prompt, `echo after-eof`, its actual `after-eof` output, and
+  the following prompt.
 - Extended image: `OS_EXTENDED_IMAGE=ON`, 2048 filesystem blocks, with `ipctest`
   and `tools` installed. `docs/tools/ipc_qtests.py` completed with exact host
   summary `IPC_QTESTS: OK`; its raw PTY guest output (including all PASS lines,

@@ -266,22 +266,26 @@ try:
         print("PRESSURE_COMPLETE segments=%d requested_seconds=%d" %
               (segment, PRESSURE_SECONDS), flush=True)
 
-    # Read through the console inode, then use Ctrl-D to close its input side.
+    # Read through the console inode, then verify Ctrl-D is one-shot: the shell
+    # that launched cat remains usable and executes a fresh command.
     start = len(buf)
     os.write(master, b"cat < console\n")
     require(pump(10, b"cat < console", start),
             "shell did not start reading the console device", bytes(buf[start:]))
     os.write(master, b"console-read-payload\n\x04")
-    require(pump(30, b"init: starting sh", start),
-            "console device read or EOF handling stalled", bytes(buf[start:]))
+    require(pump(30, b"$ ", start),
+            "console device read did not return to the shell prompt",
+            bytes(buf[start:]))
     out = bytes(buf[start:])
     require(out.count(b"console-read-payload") >= 2,
             "console device-file read did not return input beyond UART echo", out)
+    require(b"^D" in out and b"$ " in out,
+            "one-shot Ctrl-D did not leave the current shell usable", out)
     print("FILESYSTEM_SMOKE: OK", flush=True)
     print("DEVICE_FILE: OK", flush=True)
-    require(b"^D" in out and b"init: starting sh" in out,
-            "console Ctrl-D did not terminate and restart the shell", out)
-    require(proc.poll() is None, "QEMU exited after the final guest case", out)
+    out = send(b"echo after-eof\n", 30)
+    require(re.search(rb"(?:^|\n)after-eof\r?\n", out),
+            "shell did not execute a new command after console EOF", out)
     print("CONSOLE_EOF: OK", flush=True)
     require_safe_transcript(bytes(buf))
     image_hash = hashlib.sha256()

@@ -1,0 +1,9 @@
+WSL-native course-image preserved full QEMU runner
+OS_BUILD=/tmp/os-lab-final-ipc/build-course
+Two sequential fresh QEMU invocations, both exit 0:
+USERTESTS: OK
+MMAPTEST: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
