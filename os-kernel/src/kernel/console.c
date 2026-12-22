@@ -75,7 +75,7 @@ isize console_read(Inode *ip, char *dst, isize n)
                 return got;
             }
             cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
-            if (copyout(&thisproc()->pgdir, dst + got, &c, 1) != 0) {
+            if (copyout_prepared(&thisproc()->pgdir, dst + got, &c, 1) != 0) {
                 release_spinlock(&cons.lock);
                 return got > 0 ? got : -EFAULT;
             }

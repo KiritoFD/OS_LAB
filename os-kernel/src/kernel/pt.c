@@ -162,3 +162,53 @@ int copyin(struct pgdir *pd, void *dst, void *va, usize len)
     }
     return 0;
 }
+
+/* Copy only from resident user pages. This is safe under an endpoint or inode
+ * lock after the syscall's range preflight has faulted-in and pinned access. */
+int copyin_prepared(struct pgdir *pd, void *dst, void *va, usize len)
+{
+    u8 *out = dst;
+    u64 addr = (u64)va;
+    if (pd == NULL || (len != 0 && (addr == 0 || addr >= USER_TOP ||
+                                    len > USER_TOP - addr)))
+        return -1;
+    while (len > 0) {
+        PTEntriesPtr pte = get_pte(pd, addr, false);
+        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
+            return -1;
+        u8 *src = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & (PAGE_SIZE - 1));
+        usize n = PAGE_SIZE - (addr & (PAGE_SIZE - 1));
+        if (n > len)
+            n = len;
+        memcpy(out, src, n);
+        out += n;
+        addr += n;
+        len -= n;
+    }
+    return 0;
+}
+
+/* As above, but never allocates page tables or resolves COW. */
+int copyout_prepared(struct pgdir *pd, void *va, const void *src, usize len)
+{
+    const u8 *in = src;
+    u64 addr = (u64)va;
+    if (pd == NULL || (len != 0 && (addr == 0 || addr >= USER_TOP ||
+                                    len > USER_TOP - addr)))
+        return -1;
+    while (len > 0) {
+        PTEntriesPtr pte = get_pte(pd, addr, false);
+        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+            (*pte & PTE_RO) || !user_mapping_writable(pd, addr))
+            return -1;
+        u8 *dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & (PAGE_SIZE - 1));
+        usize n = PAGE_SIZE - (addr & (PAGE_SIZE - 1));
+        if (n > len)
+            n = len;
+        memcpy(dst, in, n);
+        in += n;
+        addr += n;
+        len -= n;
+    }
+    return 0;
+}

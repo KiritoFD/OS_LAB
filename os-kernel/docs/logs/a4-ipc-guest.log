@@ -1,15 +1,15 @@
-CPU 2: hello
 CPU 0: hello
-CPU 3: hello
 CPU 1: hello
-Hello, world! (Core 2)
+CPU 3: hello
+CPU 2: hello
+Hello, world! (Core 0)
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 218304361 cycles, speed: 0.5 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 312151832 cycles, speed: 0.4 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 220155581 cycles, speed: 0.5 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 809194580 cycles, speed: 0.1 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device
@@ -54,8 +54,8 @@ $ echo 'unterminated
 syntax error
 $ echo recovered
 recovered
-$ mkdir d655963; cd d655963; pwd
-/d655963
+$ mkdir d12272; cd d12272; pwd
+/d12272
 $ touch a; echo 'guest words' > a; cat a; wc -w a; rm a
 guest words
 2

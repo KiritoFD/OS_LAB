@@ -3,13 +3,13 @@
 ## Lock sequence reviewed
 
 - Pipe writer: allocate scratch page and copy the complete `n <= PIPE_BUF`
-  record from userspace, then take `Pipe.lock`; under that lock, wait and
+  record with `copyin_prepared` before taking `Pipe.lock`; under that lock, wait and
   recheck `readopen`/capacity using `wlock`; commit the full atomic record;
   notify readers and pollers; release the pipe lock. Large writes prepare each
   chunk outside the lock and may return a short count. Pipe reader prepares its
   output range and scratch buffer first, takes `Pipe.lock` to wait/recheck and
   snapshot/consume bytes, notifies writers/pollers, releases the lock, then
-  copies the snapshot to userspace. Pipe close takes `Pipe.lock`, changes the
+  copies the snapshot with `copyout_prepared`. Pipe close takes `Pipe.lock`, changes the
   endpoint predicate, broadcasts the matching wait semaphore and poll event,
   drops the lock, and only then frees backing storage if both final endpoint
   references closed.
@@ -18,9 +18,9 @@
   wait for an output lock held by an interrupted writer on CPU 0. Input echo
   may interleave with process output at character boundaries. A commit notifies
   `cons.sem` and poll waiters while the condition is protected. The wake
-  nesting is console predicate → semaphore → scheduler. Console read fault-ins
-  and privatizes its output byte before taking `cons.lock`; it copies only that
-  already prepared byte while locked,
+  nesting is console predicate → semaphore → scheduler. Syscall preflight
+  fault-ins and privatizes console output before taking `cons.lock`; console
+  uses only `copyout_prepared` while locked,
   then releases the lock. Empty readers release `cons.lock` before `wait_sem`
   and always recheck the ring after waking. `file_read`/`file_write` drop the
   device inode sleep lock before dispatch, so a blocking console read cannot
@@ -42,6 +42,12 @@
   if the event precedes the wait. Console line/EOF and pipe predicate changes
   use broadcasts so a second reader/writer cannot be stranded while a
   condition remains true.
+- Regular-file reads and writes use `copyout_prepared`/`copyin_prepared` under
+  the inode lock. `read`/`write` and every active `readv`/`writev` element
+  preflight the complete user range before entering `file_read`/`file_write`.
+- Prepared copies only walk resident user PTEs and copy bytes; they never
+  fault-in, allocate, or resolve COW. Read destinations are faulted in and
+  privatized by syscall preflight before endpoint or inode locks are entered.
 - The pipe object's lifetime is owned by the final read/write `File` references
   (including fork/dup references). Active syscalls own a descriptor reference,
   so both endpoints cannot be finally closed and reclaimed underneath an
@@ -92,7 +98,8 @@ a 4096-byte page-backed ring and does not copy its unrelated VM/FS edits.
   `docs/logs/a4-qtests-eof-run-2.log`. Both transcripts include
   `cat < console`, the echoed and cat-written `console-read-payload`, the
   existing-shell prompt, `echo after-eof`, its actual `after-eof` output, and
-  the following prompt.
+  the following prompt. They were regenerated after prepared-copy
+  reconciliation; the same six markers passed twice on that source.
 - Extended image: `OS_EXTENDED_IMAGE=ON`, 2048 filesystem blocks, with `ipctest`
   and `tools` installed. `docs/tools/ipc_qtests.py` completed with exact host
   summary `IPC_QTESTS: OK`; its raw PTY guest output (including all PASS lines,
@@ -100,8 +107,8 @@ a 4096-byte page-backed ring and does not copy its unrelated VM/FS edits.
   is saved in
   `docs/logs/a4-ipc-guest.log`.
 - Final independent raw image SHA-256: course profile
-  `43354642348d4cfff7b045a8c0fa419925c73237c5bbeca46a8b69ccd39814bb`;
-  extended profile `1c1e7c4c2991cca220ac41643a9d8436f94349ac05bcd8d4782684875b24388e`.
+  `6dc6b1c276a12dce075346e9c2f80729e02e15f60d0fe437a7f08d34eafda672`;
+  extended profile `3acf4df1e287d26a0bbde370490b6876a0c0f22be31b8046cac8aef1f6cde769`.
 - In the final source snapshot, the default image allocates 746/908 data
   blocks; the extended image allocates 932/1956, leaving 1024 data blocks for
   tests. A previous 1000-block image with the new programs installed allocated
@@ -115,6 +122,8 @@ a 4096-byte page-backed ring and does not copy its unrelated VM/FS edits.
   the WSL copy renamed that helper to `proc_kill` in `proc.h`/`proc.c` and the
   original kernel unit test callsite. This workaround is not part of A4's
   branch. The branch build must be rerun after the process owner resolves it.
+  Prepared-copy verification used that temporary WSL-only helper rename too;
+  no change to `proc.h`, `proc.c`, or the official test source is included here.
 - A3's linkat/renameat syscall handlers and A2/main's Bonus C syscall dispatcher
   are not present in this isolated base. `ln`/`mv` and the `ps`/`kill`/`sleep`/
   stats tools call their real guest interfaces; they are not marked passing

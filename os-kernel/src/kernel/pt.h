@@ -16,4 +16,8 @@ void free_pgdir(struct pgdir *pgdir);
 void attach_pgdir(struct pgdir *pgdir);
 void vmmap(struct pgdir *pd, u64 va, void *ka, u64 flags);
 int copyout(struct pgdir *pd, void *va, void *p, usize len);
+/* No allocation/fault-in: caller must prepare the full range first. */
+int copyout_prepared(struct pgdir *pd, void *va, const void *p, usize len);
 int copyin(struct pgdir *pd, void *dst, void *va, usize len);
+/* No allocation/fault-in: caller must prepare the full range first. */
+int copyin_prepared(struct pgdir *pd, void *dst, void *va, usize len);

@@ -1,4 +1,3 @@
-WSL-native extended-image independent IPC runner
-OS_BUILD=/tmp/os-lab-final-ipc/build-extended
-round 1: IPC_QTESTS: OK
-round 2: IPC_QTESTS: OK
+Extended IPC profile: two sequential QEMU runs; both exit 0
+IPC_QTESTS: OK
+IPC_QTESTS: OK

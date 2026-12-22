@@ -16,7 +16,7 @@ static u64 pipe_waits;
 
 static int pipe_copyin(u64 va, void *dst, usize len)
 {
-    return copyin(&thisproc()->pgdir, dst, (void *)va, len);
+    return copyin_prepared(&thisproc()->pgdir, dst, (void *)va, len);
 }
 
 void init_pipe(Pipe *pi)
@@ -222,7 +222,7 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
     ipc_poll_wake();
     release_spinlock(&pi->lock);
 
-    if (copyout(&thisproc()->pgdir, (void *)addr, buffer, count) != 0) {
+    if (copyout_prepared(&thisproc()->pgdir, (void *)addr, buffer, count) != 0) {
         kfree_page(buffer);
         return -EFAULT;
     }
