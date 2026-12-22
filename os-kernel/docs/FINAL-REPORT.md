@@ -32,6 +32,6 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 
 The complete D01–D28 matrix, deterministic kernel fault injection, guest crash
 cuts, paired QEMU performance A/B, 30-run/10-reuse completion, two-hour mixed
-pressure, fresh-clone verification, and current PDF regeneration are not
-claimed complete until their own current logs are present. See
+pressure and fresh-clone verification are not claimed complete until their own
+current logs are present. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`.
