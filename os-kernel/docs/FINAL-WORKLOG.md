@@ -78,8 +78,8 @@ The frozen ABI header has a current AArch64 compile smoke in `docs/logs/m0-os-st
 
 | Milestone | Status | Evidence |
 |---|---|---|
-| M0 baseline/spec/interfaces | IN PROGRESS | this file, `FINAL-COVERAGE.md`, `FINAL-INTERFACES.md` |
-| M1 root-cause fixes | NOT STARTED | pending |
+| M0 baseline/spec/interfaces | COMPLETE | baseline refs, preserved dirty patch SHA, toolchain, lock-order and syscall ABI contract, original-test comparison, and real compile failure evidence committed |
+| M1 root-cause fixes | IN PROGRESS | clean build and base Final QEMU pass after wait-header fix; official Lab2 currently hangs after `proc 2 exit`, open A2/A5 investigation |
 | M2 kernel consistency | NOT STARTED | pending |
 | M3 Bonus A/B/C | NOT STARTED | pending |
 | M4 reliability/performance | NOT STARTED | pending |
