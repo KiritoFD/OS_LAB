@@ -22,6 +22,7 @@ Agents must verify every acquisition path and document exceptions before merging
 ## Process/Exec contract
 
 - `wait4(pid, status, options, rusage)` is the AArch64 ABI. Supported PID/options and unsupported signal/process-group semantics are explicit.
+- Kernel code must not include musl `<sys/wait.h>` directly because its `<signal.h>` declares the user `kill(pid_t,int)` and conflicts with the kernel process helper; use kernel-local wait option constants or a freestanding ABI header.
 - VM clone/teardown ownership transfers only after all child references/PTEs are installed; failure rolls back every acquired reference.
 - Exec validates and constructs a new address space before closing CLOEXEC descriptors or destroying the old one.
 
