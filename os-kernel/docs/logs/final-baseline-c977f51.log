@@ -27,5 +27,9 @@ Python 3.12.3
 $ git ls-remote https://github.com/rfieldsy/OS-26Fall-FDU.git refs/heads/final
 1715f9b9df06add448bc58c4ab37def818a3d296 refs/heads/final
 
-BASELINE_VERIFY_STATUS=NOT_RUN
-BASELINE_VERIFY_REASON=Native WSL snapshot and new evidence driver were not yet established.
+BASELINE_VERIFY_STATUS=BLOCKED
+BASELINE_VERIFY_REASON=M0 clean build fails in sysproc.c (musl kill declaration conflict); no image exists for QEMU.
+M0_DIRTY_SNAPSHOT_FAILURE=paging.c uses shared_page_get before its forward declaration.
+M0_ORIGINATING_LOGS=main-worktree docs/logs/m0-clean-image.log and docs/logs/m0-dirty-build.log
+LOCAL_QEMU_STATUS=NOT_RUN
+LOCAL_QEMU_REASON=No bootable image was generated.

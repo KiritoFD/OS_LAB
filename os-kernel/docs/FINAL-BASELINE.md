@@ -1,14 +1,16 @@
 # LabFinal verification baseline
 
 Recorded before verification-harness changes at commit
-`c977f512574d1de302fe7aa0621a3bf1f3530551` on 2026-12-23.
+`c977f512574d1de302fe7aa0621a3bf1f3530551` on 2026-12-23. The baseline
+build failure was reported before the harness work and is preserved as a
+build diagnostic, not a test result.
 
 ## Repository and source baseline
 
 | Item | Value |
 |---|---|
 | Worktree | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify` |
-| Git state | clean, detached at `c977f512574d1de302fe7aa0621a3bf1f3530551` |
+| Git state | clean, detached at `c977f512574d1de302fe7aa0621a3bf1f3530551` before harness changes |
 | Repository baseline | `origin/main` at `1f40ee024d1fd931738b49de3d184711889c245f` |
 | Upstream Final ref | `rfieldsy/OS-26Fall-FDU` `final` at `1715f9b9df06add448bc58c4ab37def818a3d296` |
 | Host | Windows 11 host, WSL2 `ext4` distribution available |
@@ -51,11 +53,14 @@ git ls-remote https://github.com/rfieldsy/OS-26Fall-FDU.git refs/heads/final
 1715f9b9df06add448bc58c4ab37def818a3d296 refs/heads/final
 ```
 
-`./scripts/verify.sh` was not run from the Windows checkout: the documented
-workflow requires a native WSL copy, and this baseline capture intentionally
-preceded the new snapshot/driver implementation. The first harness stage will
-run the existing base verification in WSL and retain its exact result rather
-than treating historical logs as current evidence.
+The base has no bootable image result. M0 clean-image build is FAIL at
+`sysproc.c` due to a musl `kill` declaration conflict. A separate dirty snapshot
+also fails at `paging.c` because `shared_page_get` is used before its forward
+declaration. The supplied originating logs are `docs/logs/m0-clean-image.log`
+and `docs/logs/m0-dirty-build.log` in the main worktree; the isolated worktree
+does not import or relabel them as local generated logs. The matching clean
+build command is run and captured here as
+`docs/logs/final-baseline-build-c977f51.log`.
 
 ## Harness audit at baseline
 
@@ -75,3 +80,5 @@ than treating historical logs as current evidence.
 No kernel business logic is changed by the verification work. A small guest
 test runner and its image registration are test infrastructure; unsupported
 semantics are reported as failures/blocked cases instead of being made to pass.
+Until the build failure is fixed by the kernel owners and a real `sd.img` is
+produced, QEMU-based G01/G02 and extension checks are BLOCKED, not PASS.
