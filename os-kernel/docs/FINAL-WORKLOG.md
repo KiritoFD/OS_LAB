@@ -58,19 +58,11 @@ After cherry-picking only A2's wait-header fix (`773e79c`, integration cherry-pi
 
 A2 commits `773e79c`, `8ea73da`, `4547c40`, `d7b1182`, `d562041` delivered the freestanding wait-option fix, process/wait/kill/nanosleep/proc-info, Exec probes, and full GPR/SIMD/FP context support. Owner logs `proc-validation-summary.log`, `proc-official-qemu.log`, `proc-qtests-markers.log`, and `proctest-qemu.log` record its isolated native build and guest results. Current owner report has explicit open items: lazy Exec argv/envp integration with A1, deterministic guest OOM injection, static ET_EXEC-only format support, and rejection of unsupported signal/rusage behavior. Main review also found x23 lacks a direct contextprobe assertion and production weak no-op stats hooks must be removed before release. A2 is continuing follow-up; this delivery is not yet merged or treated as release PASS.
 
-### A1 VM worktree handoff
-
-- Branch `final/vm`, final commit `4ef3f65`. Added VM permission/lazy APIs, shared-anonymous backing, dynamic shared-file records, per-process mmap gap allocation, split/merge-safe unmap, mprotect/msync/madvise, page-table pruning and VM/page counters.
-- Added `mmaptest` coverage for untouched lazy syscall buffers, cross-page preflight/no illegal partial allocation, private/shared mappings, DONTNEED alias behavior, EOF-tail/full-page faults, middle unmap, guard/NX, VMA hole reuse and 10,000 touched map/unmap cycles. Test source compiled and linked but was not executed.
-- Owner compile logs are recorded under `docs/logs/a1-*.log`; they are compile-only. No VM runtime PASS is claimed.
-- A1 requires unified trap dispatch to pass instruction-abort identity while retaining A2 atomic kill/exit-signal logic; Exec must authorize new-stack construction with `ST_BUILD` and set `prot/max_prot` for ELF/stack/guard VMAs.
-- D28 truncate/inode invalidation remains open for A3; stale mapping correctness after truncate is not claimed.
-
 ### A1 integration build
 
 The A1 merge snapshot in `final-hardening` was copied to fresh WSL-native `/tmp/os-lab-final-mergevm/os-kernel`, with generated build artifacts excluded and `build/` removed. `cmake -S . -B build -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0`, `cmake --build build --target libc -j4`, and `cmake --build build --target image -j4` all passed. Logs are currently in the isolated snapshot (`docs/logs/mergevm-libc.log`, `mergevm-image.log`); real QEMU Final/VM validation is running separately.
 
-### A1 VM worktree handoff
+### A1 VM worktree handoff (owner review)
 
 - Branch `final/vm`, final commit `4ef3f65`. Added VM permission/lazy APIs, shared-anonymous backing, dynamic shared-file records, per-process mmap gap allocation, split/merge-safe unmap, mprotect/msync/madvise, page-table pruning and VM/page counters.
 - Added `mmaptest` coverage for untouched lazy syscall buffers, cross-page preflight/no illegal partial allocation, private/shared mappings, DONTNEED alias behavior, EOF-tail/full-page faults, middle unmap, guard/NX, VMA hole reuse and 10,000 touched map/unmap cycles. Test source compiled and linked but was not executed.

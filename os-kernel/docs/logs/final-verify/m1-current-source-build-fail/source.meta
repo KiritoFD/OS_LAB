@@ -1,0 +1,14 @@
+7ba58fd4d6375e469ae3c7063594631d1a677520
+MAIN_COMMIT=7ba58fd4d6375e469ae3c7063594631d1a677520
+MAIN_STATUS_OS_KERNEL:
+ M os-kernel/src/fs/file.c
+ M os-kernel/src/fs/pipe.c
+ M os-kernel/src/kernel/console.c
+ M os-kernel/src/kernel/console.h
+ M os-kernel/src/kernel/paging.c
+ M os-kernel/src/kernel/paging.h
+ M os-kernel/src/kernel/syscall.c
+ M os-kernel/src/kernel/sysfile.c
+ M os-kernel/src/user/usertests/main.c
+DIRTY_DIFF_SHA256=570b0676710cb9c7da6a918e2638a1b0ba68f9456fdea75a1158704445965f29
+SOURCE_COPY_UTC=2026-12-22T18:20:23Z

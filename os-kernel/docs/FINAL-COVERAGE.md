@@ -62,4 +62,42 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | NOT RUN on this release | No final release commit exists yet. |
+| G00–G11 | IN PROGRESS / FAIL / BLOCKED | M1 G01 Lab2 FAIL reproduced with private image; current-source quick build remains BLOCKED. See `FINAL-VALIDATION.md` and `FINAL-M1-LAB2-REPRO.md`. |
+
+## A5 baseline and executable extension inventory
+
+The machine-readable registry is [`docs/tools/final-test-cases.json`](tools/final-test-cases.json).
+Every `finaltests` case runs in a guest child and its parent emits a result only
+after `waitpid` confirms the child exit code. Guest family output includes
+`GUEST_CASE`, `GUEST_FAMILY`, and `GUEST_EXIT_STATUS`; the host protocol
+requires these records plus the expected case IDs.
+
+| Family / case IDs | Requirements exercised | Implementation | Status / evidence |
+|---|---|---|---|
+| ABI: `abi-layout` | frozen AArch64 stats/proc-info structure size and offsets | `_Static_assert` in `src/user/finaltests/main.c`; registry ABI table | AArch64 compile PASS in `current-extension-build-final/`; guest runtime BLOCKED |
+| FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status` | shared/independent OFD offsets, CLOEXEC/access mode, EBADF, EMFILE/recovery, independent append object semantics | `finaltests fd` | NOT RUN; QEMU BLOCKED |
+| Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | NOT RUN; QEMU BLOCKED |
+| I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | NOT RUN; pread/pwrite syscall support requires A3 |
+| Pipe: `pipe-nonblock-empty`, `pipe-nonblock-full`, `pipe-small-nonblock-atomic`, `pipe-epipe`, `pipe-buffered-eof`, `pipe-invalid-flags` | EAGAIN on empty/full pipe; a 64-byte nonblocking write with only 32 free bytes must leave the 480-byte prefix unchanged; buffered EOF, EPIPE, invalid flags | `finaltests pipe` | NOT RUN; standalone cases preserve saved usertest semantics |
+| Pipe: `pipe-atomic-small` | two concurrent 64-byte writes must remain indivisible while buffer is near full | `finaltests pipe` | NOT RUN; guest checks both child wait statuses and all 128 bytes |
+| VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | NOT RUN; marker is required, not yet observed |
+| Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | NOT RUN; QEMU BLOCKED |
+| Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | NOT RUN; QEMU BLOCKED |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth` | unlinked open inode remains readable; truncate shrink/grow zeros | `finaltests fs` | NOT RUN; ftruncate support requires A3 |
+| Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | NOT RUN; QEMU BLOCKED |
+| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | NOT RUN; QEMU BLOCKED |
+| Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; actual A5 bundle capacity logs | Host scenarios PASS in WSL. A5 branch's 11-target bundle (including finaltests) fits 771/908 data blocks; main/A1's 858/908 estimate is a separate later user binary set. Extended full bundle fits; full kernel image generation BLOCKED by sysproc compile error. |
+| Harness negative tests | echo-only, missing marker, guest failure, panic, unexpected QEMU error, timeout, abnormal host exit; guest/host/registry ID equality | `docs/tools/qtest_harness_selftest.py` | PASS on current A5 source |
+
+The upstream snapshots and exact byte hashes are produced by
+`docs/tools/compare_upstream.py`; current extensions remain separate from the
+frozen blobs. Guest crash hooks, broad deterministic allocation failure
+injection, `os_stats`/`os_proc_info` syscall behavior and long-pressure counter
+snapshots still require owner implementation and are explicitly blocked in the
+registry; they are not represented as passing test cases. Host Mock verification
+ran with exit 0: official cache 23/23, inode 8/8, and cache crash injection
+22/22 cuts. Logs are under `docs/logs/final-verify/host-mock-base/`; these do
+not substitute for guest crash/recovery and syscall tests.
+
+The patch reuse audit and original-test preservation record is
+[`docs/FINAL-TEST-PRESERVATION.md`](FINAL-TEST-PRESERVATION.md).
