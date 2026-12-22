@@ -1,6 +1,5 @@
-WSL-native course-image preserved full QEMU runner
-OS_BUILD=/tmp/os-lab-final-ipc/build-course
-Two sequential fresh QEMU invocations, both exit 0:
+Prepared-copy reconciliation, WSL-native
+Course profile: two sequential QEMU runs; both exit 0
 USERTESTS: OK
 MMAPTEST: OK
 SHELL_IO: OK

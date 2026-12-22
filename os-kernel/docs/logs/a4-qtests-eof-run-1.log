@@ -1,15 +1,15 @@
-CPU 1: hello
-CPU 2: hello
 CPU 0: hello
+CPU 1: hello
 CPU 3: hello
-Hello, world! (Core 1)
+CPU 2: hello
+Hello, world! (Core 0)
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 189798275 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 274366053 cycles, speed: 0.4 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 199165491 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 224836276 cycles, speed: 0.5 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device
@@ -72,13 +72,13 @@ syscall_output_cow_test: OK
 heap_test starting
 heap_test: OK (break=0x1000000)
 mmaptest: all tests succeeded
-$ mkdir qt-dir-730158
-$ echo hello > qt-730158.txt
-$ cat qt-730158.txt
+$ mkdir qt-dir-10711
+$ echo hello > qt-10711.txt
+$ cat qt-10711.txt
 hello
 $ ls
-.              4000 1 1280
-..             4000 1 1280
+.              4000 1 1040
+..             4000 1 1040
 init           8000 2 13728
 envcheck       8000 3 9576
 cat            8000 4 34632
@@ -90,23 +90,8 @@ mkdir          8000 9 30056
 usertests      8000 10 42344
 mmaptest       8000 11 46456
 console        0 12 0
-qt-dir-656100  4000 15 32
-qt-656100.txt  8000 16 6
-qt-io.txt      8000 17 11
-qt-dir-679933  4000 20 32
-qt-679933.txt  8000 21 6
-qt-dir-679972  4000 24 32
-qt-679972.txt  8000 25 6
-qt-dir-703890  4000 28 32
-qt-703890.txt  8000 29 6
-qt-dir-719774  4000 32 32
-qt-719774.txt  8000 33 6
-qt-dir-725115  4000 36 32
-qt-725115.txt  8000 37 6
-qt-dir-725142  4000 40 32
-qt-725142.txt  8000 41 6
-qt-dir-730158  4000 44 32
-qt-730158.txt  8000 45 6
+qt-dir-10711   4000 15 32
+qt-10711.txt   8000 16 6
 $ echo device-write > console
 device-write
 $ echo alpha > qt-io.txt
