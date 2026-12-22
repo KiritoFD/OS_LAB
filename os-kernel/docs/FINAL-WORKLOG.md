@@ -35,6 +35,8 @@ Result: FAIL, before image generation. `docs/logs/m0-dirty-build.log` records th
 
 The tracked integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration` (created from tracked docs baseline `32002003f8a2403507b26398a6efb44eaf7fadb3`); its build and generated image are isolated from the main worktree and all agents. `libc` built successfully, then `cmake --build build --target image -j4` failed at `sysproc.c`: including `<sys/wait.h>` introduces musl `kill(pid_t,int)` which conflicts with the kernel's existing `kill(int)` declaration from `proc.h`. Raw logs are `docs/logs/m0-clean-libc.log` and `docs/logs/m0-clean-image.log`; this is a compile failure, no QEMU was run.
 
+After cherry-picking only A2's wait-header fix (`773e79c`, integration cherry-pick `a05d1ce`), a fresh WSL-native build of `libc` and `image` passed. `qtests.py` returned all six official Final markers, with real guest output confirming init/env, `usertests`, `mmaptest`, filesystem commands, device-file I/O and Console recovery. Logs and artifact hashes are in `FINAL-VALIDATION.md` and `docs/logs/m1-*`. This does not close the complete release gates.
+
 ### Rules
 
 - Main Agent owns cross-module interfaces, lock order, integration and final release.
