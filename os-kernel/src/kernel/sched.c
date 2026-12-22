@@ -460,8 +460,12 @@ static void sched_timer_fire(u64 now)
     if (this->state == RUNNING)
         this->run_ticks++;
     release_sched_lock();
-    bool from_user = this->ucontext != NULL &&
-        (this->ucontext->spsr_el1 & 0xF) == 0;
+    /* ucontext is intentionally the last EL0 frame: trap.c leaves it alone
+     * while servicing nested EL1 IRQs so fork/Exec retain the syscall frame.
+     * The current interrupt origin is SPSR_EL1, not that retained frame. */
+    u64 interrupted_spsr;
+    asm volatile("mrs %0, spsr_el1" : "=r"(interrupted_spsr));
+    bool from_user = (interrupted_spsr & 0xF) == 0;
     if ((from_user || this->idle || this == &root_proc) &&
         this->state == RUNNING && !proc_is_killed(this)) {
         resched_pending[cpuid()] = true;
