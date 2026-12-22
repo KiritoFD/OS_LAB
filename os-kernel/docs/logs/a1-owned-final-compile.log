@@ -1,0 +1,5 @@
+ninja: Entering directory `/tmp/os-lab-final-vm/build-a1'
+[0/2] Re-checking globbed directories...
+[1/3] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
+[2/3] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[3/3] Linking C executable src/user/mmaptest

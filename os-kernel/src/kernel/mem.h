@@ -11,7 +11,10 @@ struct page {
 };
 
 void kinit();
+/* Legacy count of frames not yet issued by the bump allocator. */
 u64 left_page_cnt();
+/* Locked snapshot of allocator-managed physical pages, including its free list. */
+void physical_page_stats(u64 *total, u64 *free);
 
 WARN_RESULT void *kalloc_page();
 void kfree_page(void *);

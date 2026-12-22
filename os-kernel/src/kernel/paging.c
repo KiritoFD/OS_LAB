@@ -4,6 +4,8 @@
 #include <common/list.h>
 #include <common/spinlock.h>
 #include <common/string.h>
+#include <common/os_stats.h>
+#include <errno.h>
 #include <fs/block_device.h>
 #include <fs/cache.h>
 #include <fs/file.h>
@@ -16,29 +18,53 @@
 #include <kernel/sched.h>
 
 #define DATA_ABORT_WNR (1ull << 6)
-#define SHARED_PAGE_SLOTS 1024
-
 struct shared_page {
-    bool used;
     usize inode_no;
     u64 offset;
     void *page;
     u32 refs;
+    bool dirty;
+    struct shared_page *next;
 };
 
-/* MAP_SHARED mappings of the same file page share one physical frame. The
- * registry reference is held once per mapping; user_page_refs accounts for the
- * actual page-table references independently. */
-static struct shared_page shared_pages[SHARED_PAGE_SLOTS];
+struct anon_page {
+    u64 index;
+    void *page;
+    struct anon_page *next;
+};
+
+struct anon_backing {
+    SpinLock lock;
+    u32 refs;
+    struct anon_page *pages;
+};
+
+/* The VMA owns one record reference per alias. Page-table references are
+ * accounted separately by user_page_refs in mem.c. */
+static struct shared_page *shared_pages;
 static SpinLock shared_page_lock;
 static bool shared_pages_ready;
+static volatile u64 vm_translation_faults;
+static volatile u64 vm_permission_faults;
+static volatile u64 vm_cow_faults;
+static volatile u64 vm_zero_page_faults;
+static volatile u64 vm_file_faults;
+static volatile u64 vm_mappings_live;
+static volatile u64 vm_shared_pages_live;
+
+static int shared_page_get(Inode *ip, u64 offset, void **result);
+
+static INLINE void stat_inc(volatile u64 *counter)
+{
+    __atomic_add_fetch(counter, 1, __ATOMIC_RELAXED);
+}
 
 void init_sections(ListNode *section_head)
 {
     init_list_node(section_head);
     if (!shared_pages_ready) {
         init_spinlock(&shared_page_lock);
-        memset(shared_pages, 0, sizeof(shared_pages));
+        shared_pages = NULL;
         shared_pages_ready = true;
     }
 }
@@ -57,9 +83,8 @@ struct section *section_at(struct pgdir *pd, u64 va)
 bool user_mapping_writable(struct pgdir *pd, u64 va)
 {
     struct section *s = section_at(pd, va);
-    /* The initial stack has no section metadata. A valid mapping there is
-     * writable; its PTE may be read-only solely to implement COW. */
-    return s == NULL || !(s->flags & ST_RO);
+    return s != NULL && !(s->flags & ST_NONE) &&
+           (s->prot & VM_PROT_WRITE) != 0;
 }
 
 int resolve_user_cow(struct pgdir *pd, u64 va)
@@ -80,15 +105,15 @@ int resolve_user_cow(struct pgdir *pd, u64 va)
         memcpy(page, old, PAGE_SIZE);
     *pte = K2P(page) | (PTE_FLAGS(*pte) & ~PTE_RO) | PTE_VALID;
     user_page_put(old);
+    stat_inc(&vm_cow_faults);
     arch_tlbi_vmalle1is();
     return 0;
 }
 
 static struct shared_page *shared_page_find_locked(Inode *ip, u64 offset)
 {
-    for (int i = 0; i < SHARED_PAGE_SLOTS; i++) {
-        struct shared_page *sp = &shared_pages[i];
-        if (sp->used && sp->inode_no == ip->inode_no && sp->offset == offset)
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode_no == ip->inode_no && sp->offset == offset)
             return sp;
     }
     return NULL;
@@ -106,6 +131,7 @@ int shared_page_hold(Inode *ip, u64 offset, void *page)
     release_spinlock(&shared_page_lock);
     if (user_page_dup(page) == NULL) {
         acquire_spinlock(&shared_page_lock);
+        ASSERT(sp->refs > 0);
         sp->refs--;
         release_spinlock(&shared_page_lock);
         return -1;
@@ -116,11 +142,12 @@ int shared_page_hold(Inode *ip, u64 offset, void *page)
 /* Overlay bytes from any live MAP_SHARED pages belonging to ip. */
 void shared_page_read(Inode *ip, u64 offset, void *buf, usize len)
 {
+    if (len == 0)
+        return;
     u64 end = offset + len;
     acquire_spinlock(&shared_page_lock);
-    for (int i = 0; i < SHARED_PAGE_SLOTS; i++) {
-        struct shared_page *sp = &shared_pages[i];
-        if (!sp->used || sp->inode_no != ip->inode_no)
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode_no != ip->inode_no)
             continue;
         u64 page_end = sp->offset + PAGE_SIZE;
         if (sp->offset >= end || page_end <= offset)
@@ -136,11 +163,12 @@ void shared_page_read(Inode *ip, u64 offset, void *buf, usize len)
 /* Keep live MAP_SHARED views coherent with writes through file descriptors. */
 void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len)
 {
+    if (len == 0)
+        return;
     u64 end = offset + len;
     acquire_spinlock(&shared_page_lock);
-    for (int i = 0; i < SHARED_PAGE_SLOTS; i++) {
-        struct shared_page *sp = &shared_pages[i];
-        if (!sp->used || sp->inode_no != ip->inode_no)
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode_no != ip->inode_no)
             continue;
         u64 page_end = sp->offset + PAGE_SIZE;
         if (sp->offset >= end || page_end <= offset)
@@ -149,17 +177,31 @@ void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len)
         u64 hi = MIN(end, page_end);
         memcpy((u8 *)sp->page + (lo - sp->offset),
                (const u8 *)buf + (lo - offset), hi - lo);
+        sp->dirty = true;
     }
     release_spinlock(&shared_page_lock);
 }
 
 static void shared_page_drop(Inode *ip, u64 offset)
 {
+    struct shared_page *dead = NULL;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
-    if (sp != NULL && --sp->refs == 0)
-        memset(sp, 0, sizeof(*sp));
+    if (sp != NULL) {
+        ASSERT(sp->refs > 0);
+        if (--sp->refs == 0) {
+            struct shared_page **link = &shared_pages;
+            while (*link != sp)
+                link = &(*link)->next;
+            *link = sp->next;
+            dead = sp;
+            __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+        }
+    }
     release_spinlock(&shared_page_lock);
+    if (dead != NULL)
+        user_page_put(dead->page);
+    kfree(dead);
 }
 
 /* Return a shared file page with one additional mapping reference. */
@@ -173,6 +215,7 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
         release_spinlock(&shared_page_lock);
         if (user_page_dup(page) == NULL) {
             acquire_spinlock(&shared_page_lock);
+            ASSERT(sp->refs > 0);
             sp->refs--;
             release_spinlock(&shared_page_lock);
             return -1;
@@ -186,14 +229,27 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     if (page == NULL)
         return -1;
     unalertable_acquire_sleeplock(&ip->lock);
+    if (offset >= ip->entry.num_bytes) {
+        release_sleeplock(&ip->lock);
+        user_page_put(page);
+        return -1;
+    }
     usize n = PAGE_SIZE;
-    if (offset >= ip->entry.num_bytes)
-        n = 0;
-    else if (n > ip->entry.num_bytes - offset)
+    if (n > ip->entry.num_bytes - offset)
         n = ip->entry.num_bytes - offset;
     inodes.read(ip, (u8 *)page, offset, n);
     release_sleeplock(&ip->lock);
 
+    struct shared_page *candidate = kalloc(sizeof(*candidate));
+    if (candidate == NULL) {
+        user_page_put(page);
+        return -1;
+    }
+    if (user_page_dup(page) == NULL) {
+        user_page_put(page);
+        kfree(candidate);
+        return -1;
+    }
     acquire_spinlock(&shared_page_lock);
     sp = shared_page_find_locked(ip, offset);
     if (sp != NULL) {
@@ -201,9 +257,12 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
         void *winner = sp->page;
         sp->refs++;
         release_spinlock(&shared_page_lock);
+        kfree(candidate);
+        user_page_put(page);
         user_page_put(page);
         if (user_page_dup(winner) == NULL) {
             acquire_spinlock(&shared_page_lock);
+            ASSERT(sp->refs > 0);
             sp->refs--;
             release_spinlock(&shared_page_lock);
             return -1;
@@ -211,22 +270,574 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
         *result = winner;
         return 0;
     }
-    for (int i = 0; i < SHARED_PAGE_SLOTS; i++) {
-        if (!shared_pages[i].used) {
-            sp = &shared_pages[i];
-            sp->used = true;
-            sp->inode_no = ip->inode_no;
-            sp->offset = offset;
-            sp->page = page;
-            sp->refs = 1;
-            release_spinlock(&shared_page_lock);
+    sp = candidate;
+    sp->inode_no = ip->inode_no;
+    sp->offset = offset;
+    sp->page = page;
+    sp->refs = 1;
+    sp->dirty = false;
+    sp->next = shared_pages;
+    shared_pages = sp;
+    __atomic_add_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+    release_spinlock(&shared_page_lock);
+    *result = page;
+    return 0;
+}
+
+static struct anon_backing *anon_backing_create(void)
+{
+    struct anon_backing *backing = kalloc(sizeof(*backing));
+    if (backing == NULL)
+        return NULL;
+    init_spinlock(&backing->lock);
+    backing->refs = 1;
+    backing->pages = NULL;
+    return backing;
+}
+
+static void anon_backing_hold(struct anon_backing *backing)
+{
+    acquire_spinlock(&backing->lock);
+    ASSERT(backing->refs > 0);
+    backing->refs++;
+    release_spinlock(&backing->lock);
+}
+
+static void anon_backing_drop(struct anon_backing *backing)
+{
+    if (backing == NULL)
+        return;
+    acquire_spinlock(&backing->lock);
+    ASSERT(backing->refs > 0);
+    bool last = --backing->refs == 0;
+    struct anon_page *pages = last ? backing->pages : NULL;
+    if (last)
+        backing->pages = NULL;
+    release_spinlock(&backing->lock);
+    if (!last)
+        return;
+
+    while (pages != NULL) {
+        struct anon_page *next = pages->next;
+        user_page_put(pages->page);
+        kfree(pages);
+        pages = next;
+        __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+    }
+    kfree(backing);
+}
+
+/* Return a page-table-owned reference to one sparse shared-anonymous page. */
+static int anon_page_get(struct anon_backing *backing, u64 index,
+                         void **result)
+{
+    acquire_spinlock(&backing->lock);
+    for (struct anon_page *entry = backing->pages; entry != NULL;
+         entry = entry->next) {
+        if (entry->index == index) {
+            void *page = entry->page;
+            release_spinlock(&backing->lock);
+            if (user_page_dup(page) == NULL)
+                return -1;
             *result = page;
             return 0;
         }
     }
+    release_spinlock(&backing->lock);
+
+    void *page = user_page_alloc(true);
+    struct anon_page *candidate = kalloc(sizeof(*candidate));
+    if (page == NULL || candidate == NULL) {
+        user_page_put(page);
+        kfree(candidate);
+        return -1;
+    }
+    if (user_page_dup(page) == NULL) {
+        user_page_put(page);
+        kfree(candidate);
+        return -1;
+    }
+    candidate->index = index;
+    candidate->page = page;
+
+    acquire_spinlock(&backing->lock);
+    for (struct anon_page *entry = backing->pages; entry != NULL;
+         entry = entry->next) {
+        if (entry->index == index) {
+            void *winner = entry->page;
+            release_spinlock(&backing->lock);
+            user_page_put(page); /* backing's candidate reference */
+            user_page_put(page); /* unused PTE candidate reference */
+            kfree(candidate);
+            if (user_page_dup(winner) == NULL)
+                return -1;
+            *result = winner;
+            return 0;
+        }
+    }
+    candidate->next = backing->pages;
+    backing->pages = candidate;
+    __atomic_add_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+    release_spinlock(&backing->lock);
+    *result = page;
+    return 0;
+}
+
+static int shared_page_mark_dirty(Inode *ip, u64 offset)
+{
+    acquire_spinlock(&shared_page_lock);
+    struct shared_page *sp = shared_page_find_locked(ip, offset);
+    if (sp != NULL)
+        sp->dirty = true;
     release_spinlock(&shared_page_lock);
+    return sp != NULL ? 0 : -1;
+}
+
+static bool section_allows(const struct section *s, unsigned access)
+{
+    return s != NULL && !(s->flags & ST_NONE) &&
+           (s->prot & access) == access;
+}
+
+int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access)
+{
+    if (pd == NULL || va >= USER_TOP ||
+        (access & ~(VM_ACCESS_READ | VM_ACCESS_WRITE | VM_ACCESS_EXEC)) != 0)
+        return -1;
+
+    u64 page_va = PAGE_BASE(va);
+    struct section *s = section_at(pd, page_va);
+    PTEntriesPtr pte = get_pte(pd, page_va, false);
+    if (s == NULL) {
+        /* The first icode page has no VMA by design and only needs to supply
+         * its resident path string to the initial execve syscall. */
+        if (page_va != 0 || (access & VM_ACCESS_WRITE) || pte == NULL ||
+            !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+            ((access & VM_ACCESS_EXEC) && (*pte & PTE_HIGH_NX)))
+            return -1;
+        return 0;
+    }
+    if (!section_allows(s, access))
+        return -1;
+
+    if (pte != NULL && (*pte & PTE_VALID)) {
+        if (!(*pte & PTE_USER) ||
+            ((access & VM_ACCESS_EXEC) && (*pte & PTE_HIGH_NX)))
+            return -1;
+        if (access & VM_ACCESS_WRITE) {
+            if (!(*pte & PTE_RO))
+                return 0;
+            if ((s->flags & (ST_FILE | ST_SHARED)) ==
+                    (ST_FILE | ST_SHARED) && s->fp != NULL) {
+                u64 offset = s->offset + (page_va - s->begin);
+                if (shared_page_mark_dirty(s->fp->ip, offset) != 0)
+                    return -1;
+                *pte &= ~PTE_RO;
+                arch_tlbi_vmalle1is();
+                return 0;
+            }
+            return resolve_user_cow(pd, page_va);
+        }
+        return 0;
+    }
+
+    pte = get_pte(pd, page_va, true);
+    if (pte == NULL)
+        return -1;
+
+    void *page = NULL;
+    bool zero_page = false;
+    bool shared_file = (s->flags & (ST_FILE | ST_SHARED)) ==
+                       (ST_FILE | ST_SHARED);
+    if (s->flags & ST_FILE) {
+        u64 offset = s->offset + (page_va - s->begin);
+        if (shared_file) {
+            if (s->fp == NULL || shared_page_get(s->fp->ip, offset, &page) != 0)
+                return -1;
+        } else {
+            if (s->fp == NULL)
+                return -1;
+            page = user_page_alloc(true);
+            if (page == NULL)
+                return -1;
+            unalertable_acquire_sleeplock(&s->fp->ip->lock);
+            usize size = s->fp->ip->entry.num_bytes;
+            if (offset >= size) {
+                release_sleeplock(&s->fp->ip->lock);
+                user_page_put(page);
+                return -1;
+            }
+            usize n = MIN((usize)PAGE_SIZE, size - offset);
+            inodes.read(s->fp->ip, (u8 *)page, offset, n);
+            release_sleeplock(&s->fp->ip->lock);
+        }
+        stat_inc(&vm_file_faults);
+    } else if (s->flags & ST_SHARED) {
+        if (s->anon == NULL ||
+            anon_page_get(s->anon, s->offset + (page_va - s->begin), &page) != 0)
+            return -1;
+    } else {
+        page = get_zero_page();
+        if (page == NULL)
+            return -1;
+        zero_page = true;
+        stat_inc(&vm_zero_page_faults);
+    }
+
+    u64 flags = PTE_USER_DATA | PTE_VALID;
+    if (!(s->prot & VM_PROT_EXEC))
+        flags |= PTE_HIGH_NX;
+    if (!(s->prot & VM_PROT_WRITE) ||
+        zero_page ||
+        (!(s->flags & ST_SHARED) && (s->prot & VM_PROT_WRITE)) ||
+        (shared_file && (s->prot & VM_PROT_WRITE)))
+        flags |= PTE_RO;
+    *pte = K2P(page) | flags;
+    stat_inc(&vm_translation_faults);
+    arch_tlbi_vmalle1is();
+
+    if (access & VM_ACCESS_WRITE) {
+        if (shared_file) {
+            if (shared_page_mark_dirty(s->fp->ip,
+                                       s->offset + (page_va - s->begin)) != 0)
+                return -1;
+            *pte &= ~PTE_RO;
+            arch_tlbi_vmalle1is();
+            return 0;
+        }
+        if (*pte & PTE_RO)
+            return resolve_user_cow(pd, page_va);
+    }
+    return 0;
+}
+
+int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access)
+{
+    if (pd == NULL || (len != 0 && (va == 0 || va >= USER_TOP ||
+                                    len > USER_TOP - va)))
+        return -1;
+    if (len == 0)
+        return 0;
+
+    u64 end = va + len;
+    for (u64 current = va; current < end; ) {
+        struct section *s = section_at(pd, current);
+        if (s != NULL && (current < s->begin ||
+                          ((s->flags & ST_HEAP) && current >= s->end)))
+            s = NULL;
+        if (s == NULL) {
+            u64 page_va = PAGE_BASE(current);
+            PTEntriesPtr pte = get_pte(pd, page_va, false);
+            if (page_va != 0 || (access & VM_ACCESS_WRITE) || pte == NULL ||
+                !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+                ((access & VM_ACCESS_EXEC) && (*pte & PTE_HIGH_NX)))
+                return -1;
+            current = MIN(end, page_va + PAGE_SIZE);
+            continue;
+        }
+        if (!section_allows(s, access))
+            return -1;
+
+        u64 page_va = PAGE_BASE(current);
+        PTEntriesPtr pte = get_pte(pd, page_va, false);
+        if ((access & VM_ACCESS_EXEC) && pte != NULL &&
+            (*pte & PTE_VALID) && (*pte & PTE_HIGH_NX))
+            return -1;
+        if ((s->flags & ST_FILE) && s->fp != NULL &&
+            (pte == NULL || !(*pte & PTE_VALID))) {
+            u64 offset = s->offset + (page_va - s->begin);
+            unalertable_acquire_sleeplock(&s->fp->ip->lock);
+            bool in_file = offset < s->fp->ip->entry.num_bytes;
+            release_sleeplock(&s->fp->ip->lock);
+            if (!in_file)
+                return -1;
+        }
+        current = MIN(end, page_va + PAGE_SIZE);
+    }
+    return 0;
+}
+
+int vm_check_resident_range(struct pgdir *pd, u64 va, usize len,
+                            unsigned access)
+{
+    if (pd == NULL || (len != 0 && (va == 0 || va >= USER_TOP ||
+                                    len > USER_TOP - va)))
+        return -1;
+    if (len == 0)
+        return 0;
+
+    u64 end = va + len;
+    for (u64 page_va = PAGE_BASE(va); page_va < end;
+         page_va += PAGE_SIZE) {
+        struct section *s = section_at(pd, page_va);
+        PTEntriesPtr pte = get_pte(pd, page_va, false);
+        if ((s != NULL && !section_allows(s, access)) || pte == NULL ||
+            !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+            ((access & VM_ACCESS_EXEC) && (*pte & PTE_HIGH_NX)) ||
+            ((access & VM_ACCESS_WRITE) && (*pte & PTE_RO)))
+            return -1;
+        /* Bootstrap VA 0 is read-only and cannot be accessed for writes. */
+        if (s == NULL && (page_va != 0 || (access & VM_ACCESS_WRITE)))
+            return -1;
+    }
+    return 0;
+}
+
+int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
+                          unsigned access)
+{
+    if (vm_check_range(pd, va, len, access) != 0)
+        return -1;
+    if (len == 0)
+        return 0;
+    u64 end = va + len;
+    for (u64 page_va = PAGE_BASE(va); page_va < end;
+         page_va += PAGE_SIZE) {
+        if (vm_ensure_page(pd, page_va, access) != 0)
+            return -1;
+    }
+    return 0;
+}
+
+void vm_stats_fill(struct os_stats_v1 *stats)
+{
+    physical_page_stats(&stats->page_total, &stats->page_free);
+    stats->vm_translation_faults =
+        __atomic_load_n(&vm_translation_faults, __ATOMIC_RELAXED);
+    stats->vm_permission_faults =
+        __atomic_load_n(&vm_permission_faults, __ATOMIC_RELAXED);
+    stats->vm_cow_faults = __atomic_load_n(&vm_cow_faults, __ATOMIC_RELAXED);
+    stats->vm_zero_page_faults =
+        __atomic_load_n(&vm_zero_page_faults, __ATOMIC_RELAXED);
+    stats->vm_file_faults = __atomic_load_n(&vm_file_faults, __ATOMIC_RELAXED);
+    stats->vm_mappings_live =
+        __atomic_load_n(&vm_mappings_live, __ATOMIC_RELAXED);
+    stats->vm_shared_pages_live =
+        __atomic_load_n(&vm_shared_pages_live, __ATOMIC_RELAXED);
+}
+
+static void section_hold_backing(struct section *s)
+{
+    if (s->fp != NULL)
+        s->fp = file_dup(s->fp);
+    if (s->anon != NULL)
+        anon_backing_hold(s->anon);
+}
+
+void vm_register_section(struct pgdir *pd, struct section *s)
+{
+    _insert_into_list(&pd->section_head, &s->stnode);
+    stat_inc(&vm_mappings_live);
+}
+
+int vm_init_shared_anon(struct section *s)
+{
+    s->anon = anon_backing_create();
+    return s->anon == NULL ? -ENOMEM : 0;
+}
+
+static int page_range(u64 begin, u64 length, u64 *end)
+{
+    if (length == 0 || (begin & (PAGE_SIZE - 1)) != 0 || begin == 0 ||
+        begin >= USER_TOP || length > USER_TOP - begin)
+        return -1;
+    u64 size = (length + PAGE_SIZE - 1) & ~(u64)(PAGE_SIZE - 1);
+    if (size < length || size > USER_TOP - begin)
+        return -1;
+    *end = begin + size;
+    return 0;
+}
+
+static bool range_mapped(struct pgdir *pd, u64 begin, u64 end)
+{
+    for (u64 va = begin; va < end; va += PAGE_SIZE) {
+        if (section_at(pd, va) == NULL)
+            return false;
+    }
+    return true;
+}
+
+static int reserve_split_nodes(struct pgdir *pd, u64 begin, u64 end,
+                               ListNode *reserved)
+{
+    init_list_node(reserved);
+    usize count = 0;
+    _for_in_list(node, &pd->section_head) {
+        struct section *s = container_of(node, struct section, stnode);
+        count += s->begin < begin && begin < s->end;
+        count += s->begin < end && end < s->end;
+    }
+    while (count-- != 0) {
+        struct section *s = kalloc(sizeof(*s));
+        if (s == NULL) {
+            while (!_empty_list(reserved)) {
+                ListNode *node = reserved->next;
+                _detach_from_list(node);
+                kfree(container_of(node, struct section, stnode));
+            }
+            return -ENOMEM;
+        }
+        _insert_into_list(reserved, &s->stnode);
+    }
+    return 0;
+}
+
+static struct section *take_split_node(ListNode *reserved)
+{
+    if (_empty_list(reserved))
+        return NULL;
+    ListNode *node = reserved->next;
+    _detach_from_list(node);
+    return container_of(node, struct section, stnode);
+}
+
+static void release_split_nodes(ListNode *reserved)
+{
+    while (!_empty_list(reserved)) {
+        ListNode *node = reserved->next;
+        _detach_from_list(node);
+        kfree(container_of(node, struct section, stnode));
+    }
+}
+
+static void free_section(struct section *s);
+static void prune_empty_tables(struct pgdir *pd, u64 va);
+
+static bool sections_mergeable(const struct section *left,
+                               const struct section *right)
+{
+    return left->end == right->begin && left->flags == right->flags &&
+           left->prot == right->prot && left->max_prot == right->max_prot &&
+           left->fp == right->fp && left->anon == right->anon &&
+           left->offset + (left->end - left->begin) == right->offset;
+}
+
+static void merge_sections(struct pgdir *pd)
+{
+    bool merged;
+    do {
+        merged = false;
+        _for_in_list(left_node, &pd->section_head) {
+            struct section *left = container_of(left_node, struct section,
+                                                stnode);
+            _for_in_list(right_node, &pd->section_head) {
+                struct section *right = container_of(right_node,
+                                                     struct section, stnode);
+                if (left == right || !sections_mergeable(left, right))
+                    continue;
+                left->end = right->end;
+                left->length += right->length;
+                _detach_from_list(&right->stnode);
+                free_section(right);
+                merged = true;
+                break;
+            }
+            if (merged)
+                break;
+        }
+    } while (merged);
+}
+
+static void split_section_at(struct pgdir *pd, u64 point,
+                             ListNode *reserved)
+{
+    struct section *s = section_at(pd, point);
+    ASSERT(s != NULL && point > s->begin && point < s->end);
+    struct section *tail = take_split_node(reserved);
+    ASSERT(tail != NULL);
+    *tail = *s;
+    init_list_node(&tail->stnode);
+    section_hold_backing(tail);
+    u64 delta = point - s->begin;
+    tail->begin = point;
+    tail->offset += delta;
+    tail->length = delta >= s->length ? 0 : s->length - delta;
+    s->end = point;
+    s->length = MIN(s->length, delta);
+    _merge_list(&s->stnode, &tail->stnode);
+    stat_inc(&vm_mappings_live);
+}
+
+static int shared_page_pin(Inode *ip, u64 offset, void **page, bool *dirty)
+{
+    acquire_spinlock(&shared_page_lock);
+    struct shared_page *sp = shared_page_find_locked(ip, offset);
+    if (sp == NULL) {
+        release_spinlock(&shared_page_lock);
+        return 0;
+    }
+    sp->refs++;
+    *page = sp->page;
+    *dirty = sp->dirty;
+    release_spinlock(&shared_page_lock);
+    if (user_page_dup(*page) == NULL) {
+        shared_page_drop(ip, offset);
+        return -ENOMEM;
+    }
+    return 1;
+}
+
+static int shared_page_sync(struct section *s, u64 va)
+{
+    Inode *ip = s->fp->ip;
+    u64 offset = s->offset + (va - s->begin);
+    void *page = NULL;
+    bool dirty = false;
+    int found = shared_page_pin(ip, offset, &page, &dirty);
+    if (found <= 0)
+        return found;
+    int result = 0;
+    if (dirty) {
+        u64 delta = va - s->begin;
+        usize mapped = delta >= s->length ? 0 : s->length - delta;
+        if (mapped > PAGE_SIZE)
+            mapped = PAGE_SIZE;
+        usize done = 0;
+        while (done < mapped) {
+            OpContext ctx;
+            bcache.begin_op(&ctx);
+            unalertable_acquire_sleeplock(&ip->lock);
+            usize file_size = ip->entry.num_bytes;
+            usize file_off = offset + done;
+            usize count = 0;
+            if (file_off < file_size) {
+                count = MIN(mapped - done, file_size - file_off);
+                count = MIN(count, (usize)(4 * BLOCK_SIZE));
+            }
+            usize written = count == 0 ? 0 :
+                inodes.write(&ctx, ip, (u8 *)page + done, file_off, count);
+            release_sleeplock(&ip->lock);
+            bcache.end_op(&ctx);
+            if (written != count) {
+                result = -EIO;
+                break;
+            }
+            if (count == 0)
+                break;
+            done += written;
+        }
+    }
     user_page_put(page);
-    return -1;
+    shared_page_drop(ip, offset);
+    return result;
+}
+
+static int sync_range(struct pgdir *pd, u64 begin, u64 end)
+{
+    _for_in_list(node, &pd->section_head) {
+        struct section *s = container_of(node, struct section, stnode);
+        if ((s->flags & (ST_FILE | ST_SHARED)) != (ST_FILE | ST_SHARED) ||
+            s->fp == NULL || s->begin >= end || s->end <= begin)
+            continue;
+        u64 lo = MAX(begin, s->begin);
+        u64 hi = MIN(end, s->end);
+        for (u64 va = lo; va < hi; va += PAGE_SIZE) {
+            int ret = shared_page_sync(s, va);
+            if (ret != 0)
+                return ret;
+        }
+    }
+    return 0;
 }
 
 int copy_sections(ListNode *from_head, ListNode *to_head)
@@ -239,65 +850,46 @@ int copy_sections(ListNode *from_head, ListNode *to_head)
             return -1;
         *dst = *src;
         init_list_node(&dst->stnode);
-        if (dst->fp != NULL)
-            dst->fp = file_dup(dst->fp);
+        section_hold_backing(dst);
         _insert_into_list(to_head, &dst->stnode);
+        stat_inc(&vm_mappings_live);
     }
     return 0;
 }
 
-static bool shared_writable(struct section *s)
-{
-    return (s->flags & ST_FILE) && (s->flags & ST_SHARED) &&
-           !(s->flags & ST_RO) && s->fp != NULL && s->fp->writable;
-}
-
 /* Drop one resident mapping. The caller must have established that the page
  * belongs to s. */
-void unmap_page(struct pgdir *pd, struct section *s, u64 va)
+int unmap_page(struct pgdir *pd, struct section *s, u64 va)
 {
     PTEntriesPtr pte = get_pte(pd, va, false);
     if (pte == NULL || !(*pte & PTE_VALID))
-        return;
+        return 0;
 
     void *page = (void *)P2K(PTE_ADDRESS(*pte));
-    void *mapped_page = page;
-    if (shared_writable(s) && page != get_zero_page()) {
-        u64 delta = va - s->begin;
-        u64 n = PAGE_SIZE;
-        if (delta >= s->length)
-            n = 0;
-        else if (n > s->length - delta)
-            n = s->length - delta;
-        if (n != 0) {
-            /* A 4 KiB page spans eight 512-byte filesystem blocks. Together
-             * with inode/bitmap metadata that can exceed OP_MAX_NUM_BLOCKS,
-             * so split writeback into bounded logging transactions. */
-            while (n != 0) {
-                usize chunk = MIN(n, (usize)(4 * BLOCK_SIZE));
-                OpContext ctx;
-                bcache.begin_op(&ctx);
-                unalertable_acquire_sleeplock(&s->fp->ip->lock);
-                inodes.write(&ctx, s->fp->ip, (u8 *)page,
-                             s->offset + delta, chunk);
-                release_sleeplock(&s->fp->ip->lock);
-                bcache.end_op(&ctx);
-                page = (u8 *)page + chunk;
-                delta += chunk;
-                n -= chunk;
-            }
-        }
-    }
+    if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
+        s->fp != NULL && shared_page_sync(s, va) != 0)
+        return -EIO;
     if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) && s->fp != NULL)
         shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
-    user_page_put(mapped_page);
+    user_page_put(page);
     *pte = 0;
+    return 0;
 }
 
 static void free_section(struct section *s)
 {
     if ((s->flags & ST_FILE) && s->fp != NULL)
         file_close(s->fp);
+    anon_backing_drop(s->anon);
+    __atomic_sub_fetch(&vm_mappings_live, 1, __ATOMIC_RELAXED);
+    kfree(s);
+}
+
+void vm_discard_section(struct section *s)
+{
+    if ((s->flags & ST_FILE) && s->fp != NULL)
+        file_close(s->fp);
+    anon_backing_drop(s->anon);
     kfree(s);
 }
 
@@ -306,61 +898,258 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end)
     if (begin >= end || begin >= USER_TOP || end > USER_TOP)
         return -1;
     begin = PAGE_BASE(begin);
-    end = PAGE_BASE((end + PAGE_SIZE - 1));
+    end = (end + PAGE_SIZE - 1) & ~(u64)(PAGE_SIZE - 1);
+    if (end > USER_TOP)
+        return -1;
 
-    ListNode *node = pd->section_head.next;
-    while (node != &pd->section_head) {
-        struct section *s = container_of(node, struct section, stnode);
-        ListNode *next = node->next;
-        if (s->begin < end && s->end > begin) {
-            u64 lo = begin > s->begin ? begin : s->begin;
-            u64 hi = end < s->end ? end : s->end;
-            bool left = s->begin < lo;
-            bool right = hi < s->end;
-            struct section *tail = NULL;
-            if (left && right) {
-                /* Allocate before changing any mapping so failure leaves the
-                 * original section and its page tables untouched. */
-                tail = kalloc(sizeof(*tail));
-                if (tail == NULL)
-                    return -1;
+    ListNode reserved;
+    int ret = reserve_split_nodes(pd, begin, end, &reserved);
+    if (ret != 0)
+        return ret;
+    ret = sync_range(pd, begin, end);
+    if (ret != 0) {
+        release_split_nodes(&reserved);
+        return ret;
+    }
+
+    /* All allocations and fallible writeback finish before any PTE/VMA is
+     * changed, so a split OOM or storage error leaves the range intact. */
+    for (u64 point = begin; point < end; ) {
+        struct section *s = section_at(pd, point);
+        if (s == NULL) {
+            for (ListNode *node = pd->section_head.next;
+                 node != &pd->section_head; node = node->next) {
+                struct section *candidate = container_of(
+                    node, struct section, stnode);
+                if (candidate->begin >= point && candidate->begin < end &&
+                    (s == NULL || candidate->begin < s->begin))
+                    s = candidate;
             }
-            for (u64 va = lo; va < hi; va += PAGE_SIZE)
-                unmap_page(pd, s, va);
-
-            if (left && right) {
-                *tail = *s;
-                init_list_node(&tail->stnode);
-                if (tail->fp != NULL)
-                    tail->fp = file_dup(tail->fp);
-                tail->begin = hi;
-                tail->offset += hi - s->begin;
-                tail->length -= hi - s->begin;
-                _insert_into_list(&pd->section_head, &tail->stnode);
-                s->end = lo;
-                s->length = lo - s->begin;
-            } else if (left) {
-                s->end = lo;
-                s->length = lo - s->begin;
-            } else if (right) {
-                u64 removed = hi - s->begin;
-                s->begin = hi;
-                s->offset += removed;
-                s->length -= removed;
-            } else {
-                _detach_from_list(&s->stnode);
-                free_section(s);
+            if (s == NULL)
+                break;
+            point = s->begin;
+        }
+        if (point > s->begin) {
+            split_section_at(pd, point, &reserved);
+            s = section_at(pd, point);
+        }
+        u64 hi = MIN(end, s->end);
+        if (hi < s->end)
+            split_section_at(pd, hi, &reserved);
+        for (u64 va = point; va < hi; va += PAGE_SIZE) {
+            /* Writeback was completed for the entire range above. */
+            PTEntriesPtr pte = get_pte(pd, va, false);
+            if (pte != NULL && (*pte & PTE_VALID)) {
+                void *page = (void *)P2K(PTE_ADDRESS(*pte));
+                if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) &&
+                    s->fp != NULL)
+                    shared_page_drop(s->fp->ip,
+                                     s->offset + (va - s->begin));
+                user_page_put(page);
+                *pte = 0;
+                prune_empty_tables(pd, va);
             }
         }
-        node = next;
+        if (s->flags & ST_MMAP)
+            pd->mmap_hint = MAX(pd->mmap_hint, hi);
+        _detach_from_list(&s->stnode);
+        free_section(s);
+        point = hi;
     }
+    release_split_nodes(&reserved);
+    merge_sections(pd);
     arch_tlbi_vmalle1is();
     return 0;
 }
 
 void free_sections(struct pgdir *pd)
 {
-    unmap_range(pd, 0, USER_TOP);
+    /* Exit must reclaim even if best-effort shared-file writeback fails. */
+    ListNode *node = pd->section_head.next;
+    while (node != &pd->section_head) {
+        struct section *s = container_of(node, struct section, stnode);
+        ListNode *next = node->next;
+        for (u64 va = s->begin; va < s->end; va += PAGE_SIZE) {
+            if (unmap_page(pd, s, va) != 0) {
+                printk("vm: shared mapping writeback failed at %p\n",
+                       (void *)va);
+                PTEntriesPtr pte = get_pte(pd, va, false);
+                if (pte != NULL && (*pte & PTE_VALID)) {
+                    void *page = (void *)P2K(PTE_ADDRESS(*pte));
+                    if ((s->flags & (ST_FILE | ST_SHARED)) ==
+                            (ST_FILE | ST_SHARED) && s->fp != NULL)
+                        shared_page_drop(s->fp->ip,
+                                         s->offset + va - s->begin);
+                    user_page_put(page);
+                    *pte = 0;
+                }
+            }
+        }
+        _detach_from_list(&s->stnode);
+        free_section(s);
+        node = next;
+    }
+    arch_tlbi_vmalle1is();
+}
+
+static void discard_page(struct pgdir *pd, struct section *s, u64 va)
+{
+    PTEntriesPtr pte = get_pte(pd, va, false);
+    if (pte == NULL || !(*pte & PTE_VALID))
+        return;
+    void *page = (void *)P2K(PTE_ADDRESS(*pte));
+    if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
+        s->fp != NULL)
+        shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
+    user_page_put(page);
+    *pte = 0;
+}
+
+int vm_msync(struct pgdir *pd, u64 begin, u64 length, int flags)
+{
+    const int sync = 4;
+    const int async = 1;
+    if (flags != sync && flags != async)
+        return -EINVAL;
+    u64 end;
+    if (page_range(begin, length, &end) != 0)
+        return -EINVAL;
+    if (!range_mapped(pd, begin, end))
+        return -ENOMEM;
+    return sync_range(pd, begin, end);
+}
+
+/* Reclaim now-empty table pages bottom-up after the leaf PTE is cleared. */
+static void prune_empty_tables(struct pgdir *pd, u64 va)
+{
+    if (pd->pt == NULL)
+        return;
+    PTEntriesPtr table = pd->pt;
+    PTEntriesPtr tables[3];
+    PTEntry *parents[3];
+    for (int level = 0; level < 3; level++) {
+        PTEntry *entry = &table[(va >> (39 - level * 9)) & 0x1ff];
+        if (!(*entry & PTE_VALID) || (*entry & PTE_TABLE) != PTE_TABLE)
+            return;
+        parents[level] = entry;
+        tables[level] = (PTEntriesPtr)P2K(PTE_ADDRESS(*entry));
+        table = tables[level];
+    }
+
+    for (int level = 2; level >= 0; level--) {
+        bool empty = true;
+        for (int i = 0; i < N_PTE_PER_TABLE; i++) {
+            if (tables[level][i] & PTE_VALID) {
+                empty = false;
+                break;
+            }
+        }
+        if (!empty)
+            return;
+        *parents[level] = 0;
+        arch_tlbi_vmalle1is();
+        kfree_page(tables[level]);
+    }
+}
+
+int vm_mprotect(struct pgdir *pd, u64 begin, u64 length, unsigned prot)
+{
+    if ((prot & ~(VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXEC)) != 0)
+        return -EINVAL;
+    /* AArch64 user mappings cannot express write-only or execute-only data
+     * access; these permissions necessarily include user read access. */
+    if (prot & (VM_PROT_WRITE | VM_PROT_EXEC))
+        prot |= VM_PROT_READ;
+    u64 end;
+    if (page_range(begin, length, &end) != 0)
+        return -EINVAL;
+    if (!range_mapped(pd, begin, end))
+        return -ENOMEM;
+
+    for (u64 va = begin; va < end; va += PAGE_SIZE) {
+        struct section *s = section_at(pd, va);
+        if ((prot & ~s->max_prot) != 0)
+            return -EACCES;
+    }
+    if (prot == 0) {
+        int ret = sync_range(pd, begin, end);
+        if (ret != 0)
+            return ret;
+    }
+
+    ListNode reserved;
+    int ret = reserve_split_nodes(pd, begin, end, &reserved);
+    if (ret != 0)
+        return ret;
+    struct section *at_begin = section_at(pd, begin);
+    if (at_begin != NULL && begin > at_begin->begin && begin < at_begin->end)
+        split_section_at(pd, begin, &reserved);
+    struct section *at_end = section_at(pd, end);
+    if (at_end != NULL && end > at_end->begin && end < at_end->end)
+        split_section_at(pd, end, &reserved);
+
+    for (u64 va = begin; va < end; va += PAGE_SIZE) {
+        struct section *s = section_at(pd, va);
+        s->prot = prot;
+        if (prot == 0)
+            s->flags |= ST_NONE;
+        else
+            s->flags &= ~ST_NONE;
+        if (prot & VM_PROT_EXEC)
+            s->flags |= ST_EXEC;
+        else
+            s->flags &= ~ST_EXEC;
+        if (prot & VM_PROT_WRITE)
+            s->flags &= ~ST_RO;
+        else
+        s->flags |= ST_RO;
+
+        PTEntriesPtr pte = get_pte(pd, va, false);
+        if (pte == NULL || !(*pte & PTE_VALID)) {
+            prune_empty_tables(pd, va);
+            continue;
+        }
+        if (prot == 0) {
+            *pte &= ~PTE_USER;
+            continue;
+        }
+        *pte |= PTE_USER;
+        if (prot & VM_PROT_EXEC)
+            *pte &= ~PTE_HIGH_NX;
+        else
+            *pte |= PTE_HIGH_NX;
+        bool shared_file = (s->flags & (ST_FILE | ST_SHARED)) ==
+                           (ST_FILE | ST_SHARED);
+        if (!(prot & VM_PROT_WRITE) || !(s->flags & ST_SHARED) || shared_file)
+            *pte |= PTE_RO;
+        else
+            *pte &= ~PTE_RO;
+    }
+    release_split_nodes(&reserved);
+    merge_sections(pd);
+    arch_tlbi_vmalle1is();
+    return 0;
+}
+
+int vm_madvise(struct pgdir *pd, u64 begin, u64 length, int advice)
+{
+    const int dontneed = 4;
+    if (advice != dontneed)
+        return -EINVAL;
+    u64 end;
+    if (page_range(begin, length, &end) != 0)
+        return -EINVAL;
+    if (!range_mapped(pd, begin, end))
+        return -ENOMEM;
+    int ret = sync_range(pd, begin, end);
+    if (ret != 0)
+        return ret;
+    for (u64 va = begin; va < end; va += PAGE_SIZE) {
+        discard_page(pd, section_at(pd, va), va);
+        prune_empty_tables(pd, va);
+    }
+    arch_tlbi_vmalle1is();
+    return 0;
 }
 
 u64 sbrk(i64 size)
@@ -382,7 +1171,9 @@ u64 sbrk(i64 size)
         memset(heap, 0, sizeof(*heap));
         heap->flags = ST_HEAP;
         heap->begin = heap->end = HEAP_BASE;
-        _insert_into_list(&p->pgdir.section_head, &heap->stnode);
+        heap->prot = VM_PROT_READ | VM_PROT_WRITE;
+        heap->max_prot = heap->prot;
+        vm_register_section(&p->pgdir, heap);
     }
 
     u64 old_end = heap->end;
@@ -390,8 +1181,16 @@ u64 sbrk(i64 size)
         u64 grow = (u64)size;
         if (grow > USER_TOP - old_end)
             return (u64)-1;
+        u64 new_end = old_end + grow;
+        u64 mapped_begin = PAGE_BASE(old_end);
+        u64 mapped_end = (new_end + PAGE_SIZE - 1) & ~(u64)(PAGE_SIZE - 1);
+        _for_in_list(node, &p->pgdir.section_head) {
+            struct section *s = container_of(node, struct section, stnode);
+            if (s != heap && s->begin < mapped_end && s->end > mapped_begin)
+                return (u64)-1;
+        }
         /* Anonymous pages are demand-filled by pgfault_handler(). */
-        heap->end = old_end + grow;
+        heap->end = new_end;
     } else if (size < 0) {
         u64 shrink = (u64)(-(size + 1)) + 1; /* also handles INT64_MIN */
         if (shrink > old_end - heap->begin)
@@ -400,7 +1199,10 @@ u64 sbrk(i64 size)
         u64 first = PAGE_BASE((new_end + PAGE_SIZE - 1));
         u64 last = PAGE_BASE((old_end + PAGE_SIZE - 1));
         for (u64 va = first; va < last; va += PAGE_SIZE)
-            unmap_page(&p->pgdir, heap, va);
+            if (unmap_page(&p->pgdir, heap, va) != 0)
+                return (u64)-1;
+            else
+                prune_empty_tables(&p->pgdir, va);
         if (first < last)
             arch_tlbi_vmalle1is();
         heap->end = new_end;
@@ -408,74 +1210,22 @@ u64 sbrk(i64 size)
     return old_end;
 }
 
-int pgfault_handler(u64 iss)
+int pgfault_handler(u64 iss, bool instruction)
 {
     Proc *p = thisproc();
     struct pgdir *pd = &p->pgdir;
     u64 fault = arch_get_far();
     u64 addr = PAGE_BASE(fault);
-    struct section *s = section_at(pd, addr);
-    if (s == NULL) {
-        printk("pgfault: unhandled addr=%p pid=%d\n", (void *)fault, p->pid);
-        return -1;
-    }
-
-    PTEntriesPtr pte = get_pte(pd, addr, true);
-    if (pte == NULL)
-        return -1;
-
-    if (*pte & PTE_VALID) {
-        if (!(*pte & PTE_RO) || !(iss & DATA_ABORT_WNR) ||
-            resolve_user_cow(pd, addr) != 0)
-            return -1;
-        return 0;
-    }
-
-    void *page;
-    u64 flags = PTE_USER_DATA | PTE_HIGH_NX | PTE_VALID;
-    if (s->flags & ST_FILE) {
-        u64 offset = s->offset + (addr - s->begin);
-        if (s->flags & ST_SHARED) {
-            if (shared_page_get(s->fp->ip, offset, &page) != 0)
-                return -1;
-        } else {
-            page = user_page_alloc(true);
-            if (page == NULL)
-                return -1;
-            unalertable_acquire_sleeplock(&s->fp->ip->lock);
-            usize n = PAGE_SIZE;
-            if (offset >= s->fp->ip->entry.num_bytes)
-                n = 0;
-            else if (n > s->fp->ip->entry.num_bytes - offset)
-                n = s->fp->ip->entry.num_bytes - offset;
-            inodes.read(s->fp->ip, (u8 *)page, offset, n);
-            release_sleeplock(&s->fp->ip->lock);
-        }
-    } else if (s->flags & ST_SHARED) {
-        /* Shared anonymous mappings need a real shared frame: mapping the
-         * permanent zero page writable would let one process corrupt every
-         * other process's zero-filled memory. */
-        page = user_page_alloc(true);
-        if (page == NULL)
-            return -1;
-    } else {
-        /* Private anonymous heap/stack/mmap and swap pages start on the
-         * permanent zero page. The read-only PTE turns the first write into
-         * COW. */
-        page = get_zero_page();
-        if (page == NULL)
-            return -1;
-    }
-
-    /* Private writable mappings start read-only so their first write performs
-     * COW. Shared writable file pages remain writable in every process. */
-    if (s->flags & ST_EXEC)
-        flags &= ~PTE_HIGH_NX;
-    if (s->flags & ST_RO)
-        flags |= PTE_RO;
-    else if (!(s->flags & ST_SHARED))
-        flags |= PTE_RO;
-    *pte = K2P(page) | flags;
-    arch_tlbi_vmalle1is();
-    return 0;
+    PTEntriesPtr pte = get_pte(pd, addr, false);
+    bool resident = pte != NULL && (*pte & PTE_VALID);
+    unsigned access = instruction ? VM_ACCESS_EXEC
+                                  : ((iss & DATA_ABORT_WNR)
+                                         ? VM_ACCESS_WRITE
+                                         : VM_ACCESS_READ);
+    if (resident)
+        stat_inc(&vm_permission_faults);
+    else if (vm_check_range(pd, fault, 1, access) != 0)
+        stat_inc(&vm_permission_faults);
+    int ret = vm_ensure_page(pd, fault, access);
+    return ret;
 }

@@ -8,9 +8,9 @@ This is the integration contract for G00–G11. It records the contract before p
 - `copyin` and ordinary `copyout` use validated user mappings. Exec-only construction uses a separate build path with an explicitly legal new address space.
 - No user page allocation, disk I/O, or blocking wait occurs while a pipe/cache/shared-page spinlock is held.
 
-## Provisional lock-order contract (owners must validate against call graphs)
+## Lock-order contract (source paths reviewed; cross-owner exceptions below)
 
-1. User buffer range fault-in/pinning occurs before endpoint, OFD, inode, cache or pipe spinlocks.
+1. User-buffer range validation/fault-in finishes before endpoint, OFD, target-inode, cache or pipe operation locks. File-backed fault-in may take only its VMA backing inode lock during the fault, with no operation lock held, and releases it before returning.
 2. An OFD serialization lock, when needed for shared offset/flags, may precede transaction begin; it must not be acquired while holding an inode or cache lock.
 3. A filesystem mutation obtains its log transaction/reservation before the inode sleep lock. This closes the currently audited inversion: shared-map unmap uses begin-op → inode, while ordinary file write currently uses inode → begin-op.
 4. Inode sleep lock → block-cache sleep lock is allowed for a single data path. Cache metadata spinlock is only held for metadata/refcount operations and is released before waiting for a block lock or performing device I/O.
@@ -18,6 +18,15 @@ This is the integration contract for G00–G11. It records the contract before p
 6. Pipe/console predicate lock → semaphore lock → scheduler lock is the wake path. Waiters release endpoint/console lock before semaphore sleep, then recheck the condition; scheduler lock never nests filesystem I/O or endpoint locks.
 
 Agents must verify every acquisition path and document exceptions before merging. The goal is not to assert a total order that the current source violates.
+
+### A1 VM path audit
+
+- `read`/`write` syscall wrappers preflight complete user ranges before `file_read`/`file_write`; file-backed user buffers may fault under their VMA backing inode lock only before entering the target OFD operation. Locked file/pipe/console paths use resident-only prepared copies.
+- Shared-file fault-in releases registry lock before page allocation and inode I/O, then reacquires it only to publish. Shared unmap writes back under begin-op -> inode -> cache, releases inode and transaction, then drops the shared alias.
+- Cross-owner exceptions are explicitly open: file coherence callbacks may take registry lock while inode lock is held, and ordinary file write holds inode across begin-op (opposite shared-map writeback). A3 owns these lock-order fixes.
+- A1 owner tests compile/link with `-Werror` only; no VM QEMU/runtime claim is made. Full ownership/evidence handoff is in `FINAL-WORKLOG.md`.
+- A1 VM API is `pgfault_handler(u64 iss, bool instruction)`; trap dispatch passes `ec == ESR_EC_IABORT_EL0` while preserving A2's atomic killed-state store and signal-aware delayed user exit.
+- Exec sets and clears `ST_BUILD` only while constructing its new stack; ordinary user `copyout` never uses that build privilege. Exec VMA records set `prot/max_prot` consistently with ELF flags and stack/guard policy.
 
 ## Process/Exec contract
 

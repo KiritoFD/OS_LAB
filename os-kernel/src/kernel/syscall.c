@@ -3,9 +3,7 @@
 #include <kernel/printk.h>
 #include <common/sem.h>
 #include <test/test.h>
-#include <aarch64/intrinsic.h>
 #include <kernel/paging.h>
-#include <kernel/pt.h>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverride-init"
@@ -34,37 +32,21 @@ void syscall_entry(UserContext *context)
                      context->x3, context->x4, context->x5);
 }
 
-/** Check whether [start,start+size) lies in the user half and is mapped. */
+/** Validate and fault in a user range before subsystem locks are acquired. */
 bool user_readable(const void *start, usize size)
 {
-    u64 addr = (u64)start;
-    if (addr == 0 || addr >= 0x0000800000000000ull ||
-        size > 0x0000800000000000ull - addr)
-        return false;
     Proc *p = thisproc();
-    if (p == NULL || p->pgdir.pt == NULL)
-        return false;
-    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
-        PTEntriesPtr pte = get_pte(&p->pgdir, a, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
-            return false;
-    }
-    return true;
+    return p != NULL &&
+           vm_prepare_user_range(&p->pgdir, (u64)start, size,
+                                 VM_ACCESS_READ) == 0;
 }
 
 bool user_writeable(const void *start, usize size)
 {
-    if (!user_readable(start, size))
-        return false;
     Proc *p = thisproc();
-    u64 addr = (u64)start;
-    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
-        /* Kernel output bypasses the user page-fault path, so privatize COW
-         * pages before any syscall writes through a checked user pointer. */
-        if (resolve_user_cow(&p->pgdir, a) != 0)
-            return false;
-    }
-    return true;
+    return p != NULL &&
+           vm_prepare_user_range(&p->pgdir, (u64)start, size,
+                                 VM_ACCESS_WRITE) == 0;
 }
 
 usize user_strlen(const char *str, usize maxlen)
