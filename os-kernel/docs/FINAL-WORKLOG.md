@@ -16,6 +16,7 @@
 | Official prior proof | Historical only; must be rerun on final integration commit |
 | M0 execution-plan commit | `c977f51` |
 | Dirty patch backup | `C:\Users\xy\AppData\Local\Temp\opencode\os-lab-final-main-dirty.patch`; SHA-256 `570B0676710CB9C7DA6A918E2638A1B0BA68F9456FDEA75A1158704445965F29` |
+| WSL toolchain | Ubuntu 24.04 WSL2; aarch64-linux-gnu-gcc 13.3.0; CMake 3.28.3; Ninja 1.11.1; QEMU 8.2.2; kernel `6.18.58.1-microsoft-standard-WSL2` |
 
 ### M0 baseline reproduction
 
