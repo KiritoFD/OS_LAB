@@ -54,6 +54,10 @@ After cherry-picking only A2's wait-header fix (`773e79c`, integration cherry-pi
 | A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-ipc` | active; commit pending |
 | A5 Verification | D23–24, D27; harness, tests, documents and evidence | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify` | active; commit pending |
 
+### A2 first delivery (integration review in progress)
+
+A2 commits `773e79c`, `8ea73da`, `4547c40`, `d7b1182`, `d562041` delivered the freestanding wait-option fix, process/wait/kill/nanosleep/proc-info, Exec probes, and full GPR/SIMD/FP context support. Owner logs `proc-validation-summary.log`, `proc-official-qemu.log`, `proc-qtests-markers.log`, and `proctest-qemu.log` record its isolated native build and guest results. Current owner report has explicit open items: lazy Exec argv/envp integration with A1, deterministic guest OOM injection, static ET_EXEC-only format support, and rejection of unsupported signal/rusage behavior. Main review also found x23 lacks a direct contextprobe assertion and production weak no-op stats hooks must be removed before release. A2 is continuing follow-up; this delivery is not yet merged or treated as release PASS.
+
 ### Integration worktree
 
 The clean release integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration` on `final-hardening`, created from the tracked M0 documentation baseline and fast-forwarded through M0 docs. It is the eventual G00–G11 release branch; the original main worktree remains untouched with its user dirty files and untracked artifacts.
