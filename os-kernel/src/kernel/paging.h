@@ -10,11 +10,20 @@
 #define ST_SHARED (1 << 4) /* MAP_SHARED: inherited writable pages are shared. */
 #define ST_ANON (1 << 5)   /* demand-filled anonymous mmap, distinct from brk. */
 #define ST_EXEC (1 << 6)   /* instruction fetch permitted; otherwise NX. */
+#define ST_NONE (1 << 7)   /* PROT_NONE: retain the VMA, not resident access. */
+#define ST_MMAP (1 << 8)   /* User-created mmap VMA, replaceable by MAP_FIXED. */
 #define ST_TEXT (ST_FILE | ST_RO | ST_EXEC)
 #define ST_DATA ST_FILE
 #define ST_BSS ST_FILE
 
 struct anon_backing;
+#define VM_PROT_READ  (1u << 0)
+#define VM_PROT_WRITE (1u << 1)
+#define VM_PROT_EXEC  (1u << 2)
+
+#define VM_ACCESS_READ  VM_PROT_READ
+#define VM_ACCESS_WRITE VM_PROT_WRITE
+#define VM_ACCESS_EXEC  VM_PROT_EXEC
 
 /* User mappings stay below 1 GiB; the kernel occupies the high half. */
 #define USER_TOP 0x40000000ull
@@ -39,6 +48,7 @@ struct section {
     /* Shared anonymous mappings hold a sparse page-indexed backing object. */
     struct anon_backing *anon;
 };
+};
 
 int pgfault_handler(u64 iss, bool instruction);
 void init_sections(ListNode *section_head);
@@ -56,7 +66,6 @@ int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access);
 int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access);
 int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
                           unsigned access);
-
 int vm_mprotect(struct pgdir *pd, u64 begin, u64 length, unsigned prot);
 int vm_msync(struct pgdir *pd, u64 begin, u64 length, int flags);
 int vm_madvise(struct pgdir *pd, u64 begin, u64 length, int advice);
