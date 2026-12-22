@@ -25,7 +25,7 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 | G08 | 30 Final + 10 image reuse | private per-run/reuse image driver added; blocked until image build succeeds | pending | BLOCKED; no QEMU image |
 | G09 | performance A/B | pending | pending | BLOCKED; no bootable image or comparable QEMU guest benchmark |
 | G10 | 2-hour mixed guest pressure | stress/release profile driver | pending | BLOCKED; no bootable image |
-| G11 | fresh clone/release artifact/PDF | WSL-native source snapshot driver is present | pending | IN PROGRESS; final clean build/release checks blocked |
+| G11 | fresh clone/release artifact/PDF | `git clone --no-checkout file:///mnt/g/GitHub/OS_LAB`, checkout `final/verify`, run host checks under `/tmp` | `docs/logs/final-verify/fresh-clone-host.log` | PARTIAL: fresh branch checkout audit, upstream manifest, host negative, mkfs capacity and Mock-evidence checks PASS; clean kernel/image build and PDF/release remain blocked |
 
 ## M0 baseline distinction
 
@@ -60,6 +60,12 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 - The current verifier source also built `finaltests` for AArch64 successfully
   as an isolated target. Audit, upstream hashes, harness negative cases,
   capacity cases, CMake configuration and libc build passed in that run.
+- A fresh native WSL clone/checkout of `final/verify` at commit
+  `7a35a0800165fc15514c2d3cec7b66cde4e8e281` passed delivery audit (300
+  required files, 40 executable entry points), upstream comparison, all
+  harness negatives, image capacity tests and saved Mock evidence validation.
+  The clone did not launch QEMU; fresh full-build/release checks remain
+  blocked by the kernel `sysproc.c` conflict.
 - The default official image remains 1000 blocks and excludes `finaltests`.
   `OS_LAB_EXTENDED_IMAGE=ON` opts into the 4096-block image. `mkfs` emits
   per-binary and total required/available block counts and rejects overflow.

@@ -2,6 +2,75 @@
 
 ## M0 — baseline and ownership
 
+### A5 verification activity (isolated branch `final/verify`)
+
+- Branch was created before the first A5 commit. Baseline/audit commit:
+  `00fb8e1`; M0 clean-build capture: `6e9b8f8`.
+- Cherry-picked ABI commit `c488eb8` as `f8d63d4` and lock-order contract
+  `6798f9f` as `57ba570`; `.agent_goal.md` conflict was resolved by retaining
+  the existing A5 status and adding only the ABI line.
+- M0 clean source was copied to WSL-native `/tmp/oslab-baseline-c977f51` and
+  built. It failed at `sysproc.c` with the musl/kernel `kill` declaration
+  conflict. The separate dirty-snapshot `paging.c` missing declaration is
+  preserved as a supplied main-worktree diagnostic, not claimed as reproduced
+  on the clean source.
+- Verification driver now allocates a unique WSL-native source/build/image
+  tree under `/tmp/os-lab-final-verify/<run-id>`; source and evidence are
+  copied from there only after the run. No Windows-drive build/QEMU is used.
+- Quick profile at source snapshot `a4b4dd9` (base commit
+  `57ba570582a0c4364dcc80e1c86ca86a0ad4ca9b`) passed delivery audit, frozen
+  upstream hash check, harness-negative checks, registry JSON validation,
+  configure, libc build, and AArch64 `finaltests` build. Full image build
+  failed at the same `sysproc.c` prototype conflict. QEMU was not launched.
+- Frozen ABI assertions compile in `finaltests`: stats size 280 bytes,
+  process-info size 32 bytes, and selected field offsets. Guest execution is
+  still blocked.
+- The usertest hunk from the saved dirty patch was separated into new Pipe
+  cases. Official `usertests`/`mmaptest` are untouched by A5; the upstream
+  blobs, hashes and diff command are under `docs/tools/upstream/`. The
+  `vm_bonus_test: OK` marker is mandatory in qtests/repeat logs and remains
+  unobserved until an image can boot.
+- Image-space handling is verification-only and opt-in: default build omits
+  `finaltests` from the original 1000-block image; `OS_LAB_EXTENDED_IMAGE=ON`
+  builds a separate 4096-block image. The host `mkfs` preflight checks every
+  binary and the test suite covers official fit/overflow, per-file maximum and
+  extended fit. A4/main should preserve the conditional image contract.
+- Remaining blocked items: kernel process compile fix (owner), full VM bonus
+  integration marker, guest fault-injection hooks, guest crash cuts,
+  `os_stats`/`os_proc_info` implementation tests, QEMU performance A/B and
+  all real guest/long-pressure tests.
+- M1 Lab2 rerun completed against a fresh copy of the retained original
+  integration source and a new image: QEMU remained alive, produced no serial
+  progress for 300.096 s after `proc 2 exit`, and did not print `proc_test PASS`.
+  Raw bytes and exact driver timing are in `FINAL-M1-LAB2-REPRO.md`. The
+  separate attempt against newer main HEAD `7ba58fd` failed before QEMU in
+  `paging.c` (`shared_page_get` declaration); it is not the M1 gate result.
+- Latest WSL-native current-source checks passed the delivery audit, frozen
+  upstream comparison, negative harness self-tests, mkfs capacity tests,
+  CMake configure, libc build, and extended-image `finaltests` AArch64 compile.
+  The exact current source still cannot complete an image build because of
+  owner-side kernel compile failures; no extension QEMU was started.
+- Host Mock run at `/tmp/os-lab-final-verify/host-mock-1797965653` completed
+  with configure/build/cache/inode/crash exits all 0: cache 23/23, inode 8/8,
+  and crash-cut recovery 22/22. Full output and SHA-256 hashes were copied to
+  `docs/logs/final-verify/host-mock-base/`; this is not guest evidence.
+- The latest end-to-end quick profile at snapshot `ea05246` again passed
+  delivery audit, upstream comparison, all negative protocol tests, image
+  capacity tests, JSON registry, CMake configure and libc. It failed at the
+  same `sysproc.c` musl/kernel `kill` prototype conflict and recorded
+  `QEMU_STARTED=0`. Raw logs are under
+  `docs/logs/final-verify/20261222T190916Z-quick/`.
+- A native WSL fresh clone/checkout at final A5 commit
+  `7a35a0800165fc15514c2d3cec7b66cde4e8e281` passed the audit, upstream,
+  negative harness, image capacity and host Mock evidence checks. QEMU remained
+  unstarted because no image was built; exact output is in
+  `docs/logs/final-verify/fresh-clone-host.log`.
+- WSL host mkfs was also run on the actual A5 registered binary bundle including
+  `finaltests`: 771/908 data blocks required for the official size and 771/4004
+  for extended. Both host-generated filesystem images succeeded. The separate
+  owner-reported 858/908 figure applies to its later user binary set; the
+  runtime preflight will calculate that exact integrated set.
+
 | Field | Value |
 |---|---|
 | Specification | `spec.md`, version 2026-12-22/v1.0 |
