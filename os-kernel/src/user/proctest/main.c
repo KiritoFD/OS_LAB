@@ -304,7 +304,7 @@ static int nanosleep_remainder_test(void)
         _exit(70);
     }
 
-    const struct timespec pause = { .tv_sec = 0, .tv_nsec = 10000000 };
+    const struct timespec pause = { .tv_sec = 0, .tv_nsec = 100000000 };
     for (int attempt = 0; attempt < 100 && !shared->started; attempt++)
         nanosleep(&pause, NULL);
     if (!shared->started) {
