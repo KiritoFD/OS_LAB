@@ -29,17 +29,15 @@
     "course": ["course-exec-exit-status"],
     "fs": ["fs-unlink-open", "fs-truncate-zero-growth"],
     "poll": ["poll-pipe-ready", "poll-pipe-hup"],
+    "tools": ["tools-commands"],
     "pressure": ["pressure-resources-1000"]
   },
   "course_markers": {
     "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK"]
   },
   "blocked_without_kernel_owner_implementation": [
-    "stats-syscall-snapshot",
-    "proc-info-syscall-snapshot",
     "fault-injection-allocation-sites",
     "guest-crash-cut-recovery",
-    "mprotect-msync-madvise",
     "long-pressure-resource-counter-snapshots",
     "guest-performance-ab"
   ]

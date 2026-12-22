@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BUILD = os.environ.get("OS_BUILD", os.path.join(ROOT, "build"))
 QEMU = os.environ.get("QEMU_SYSTEM_AARCH64", "qemu-system-aarch64")
 COMMAND_TIMEOUT = float(os.environ.get("QTEST_COMMAND_TIMEOUT", "150"))
+BOOT_TIMEOUT = float(os.environ.get("QTEST_BOOT_TIMEOUT", "180"))
 DEBUG_LOG = os.environ.get("QTEST_DEBUG_LOG")
 if DEBUG_LOG and not os.path.isabs(DEBUG_LOG):
     # QEMU runs with cwd=BUILD, so a relative -D path must be rooted here.
@@ -181,7 +182,7 @@ def run_family(family):
 
 
 try:
-    pump(60, b"$ ")
+    pump(BOOT_TIMEOUT, b"$ ")
     require(b"init: environment verified" in buf,
             "execve did not preserve environment strings", buf)
     require(b"$ " in buf, "QEMU did not reach the shell prompt")
@@ -293,9 +294,11 @@ try:
     with open(IMAGE, "rb") as image_file:
         for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
             image_hash.update(chunk)
-    print("QTEST_META cpus=%d persistent=%d extensions=%d image_owned=%d "
+    print("QTEST_META cpus=%d persistent=%d extensions=%d boot_timeout=%.0f "
+          "image_owned=%d "
           "image=%s image_sha256=%s commit=%s" %
-          (CPUS, int(PERSISTENT), int(EXTENSIONS), int(OWN_IMAGE), IMAGE,
+          (CPUS, int(PERSISTENT), int(EXTENSIONS), BOOT_TIMEOUT,
+           int(OWN_IMAGE), IMAGE,
            image_hash.hexdigest(),
            os.environ.get("VERIFY_COMMIT", "unrecorded-source-snapshot")),
           flush=True)

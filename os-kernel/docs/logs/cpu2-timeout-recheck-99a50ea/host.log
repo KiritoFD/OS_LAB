@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=2 persistent=0 extensions=0 image_owned=1 image=/tmp/os-lab-cpu2-recheck-99a50ea/os-kernel/build/qtest-h61dvz4w.img image_sha256=8feea0eb48cffb2df4cd48df14402d2868657f9395fdce9a2f78e3187d6c4e83 commit=unrecorded-source-snapshot
+QTEST_RUN_META persistent_run=0

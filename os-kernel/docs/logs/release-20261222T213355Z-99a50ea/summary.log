@@ -1,0 +1,4 @@
+extended-cpu4_EXIT=0
+extended-cpu1_EXIT=0
+extended-cpu2_EXIT=1
+PIPELINE_EXIT=1

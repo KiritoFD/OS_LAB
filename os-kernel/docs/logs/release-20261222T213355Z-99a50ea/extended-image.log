@@ -1,0 +1,246 @@
+[0/2] Re-checking globbed directories...
+[1/124] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[2/124] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[3/124] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/124] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/124] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/124] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/124] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/124] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/124] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/124] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/124] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/124] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/124] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/124] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/124] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[16/124] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[17/124] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[18/124] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[19/124] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[20/124] Linking C static library src/aarch64/libaarch64.a
+[21/124] Linking C static library src/common/libcommon.a
+[22/124] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[23/124] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[24/124] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[25/124] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/124] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[27/124] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[28/124] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[29/124] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[30/124] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[31/124] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[32/124] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[33/124] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[34/124] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[35/124] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[36/124] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[37/124] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[38/124] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[39/124] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[40/124] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[41/124] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[42/124] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
+[43/124] Linking ASM static library src/user/libuser.a
+[44/124] Linking C static library src/kernel/libkernelx.a
+[45/124] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
+[46/124] Building C object src/user/CMakeFiles/envcheck.dir/envcheck/main.c.o
+[47/124] Linking C static library src/driver/libdriver.a
+[48/124] Building C object src/user/CMakeFiles/init.dir/init/main.c.o
+[49/124] Linking C executable src/user/cat
+[50/124] Linking C executable src/user/echo
+[51/124] Linking C executable src/user/envcheck
+[52/124] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
+[53/124] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
+[54/124] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[55/124] Linking C executable src/user/init
+[56/124] Building C object src/user/CMakeFiles/usertests.dir/usertests/main.c.o
+[57/124] Linking C executable src/user/mkdir
+[58/124] Linking C executable src/user/ls
+[59/124] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
+[60/124] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
+[61/124] Linking C executable src/user/sh
+[62/124] Building C object src/user/CMakeFiles/finaltests.dir/finaltests/main.c.o
+[63/124] Linking C executable src/user/usertests
+[64/124] Building C object src/user/CMakeFiles/ipctest.dir/ipctest/main.c.o
+[65/124] Linking C executable src/user/mkfs
+[66/124] Linking C executable src/user/mmaptest
+[67/124] Building C object src/user/CMakeFiles/tools.dir/tools/main.c.o
+[68/124] Building C object src/user/CMakeFiles/ps.dir/tools/main.c.o
+[69/124] Linking C executable src/user/finaltests
+[70/124] Building C object src/user/CMakeFiles/kill.dir/tools/main.c.o
+[71/124] Linking C executable src/user/ipctest
+[72/124] Linking C executable src/user/ps
+[73/124] Linking C executable src/user/tools
+[74/124] Building C object src/user/CMakeFiles/sleep.dir/tools/main.c.o
+[75/124] Building C object src/user/CMakeFiles/free.dir/tools/main.c.o
+[76/124] Building C object src/user/CMakeFiles/vmstat.dir/tools/main.c.o
+[77/124] Linking C executable src/user/kill
+[78/124] Building C object src/user/CMakeFiles/df.dir/tools/main.c.o
+[79/124] Linking C executable src/user/sleep
+[80/124] Linking C executable src/user/free
+[81/124] Linking C executable src/user/vmstat
+[82/124] Building C object src/user/CMakeFiles/iostat.dir/tools/main.c.o
+[83/124] Building C object src/user/CMakeFiles/rm.dir/tools/main.c.o
+[84/124] Building C object src/user/CMakeFiles/pwd.dir/tools/main.c.o
+[85/124] Linking C executable src/user/df
+[86/124] Linking C executable src/user/rm
+[87/124] Linking C executable src/user/iostat
+[88/124] Building C object src/user/CMakeFiles/touch.dir/tools/main.c.o
+[89/124] Building C object src/user/CMakeFiles/mv.dir/tools/main.c.o
+[90/124] Building C object src/user/CMakeFiles/wc.dir/tools/main.c.o
+[91/124] Linking C executable src/user/pwd
+[92/124] Building C object src/user/CMakeFiles/ln.dir/tools/main.c.o
+[93/124] Linking C executable src/user/wc
+[94/124] Linking C executable src/user/mv
+[95/124] Linking C executable src/user/touch
+[96/124] Building ASM object src/user/CMakeFiles/proctest.dir/proctest/execstate_launch.S.o
+[97/124] Building ASM object src/user/CMakeFiles/proctest.dir/proctest/contextprobe.S.o
+[98/124] Building ASM object src/user/CMakeFiles/estate.dir/execstateprobe/main.S.o
+[99/124] Building C object src/user/CMakeFiles/execprobe.dir/execprobe/main.c.o
+[100/124] Building C object src/user/CMakeFiles/proctest.dir/proctest/main.c.o
+[101/124] Linking C executable src/user/ln
+[102/124] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[103/124] Linking ASM executable src/user/estate
+[104/124] Linking C executable src/user/execprobe
+[105/124] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[106/124] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[107/124] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[108/124] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[109/124] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[110/124] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[111/124] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[112/124] Linking C executable src/user/proctest
+[113/124] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[114/124] Linking C static library src/test/libtest.a
+[115/124] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[116/124] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[117/124] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[118/124] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[119/124] Linking C static library src/fs/libfs.a
+[120/124] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+[121/124] Generating kernel8.img
+[122/124] Generating kernel8.hdr
+[123/124] Generating kernel8.asm
+[124/124] Generating sd.img
+1+0 records in
+1+0 records out
+512 bytes copied, 4.0226e-05 s, 12.7 MB/s
+mkfs.fat 4.2 (2021-01-31)
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/init bytes=13728 data_blocks=27
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/envcheck bytes=9576 data_blocks=19
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/cat bytes=34632 data_blocks=68
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sh bytes=46704 data_blocks=92
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/echo bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ls bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkfs bytes=42600 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkdir bytes=30056 data_blocks=59
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/usertests bytes=54632 data_blocks=107
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mmaptest bytes=54648 data_blocks=107
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/finaltests bytes=55128 data_blocks=108
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ipctest bytes=46688 data_blocks=92
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/tools bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ps bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/kill bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sleep bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/free bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/vmstat bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/df bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/iostat bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/pwd bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/rm bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/touch bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/wc bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mv bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ln bytes=42584 data_blocks=84
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/proctest bytes=50544 data_blocks=99
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/execprobe bytes=9576 data_blocks=19
+image_capacity_file name=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/estate bytes=3472 data_blocks=7
+image_capacity: files=29 data_blocks=2200 indirect_blocks=28 root_blocks=1 root_indirect=0 required=2229 available=4004 free=1775 total=4096
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 4004 total 4096
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/init' -> 'init'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/envcheck' -> 'envcheck'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/cat' -> 'cat'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sh' -> 'sh'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/echo' -> 'echo'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ls' -> 'ls'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkfs' -> 'mkfs'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkdir' -> 'mkdir'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/usertests' -> 'usertests'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mmaptest' -> 'mmaptest'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/finaltests' -> 'finaltests'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ipctest' -> 'ipctest'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/tools' -> 'tools'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ps' -> 'ps'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/kill' -> 'kill'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sleep' -> 'sleep'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/free' -> 'free'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/vmstat' -> 'vmstat'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/df' -> 'df'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/iostat' -> 'iostat'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/pwd' -> 'pwd'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/rm' -> 'rm'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/touch' -> 'touch'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/wc' -> 'wc'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mv' -> 'mv'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ln' -> 'ln'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/proctest' -> 'proctest'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/execprobe' -> 'execprobe'
+input: '/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/estate' -> 'estate'
+balloc: first 2321 blocks have been allocated
+balloc: write bitmap block at sector 91
+1+0 records in
+1+0 records out
+512 bytes copied, 3.9703e-05 s, 12.9 MB/s
+Checking that no-one is using this disk right now ... OK
+
+Disk /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Created a new DOS (MBR) disklabel with disk identifier 0x50ea8a30.
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0x50ea8a30
+
+Device                                                                     Boot  Start    End Sectors Size Id Type
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+131072+0 records in
+131072+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 0.223459 s, 300 MB/s
+4096+0 records in
+4096+0 records out
+2097152 bytes (2.1 MB, 2.0 MiB) copied, 0.00547818 s, 383 MB/s
+> dd if=/dev/zero of=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/kernel8.img ::kernel8.img;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img config.txt ::config.txt;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img start.elf ::start.elf;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img start4cd.elf ::start4cd.elf;
+> cc -DOS_LAB_EXTENDED_IMAGE=1 ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
+/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/init /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/envcheck /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/cat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sh /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/echo /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ls /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkfs /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkdir /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/usertests /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mmaptest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/finaltests /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ipctest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/tools /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ps /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/kill /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sleep /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/free /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/vmstat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/df /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/iostat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/pwd /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/rm /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/touch /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/wc /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mv /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ln /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/proctest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/execprobe /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/estate 
+> /tmp/mkfs-host /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/fs.img /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/init /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/envcheck /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/cat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sh /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/echo /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ls /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkfs /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mkdir /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/usertests /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mmaptest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/finaltests /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ipctest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/tools /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ps /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/kill /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/sleep /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/free /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/vmstat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/df /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/iostat /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/pwd /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/rm /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/touch /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/wc /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/mv /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/ln /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/proctest /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/execprobe /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/src/user/estate 
+> dd if=/dev/zero of=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img
+> dd if=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/boot.img of=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img seek=2048 conv=notrunc
+> dd if=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/fs.img of=/tmp/os-lab-release-20261222T213355Z/os-kernel/build-extended/boot/sd.img seek=133120 conv=notrunc

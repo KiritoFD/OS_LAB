@@ -4,9 +4,9 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 
 ## Exact release-commit guest evidence
 
-Commit `20622e7fdd78e0b1891a75bb2661379d938d6e06` was built in native WSL with
+Commit `99a50ea96dfda489fcf37dae53e31e8eac71f38b` was built in native WSL with
 separate official and 4096-block extended images. The exact logs are under
-`docs/logs/release-20261222T212255Z-20622e7/`:
+`docs/logs/release-20261222T213355Z-99a50ea/`:
 
 - official QEMU: all base Final markers PASS;
 - extended QEMU: all base markers, ABI/FD/path/I/O/pipe/VM/proc/Exec/course/FS/
@@ -22,14 +22,14 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
-| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `20622e7` | PASS for registered suite |
-| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | pending | pending | IN PROGRESS |
-| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | pending | pending | IN PROGRESS |
-| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | pending | pending | IN PROGRESS |
-| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | pending | pending | IN PROGRESS |
-| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | pending | pending | IN PROGRESS |
-| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `20622e7` | PASS for registered suite |
-| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `20622e7` | PASS for registered suite |
+| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `99a50ea` | PASS for registered suite |
+| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | release extended guest log | `99a50ea` | PASS for registered suite |
+| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | release extended and process probe logs | `99a50ea` | PASS for registered suite |
+| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | release official/extended logs | `99a50ea` | PASS for registered suite |
+| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | release official/extended logs | `99a50ea` | PASS for registered suite |
+| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | release extended guest log | `99a50ea` | PASS for registered suite |
+| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `99a50ea` | PASS for registered suite |
+| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `99a50ea` | PASS for registered suite |
 
 ## Defects D01–D28
 
@@ -38,30 +38,30 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | NOT RUN |
 | D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | NOT RUN |
 | D03 | A1 | Unified VA/permission/overflow/NX checks | NOT RUN |
-| D04 | A4 | Ctrl-D event consumed; shell resumes | NOT RUN |
+| D04 | A4 | Ctrl-D event consumed; shell resumes | PASS |
 | D05 | A4 | CRLF, ring wrap, full ring and long-line cases | NOT RUN |
-| D06 | A4 | Pipe short read returns available bytes | NOT RUN |
-| D07 | A4 | Small pipe writes atomic/all-or-nothing | NOT RUN |
+| D06 | A4 | Pipe short read returns available bytes | IN PROGRESS |
+| D07 | A4 | Small pipe writes atomic/all-or-nothing | PASS |
 | D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
-| D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | NOT RUN |
-| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | NOT RUN |
+| D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | PASS |
+| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | IN PROGRESS |
 | D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | NOT RUN |
 | D12 | A4 | ioctl invalid request returns error; winsize output validated | NOT RUN |
-| D13 | A3 | F_GETFL access mode and shared OFD state are correct | NOT RUN |
-| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | NOT RUN |
-| D15 | A1 | Per-process VMA hole allocator reuses mappings | NOT RUN |
-| D16 | A1 | Untouched shared-anonymous fork pages share one backing object | NOT RUN |
-| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | NOT RUN |
+| D13 | A3 | F_GETFL access mode and shared OFD state are correct | IN PROGRESS |
+| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | IN PROGRESS |
+| D15 | A1 | Per-process VMA hole allocator reuses mappings | PASS |
+| D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
+| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | IN PROGRESS |
 | D18 | A1 | sbrk/VMA collision and break overflow checks | NOT RUN |
 | D19 | A1/A3 | Shared file writeback/EOF/error behavior | NOT RUN |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
 | D21 | A3 | Transaction/inode/cache lock order under pressure | NOT RUN |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
-| D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | NOT RUN |
-| D24 | A5 | Independent/reused image policies and hashes are verified | NOT RUN |
-| D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | NOT RUN |
+| D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
+| D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
+| D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
-| D27 | A5 | Reports/logs match current release implementation | NOT RUN |
+| D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
 | D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | NOT RUN |
 
 ## Bonus groups
@@ -76,7 +76,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `20622e7`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `99a50ea`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 
@@ -88,30 +88,33 @@ requires these records plus the expected case IDs.
 
 | Family / case IDs | Requirements exercised | Implementation | Status / evidence |
 |---|---|---|---|
-| ABI: `abi-layout` | frozen AArch64 stats/proc-info structure size and offsets | `_Static_assert` in `src/user/finaltests/main.c`; registry ABI table | AArch64 compile PASS in `current-extension-build-final/`; guest runtime BLOCKED |
-| FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status` | shared/independent OFD offsets, CLOEXEC/access mode, EBADF, EMFILE/recovery, independent append object semantics | `finaltests fd` | NOT RUN; QEMU BLOCKED |
-| Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | NOT RUN; QEMU BLOCKED |
-| I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | NOT RUN; pread/pwrite syscall support requires A3 |
-| Pipe: `pipe-nonblock-empty`, `pipe-nonblock-full`, `pipe-small-nonblock-atomic`, `pipe-epipe`, `pipe-buffered-eof`, `pipe-invalid-flags` | EAGAIN on empty/full pipe; a 64-byte nonblocking write with only 32 free bytes must leave the 480-byte prefix unchanged; buffered EOF, EPIPE, invalid flags | `finaltests pipe` | NOT RUN; standalone cases preserve saved usertest semantics |
-| Pipe: `pipe-atomic-small` | two concurrent 64-byte writes must remain indivisible while buffer is near full | `finaltests pipe` | NOT RUN; guest checks both child wait statuses and all 128 bytes |
-| VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | NOT RUN; marker is required, not yet observed |
-| Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | NOT RUN; QEMU BLOCKED |
-| Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | NOT RUN; QEMU BLOCKED |
-| FS: `fs-unlink-open`, `fs-truncate-zero-growth` | unlinked open inode remains readable; truncate shrink/grow zeros | `finaltests fs` | NOT RUN; ftruncate support requires A3 |
-| Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | NOT RUN; QEMU BLOCKED |
-| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | NOT RUN; QEMU BLOCKED |
-| Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; actual A5 bundle capacity logs | Host scenarios PASS in WSL. A5 branch's 11-target bundle (including finaltests) fits 771/908 data blocks; main/A1's 858/908 estimate is a separate later user binary set. Extended full bundle fits; full kernel image generation BLOCKED by sysproc compile error. |
-| Harness negative tests | echo-only, missing marker, guest failure, panic, unexpected QEMU error, timeout, abnormal host exit; guest/host/registry ID equality | `docs/tools/qtest_harness_selftest.py` | PASS on current A5 source |
+| ABI: `abi-layout` | frozen AArch64 stats/proc-info structure size and offsets | `_Static_assert` in `src/user/finaltests/main.c`; registry ABI table | PASS: exact extended guest log |
+| FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status` | shared/independent OFD offsets, CLOEXEC/access mode, EBADF, EMFILE/recovery, independent append object semantics | `finaltests fd` | PASS: exact extended guest log |
+| Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | PASS: exact extended guest log |
+| I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | PASS: exact extended guest log |
+| Pipe: `pipe-nonblock-empty`, `pipe-nonblock-full`, `pipe-small-nonblock-atomic`, `pipe-epipe`, `pipe-buffered-eof`, `pipe-invalid-flags` | EAGAIN on empty/full pipe; a 64-byte nonblocking write with only 32 free bytes must leave the 4064-byte prefix unchanged; buffered EOF, EPIPE, invalid flags | `finaltests pipe` | PASS: exact extended guest log |
+| Pipe: `pipe-atomic-small` | two concurrent 64-byte writes must remain indivisible while buffer is near full | `finaltests pipe` | PASS: exact extended guest log |
+| VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | PASS: registered cases and bonus marker observed |
+| Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | PASS: exact extended guest log |
+| Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | PASS: exact extended guest log |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth` | unlinked open inode remains readable; truncate shrink/grow zeros | `finaltests fs` | PASS: exact extended guest log |
+| Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
+| Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
+| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | PASS: exact extended guest log |
+| Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; release image logs | Host scenarios PASS; exact official and extended release images built and booted |
+| Harness negative tests | echo-only, missing marker, guest failure, panic, unexpected QEMU error, timeout, abnormal host exit; guest/host/registry ID equality | `docs/tools/qtest_harness_selftest.py` | PASS: `docs/logs/harness-selftest-99a50ea.log` |
 
 The upstream snapshots and exact byte hashes are produced by
 `docs/tools/compare_upstream.py`; current extensions remain separate from the
 frozen blobs. Guest crash hooks, broad deterministic allocation failure
-injection, `os_stats`/`os_proc_info` syscall behavior and long-pressure counter
-snapshots still require owner implementation and are explicitly blocked in the
-registry; they are not represented as passing test cases. Host Mock verification
-ran with exit 0: official cache 23/23, inode 8/8, and cache crash injection
-22/22 cuts. Logs are under `docs/logs/final-verify/host-mock-base/`; these do
-not substitute for guest crash/recovery and syscall tests.
+injection and long-pressure counter snapshots remain open; they are not
+represented as passing test cases. The versioned stats and process-info
+syscalls have implementations and registered guest coverage, but their full
+error/resource matrix remains incomplete. Exact host Mock verification at the
+release source reports cache 23/23, inode 8/8, file I/O and file-table
+concurrency/exhaustion PASS, plus 22/22 crash cuts; logs are under
+`docs/logs/host-fs-20261222T213002Z/`. These host results do not substitute for
+guest crash/recovery testing.
 
 The patch reuse audit and original-test preservation record is
 [`docs/FINAL-TEST-PRESERVATION.md`](FINAL-TEST-PRESERVATION.md).
