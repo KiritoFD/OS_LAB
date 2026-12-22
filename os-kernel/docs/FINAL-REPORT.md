@@ -21,10 +21,9 @@ fresh native-WSL source snapshots and independent disk images.
 - Delivery audit, image-capacity scenarios and harness negative tests passed;
   logs are `audit-1e466a3.log`, `capacity-1e466a3.log` and
   `harness-selftest-1e466a3.log`.
-- CPU profiles: four-CPU and one-CPU extended Final passed. The two-CPU base
-  Final passed with a 180-second boot-ready timeout; the first attempt expired
-  during the built-in disk check at the old 60-second limit. The full extended
-  two-CPU profile is still pending.
+- CPU profiles: the exact extended Final passed on four, two and one CPUs. The
+  initial two-CPU attempt expired during the built-in disk check at the old
+  60-second limit; the corrected 180-second boot-ready profile passed.
 
 Raw release evidence is under `docs/logs/release-20261222T220017Z-1e466a3/`;
 host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
