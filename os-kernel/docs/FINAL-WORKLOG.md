@@ -60,7 +60,7 @@ A2 commits `773e79c`, `8ea73da`, `4547c40`, `d7b1182`, `d562041` delivered the f
 
 ### M1 official Lab2 baseline failure
 
-The first complete serial `scripts/verify.sh` run in a fresh native-WSL integration snapshot built the kernel, passed Lab1 3/3, then failed Lab2. Raw `docs/logs/m1-lab2-gate-run1.log` ends after `proc 1 exit` and `proc 2 exit`; `proc_test PASS` is absent, with no panic/fail marker. The harness reached its 300-second gate deadline. Full host context is in `docs/logs/m1-m1-full-verify-console.log`. A2 and A5 are independently reproducing the scheduler/process hang; G01 remains FAIL until fixed and the whole gate reruns.
+The first complete serial `scripts/verify.sh` run in a fresh native-WSL integration snapshot built the kernel, passed Lab1 3/3, then failed Lab2. Reproduction confirmed the same hang. Raw `docs/logs/m1-lab2-gate-run1.log` and `m1-lab2-gate-run2.log` end after `proc 1 exit` and `proc 2 exit`; `proc_test PASS` is absent, with no panic/fail marker. Both runs reached the 300-second gate deadline. Full host context is in `docs/logs/m1-full-verify-console.log`; targeted reproduction output is `m1-lab2-repro-console.log`. A2 and A5 are investigating; G01 remains FAIL until fixed and the whole gate reruns.
 
 ### Integration worktree
 
