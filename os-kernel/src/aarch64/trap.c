@@ -40,7 +40,7 @@ void trap_global_handler(UserContext *context)
     case ESR_EC_IABORT_EL0:
     case ESR_EC_DABORT_EL0: {
         /* User-mode page fault: demand paging / COW / mmap / swap. */
-        if (pgfault_handler(iss) != 0) {
+        if (pgfault_handler(iss, ec == ESR_EC_IABORT_EL0) != 0) {
             /* A fault we cannot satisfy is a bug in the user program (or a
              * genuine OOM): kill only the offender. This trap frame came
              * from EL0, so the delayed-kill path below can safely unwind

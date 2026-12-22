@@ -48,21 +48,13 @@ struct section {
     struct anon_backing *anon;
 };
 
-struct vm_stats {
-    u64 translation_faults;
-    u64 cow_faults;
-    u64 zero_page_hits;
-    u64 file_faults;
-    u64 user_page_allocations;
-    u64 shared_file_pages;
-    u64 shared_anon_pages;
-    u64 vmas;
-};
-
-int pgfault_handler(u64 iss);
+int pgfault_handler(u64 iss, bool instruction);
 void init_sections(ListNode *section_head);
 void free_sections(struct pgdir *pd);
 int copy_sections(ListNode *from_head, ListNode *to_head);
+void vm_register_section(struct pgdir *pd, struct section *s);
+int vm_init_shared_anon(struct section *s);
+void vm_discard_section(struct section *s);
 u64 sbrk(i64 size);
 
 struct section *section_at(struct pgdir *pd, u64 va);
@@ -72,7 +64,6 @@ int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access);
 int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access);
 int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
                           unsigned access);
-void vm_stats_snapshot(struct pgdir *pd, struct vm_stats *stats);
 
 int vm_mprotect(struct pgdir *pd, u64 begin, u64 length, unsigned prot);
 int vm_msync(struct pgdir *pd, u64 begin, u64 length, int flags);
@@ -81,7 +72,7 @@ int vm_madvise(struct pgdir *pd, u64 begin, u64 length, int advice);
 /* Unmap the page-aligned intersection with [begin,end), splitting section
  * metadata as needed. Shared writable file pages are written back first. */
 int unmap_range(struct pgdir *pd, u64 begin, u64 end);
-void unmap_page(struct pgdir *pd, struct section *s, u64 va);
+int unmap_page(struct pgdir *pd, struct section *s, u64 va);
 
 /* Registry operations used when a MAP_SHARED page is inherited by fork. */
 int shared_page_hold(Inode *ip, u64 offset, void *page);

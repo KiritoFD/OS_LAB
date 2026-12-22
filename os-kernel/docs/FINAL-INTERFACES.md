@@ -8,9 +8,9 @@ This is the integration contract for G00–G11. It records the contract before p
 - `copyin` and ordinary `copyout` use validated user mappings. Exec-only construction uses a separate build path with an explicitly legal new address space.
 - No user page allocation, disk I/O, or blocking wait occurs while a pipe/cache/shared-page spinlock is held.
 
-## Provisional lock-order contract (owners must validate against call graphs)
+## Lock-order contract (source paths reviewed; cross-owner exceptions below)
 
-1. User buffer range fault-in/pinning occurs before endpoint, OFD, inode, cache or pipe spinlocks.
+1. User-buffer range validation/fault-in finishes before endpoint, OFD, target-inode, cache or pipe operation locks. File-backed fault-in may take only its VMA backing inode lock during the fault, with no operation lock held, and releases it before returning.
 2. An OFD serialization lock, when needed for shared offset/flags, may precede transaction begin; it must not be acquired while holding an inode or cache lock.
 3. A filesystem mutation obtains its log transaction/reservation before the inode sleep lock. This closes the currently audited inversion: shared-map unmap uses begin-op → inode, while ordinary file write currently uses inode → begin-op.
 4. Inode sleep lock → block-cache sleep lock is allowed for a single data path. Cache metadata spinlock is only held for metadata/refcount operations and is released before waiting for a block lock or performing device I/O.
@@ -18,6 +18,16 @@ This is the integration contract for G00–G11. It records the contract before p
 6. Pipe/console predicate lock → semaphore lock → scheduler lock is the wake path. Waiters release endpoint/console lock before semaphore sleep, then recheck the condition; scheduler lock never nests filesystem I/O or endpoint locks.
 
 Agents must verify every acquisition path and document exceptions before merging. The goal is not to assert a total order that the current source violates.
+
+### A1 VM path audit
+
+- `read`/`write` syscall wrappers call `user_writeable`/`user_readable` before `file_read`/`file_write`; the implementation validates the complete VMA range first, then faults pages in. A file-backed user buffer can take its *backing* inode lock during that fault-in, but no target-file/OFD/pipe/cache operation lock is held yet, and the backing inode lock is released before the wrapper enters the target operation.
+- User page faults and VM COW resolve take/release allocator `page_lock` without holding the shared-page registry or inode lock. Shared-file fault-in performs registry lookup, releases `shared_page_lock`, allocates and reads under the inode sleep lock, releases the inode lock, then reacquires the registry lock to publish.
+- Shared unmap/writeback follows `begin_op` → inode sleep lock → cache access, then releases the inode lock and transaction before taking `shared_page_lock` to drop the alias.
+- **Current cross-owner exception:** `file_read` and `file_write` call `shared_page_read`/`shared_page_write` while holding the inode sleep lock; those helpers take `shared_page_lock`. The call paths are inode → registry only (registry lookup/publish/drop never holds the registry lock while taking an inode lock), so no reverse edge is present, but this violates the no-nesting rule. A3 should move the coherence callbacks outside the inode critical section while preserving file-I/O linearization. The existing regular `file_write` path also holds the inode lock across `begin_op`, the D21 transaction/inode inversion identified above; A3 owns that fix.
+- VM shared-file writeback and shared-anonymous fault/teardown allocate or perform I/O only outside their registry/object spinlocks. This audit is source-path validated; concurrency stress remains pending.
+
+VM behavior additions: ordinary `copyout` accepts only a complete writable VMA (plus no special write access to bootstrap page 0); `copyout_build` is reserved for Exec's already-registered segment/stack VMAs. `mprotect(PROT_NONE)` revokes the leaf PTE's EL0 user bit while preserving the private frame for a later permission restore. AArch64's expressible user data permissions treat `PROT_WRITE`/`PROT_EXEC` as implying read. `msync(MS_ASYNC)` currently performs the same synchronous writeback as `MS_SYNC`; unsupported flag combinations fail. `MADV_DONTNEED` discards private pages, syncs/drops shared-file aliases, and retains shared-anonymous backing data.
 
 ## Process/Exec contract
 
