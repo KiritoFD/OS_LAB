@@ -93,20 +93,6 @@ define_syscall(ioctl, int fd, u64 request, void *argp)
     return 0;
 }
 
-/* Next anonymous mmap hint; grows downward from just below the heap. */
-static u64 mmap_hint = 0x1000000 - 0x100000;
-static SpinLock mmap_lock;
-
-static bool range_overlaps_sections(Proc *p, u64 begin, u64 end)
-{
-    _for_in_list(node, &p->pgdir.section_head) {
-        struct section *s = container_of(node, struct section, stnode);
-        if (s->begin < end && s->end > begin)
-            return true;
-    }
-    return false;
-}
-
 define_syscall(dup, int fd)
 {
     struct file *f = fd2file(fd);
@@ -353,11 +339,6 @@ define_syscall(lseek, int fd, long offset, int whence)
 
 /* ppoll is only used by musl for blocking stdin reads with no interesting
  * timeout/sigmask; emulate by sleeping until input is available. */
-struct pollfd {
-    int fd;
-    short events;
-    short revents;
-};
 
 define_syscall(ppoll, struct pollfd *fds, unsigned long nfds,
                 const struct timespec *tmo, const void *sigmask)
