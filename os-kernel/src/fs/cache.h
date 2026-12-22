@@ -3,6 +3,7 @@
 #include <common/sem.h>
 #include <fs/block_device.h>
 #include <fs/defines.h>
+#include <common/os_stats.h>
 
 /**
     @brief maximum number of distinct blocks that one atomic operation can hold.
@@ -236,6 +237,8 @@ typedef struct {
         @throw panic if there is no free block on disk.
      */
     usize (*alloc)(OpContext *ctx);
+    /* Fallible counterpart for user-reachable allocations; zero means ENOSPC. */
+    usize (*try_alloc)(OpContext *ctx);
 
     /**
         @brief free the block at `block_no` in bitmap.
@@ -286,3 +289,4 @@ extern BlockCache bcache;
     @note You may want to put it into `*_init` method groups.
  */
 void init_bcache(const SuperBlock *sblock, const BlockDevice *device);
+void cache_stats_fill(struct os_stats_v1 *stats);

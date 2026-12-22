@@ -155,6 +155,10 @@ Bonus C syscall ownership is fixed: standard AArch64 numbers 173/129/101 for `ge
 
 The frozen ABI header has a current AArch64 compile smoke in `docs/logs/m0-os-stats-abi.log`: `os_stats_v1=280` bytes and `os_proc_info_v1=32` bytes under `-Wall -Wextra -Werror`.
 
+### Cross-agent interface freeze
+
+Bonus C syscall ownership is fixed: standard AArch64 numbers 173/129/101 for `getppid`/`kill`/`nanosleep`; custom 501 `os_stats(version,out,size)` and 502 `os_proc_info(pid,out)`. A1/A2/A3/A4 fill the shared versioned `os_stats_v1` using module hooks. A2 implements process info from a protected scalar snapshot and copies to userspace only after dropping scheduler locks. See `FINAL-INTERFACES.md`.
+
 ## Milestones
 
 | Milestone | Status | Evidence |

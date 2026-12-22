@@ -8,29 +8,26 @@
 #include <errno.h>
 #include <limits.h>
 #include <sys/stat.h>
-#include <sys/syscall.h>
 #include <sys/sysmacros.h>
-#include <sys/time.h>
 #include <sys/ioctl.h>
 #include <poll.h>
+#include <sys/time.h>
 #include <time.h>
 #include <stddef.h>
 
 #include "syscall.h"
+#include "sysfile.h"
 #include <aarch64/mmu.h>
 #include <common/defines.h>
-#include <common/spinlock.h>
 #include <common/string.h>
 #include <driver/clock.h>
 #include <fs/file.h>
-#include <fs/fs.h>
 #include <fs/inode.h>
 #include <fs/pipe.h>
 #include <kernel/console.h>
 #include <kernel/ipc.h>
 #include <kernel/mem.h>
 #include <kernel/paging.h>
-#include <kernel/printk.h>
 #include <kernel/proc.h>
 #include <kernel/sched.h>
 
@@ -39,10 +36,18 @@ struct iovec {
     usize iov_len; /* Number of bytes to transfer. */
 };
 
+SleepLock fs_namespace_lock;
+
+define_early_init(sysfile_namespace)
+{
+    init_sleeplock(&fs_namespace_lock);
+}
+
+
 /** 
  * Get the file object by fd. Return null if the fd is invalid.
  */
-static struct file *fd2file(int fd)
+struct file *fd2file(int fd)
 {
     if (fd < 0 || fd >= NOFILE)
         return NULL;
@@ -57,6 +62,8 @@ static struct file *fd2file(int fd)
  */
 int fdalloc(struct file *f)
 {
+    if (f == NULL)
+        return -1;
     Proc *p = thisproc();
     for (int fd = 0; fd < NOFILE; fd++) {
         if (p->oftable.fd[fd] == NULL) {
@@ -86,12 +93,28 @@ define_syscall(ioctl, int fd, u64 request, void *argp)
     return 0;
 }
 
+/* Next anonymous mmap hint; grows downward from just below the heap. */
+static u64 mmap_hint = 0x1000000 - 0x100000;
+static SpinLock mmap_lock;
+
+static bool range_overlaps_sections(Proc *p, u64 begin, u64 end)
+{
+    _for_in_list(node, &p->pgdir.section_head) {
+        struct section *s = container_of(node, struct section, stnode);
+        if (s->begin < end && s->end > begin)
+            return true;
+    }
+    return false;
+}
+
 define_syscall(dup, int fd)
 {
     struct file *f = fd2file(fd);
     if (!f)
         return -EBADF;
+    acquire_sleeplock(&f->lock);
     struct file *dup = file_dup(f);
+    release_sleeplock(&f->lock);
     int newfd = fdalloc(dup);
     if (newfd < 0) {
         file_close(dup);
@@ -111,12 +134,15 @@ define_syscall(dup3, int oldfd, int newfd, int flags)
     struct file *f = fd2file(oldfd);
     if (!f)
         return -EBADF;
+    acquire_sleeplock(&f->lock);
     struct file *dup = file_dup(f);
+    release_sleeplock(&f->lock);
     Proc *p = thisproc();
-    if (p->oftable.fd[newfd] != NULL)
-        file_close(p->oftable.fd[newfd]);
+    File *victim = p->oftable.fd[newfd];
     p->oftable.fd[newfd] = dup;
     p->oftable.fdflags[newfd] = (flags & O_CLOEXEC) ? FD_CLOEXEC : 0;
+    if (victim != NULL)
+        file_close(victim);
     return newfd;
 }
 
@@ -235,17 +261,25 @@ define_syscall(fcntl, int fd, int cmd, int arg)
     case F_SETFD:
         p->oftable.fdflags[fd] = arg & FD_CLOEXEC;
         return 0;
-    case F_GETFL:
-        return f->flags;
+    case F_GETFL: {
+        acquire_sleeplock(&f->lock);
+        int flags = f->flags;
+        release_sleeplock(&f->lock);
+        return flags;
+    }
     case F_SETFL:
-        f->flags = (f->flags & ~(O_APPEND | O_NONBLOCK)) |
-                   (arg & (O_APPEND | O_NONBLOCK));
+        acquire_sleeplock(&f->lock);
+        f->flags = (f->flags & ~(O_APPEND | O_NONBLOCK | O_SYNC | O_DSYNC)) |
+                   (arg & (O_APPEND | O_NONBLOCK | O_SYNC | O_DSYNC));
+        release_sleeplock(&f->lock);
         return 0;
     case F_DUPFD:
     case F_DUPFD_CLOEXEC: {
         if (arg < 0 || arg >= NOFILE)
             return -EINVAL;
+        acquire_sleeplock(&f->lock);
         struct file *dup = file_dup(f);
+        release_sleeplock(&f->lock);
         for (int newfd = arg; newfd < NOFILE; newfd++) {
             if (p->oftable.fd[newfd] == NULL) {
                 p->oftable.fd[newfd] = dup;
@@ -267,7 +301,13 @@ define_syscall(lseek, int fd, long offset, int whence)
     struct file *f = fd2file(fd);
     if (!f || f->type != FD_INODE)
         return f == NULL ? -EBADF : -ESPIPE;
+    acquire_sleeplock(&f->lock);
     inodes.lock(f->ip);
+    if (f->ip->entry.type == INODE_DEVICE) {
+        inodes.unlock(f->ip);
+        release_sleeplock(&f->lock);
+        return -ESPIPE;
+    }
     u64 size = f->ip->entry.num_bytes;
     inodes.unlock(f->ip);
     u64 base;
@@ -282,23 +322,42 @@ define_syscall(lseek, int fd, long offset, int whence)
         base = size;
         break;
     default:
+        release_sleeplock(&f->lock);
         return -EINVAL;
     }
     if (base > LONG_MAX)
+    {
+        release_sleeplock(&f->lock);
         return -EOVERFLOW;
+    }
     if (offset >= 0) {
         if ((u64)offset > (u64)LONG_MAX - base)
+        {
+            release_sleeplock(&f->lock);
             return -EOVERFLOW;
+        }
     } else {
         u64 magnitude = (u64)(-(offset + 1)) + 1;
         if (magnitude > base)
+        {
+            release_sleeplock(&f->lock);
             return -EINVAL;
+        }
     }
     long new_off = (long)(offset >= 0 ? base + (u64)offset
                                      : base - ((u64)(-(offset + 1)) + 1));
     f->off = (u64)new_off;
+    release_sleeplock(&f->lock);
     return new_off;
 }
+
+/* ppoll is only used by musl for blocking stdin reads with no interesting
+ * timeout/sigmask; emulate by sleeping until input is available. */
+struct pollfd {
+    int fd;
+    short events;
+    short revents;
+};
 
 define_syscall(ppoll, struct pollfd *fds, unsigned long nfds,
                 const struct timespec *tmo, const void *sigmask)
@@ -421,426 +480,26 @@ define_syscall(gettimeofday, struct timeval *tv, void *tz)
 define_syscall(fstat, int fd, struct stat *st)
 {
     struct file *f = fd2file(fd);
-    if (!f || !user_writeable(st, sizeof(*st)))
-        return -1;
+    if (!f)
+        return -EBADF;
+    if (!user_writeable(st, sizeof(*st)))
+        return -EFAULT;
     return file_stat(f, st);
 }
 
-static int copy_path(const char *path, char *buf, usize size);
-static Inode *at_base(int dirfd, const char *path);
-
-define_syscall(newfstatat, int dirfd, const char *path, struct stat *st,
-               int flags)
-{
-    char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0 || !user_writeable(st, sizeof(*st)))
-        return -EFAULT;
-    if (flags & ~AT_SYMLINK_NOFOLLOW)
-        return -EINVAL;
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Inode *base = at_base(dirfd, kpath);
-    if (base == NULL && kpath[0] != '/' && dirfd != AT_FDCWD) {
-        bcache.end_op(&ctx);
-        return -EBADF;
-    }
-    Inode *ip = namei_at(base, kpath, &ctx);
-    if (ip == NULL) {
-        bcache.end_op(&ctx);
-        return -ENOENT;
-    }
-    stati(ip, st);
-    inodes.unlock(ip);
-    inodes.put(&ctx, ip);
-    bcache.end_op(&ctx);
-    return 0;
-}
-
-static int copy_path(const char *path, char *buf, usize size)
-{
-    usize len = user_strlen(path, size);
-    /* user_strlen() includes NUL; leave room for it in the destination. */
-    if (len == 0 || len >= size)
-        return -EFAULT;
-    for (usize i = 0; i < len; i++) {
-        PTEntriesPtr pte = get_pte(&thisproc()->pgdir, (u64)path + i, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
-            return -EFAULT;
-        buf[i] = *(char *)(P2K(PTE_ADDRESS(*pte)) + (((u64)path + i) & 0xfff));
-    }
-    return 0;
-}
-
-/* Resolve a dirfd for the *at calls. Absolute paths ignore it. The returned
- * inode is borrowed from the descriptor, which stays open for this syscall. */
-static Inode *at_base(int dirfd, const char *path)
+int validate_at_dirfd(int dirfd, const char *path)
 {
     if (*path == '/' || dirfd == AT_FDCWD)
-        return NULL;
+        return 0;
     File *f = fd2file(dirfd);
-    if (f == NULL || f->type != FD_INODE)
-        return NULL;
+    if (f == NULL)
+        return -EBADF;
+    if (f->type != FD_INODE)
+        return -ENOTDIR;
     inodes.lock(f->ip);
-    if (f->ip->entry.type != INODE_DIRECTORY) {
-        inodes.unlock(f->ip);
-        return NULL;
-    }
+    bool directory = f->ip->entry.type == INODE_DIRECTORY;
     inodes.unlock(f->ip);
-    return f->ip;
-}
-
-static int isdirempty(Inode *dp)
-{
-    usize off;
-    DirEntry de;
-
-    for (off = 2 * sizeof(de); off < dp->entry.num_bytes; off += sizeof(de)) {
-        if (inodes.read(dp, (u8 *)&de, off, sizeof(de)) != sizeof(de))
-            PANIC();
-        if (de.inode_no != 0)
-            return 0;
-    }
-    return 1;
-}
-
-#ifndef AT_REMOVEDIR
-#define AT_REMOVEDIR 0x200
-#endif
-
-define_syscall(unlinkat, int fd, const char *path, int flag)
-{
-    if (flag & ~AT_REMOVEDIR)
-        return -EINVAL;
-    char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
-    Inode *base = at_base(fd, kpath);
-    if (base == NULL && kpath[0] != '/' && fd != AT_FDCWD)
-        return -EBADF;
-    Inode *ip, *dp;
-    char name[FILE_NAME_MAX_LENGTH];
-    usize index;
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    if ((dp = nameiparent_at(base, kpath, name, &ctx)) == 0) {
-        bcache.end_op(&ctx);
-        return -ENOENT;
-    }
-
-    /* nameiparent() returns dp with its sleeplock already held. */
-
-    // Cannot unlink "." or "..".
-    if (strncmp(name, ".", FILE_NAME_MAX_LENGTH) == 0 ||
-        strncmp(name, "..", FILE_NAME_MAX_LENGTH) == 0)
-        goto bad;
-
-    usize inumber = inodes.lookup(dp, name, &index);
-    if (inumber == 0)
-        goto bad;
-    ip = inodes.get(inumber);
-    inodes.lock(ip);
-
-    if (ip->entry.num_links < 1)
-        PANIC();
-    if (ip->entry.type == INODE_DIRECTORY) {
-        if (!(flag & AT_REMOVEDIR)) {
-            inodes.unlock(ip);
-            inodes.put(&ctx, ip);
-            goto bad;
-        }
-        if (!isdirempty(ip)) {
-            inodes.unlock(ip);
-            inodes.put(&ctx, ip);
-            goto bad;
-        }
-    } else if (flag & AT_REMOVEDIR) {
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        goto bad;
-    }
-
-    inodes.remove(&ctx, dp, index);
-    if (ip->entry.type == INODE_DIRECTORY) {
-        dp->entry.num_links--;
-        inodes.sync(&ctx, dp, true);
-    }
-    inodes.unlock(dp);
-    inodes.put(&ctx, dp);
-    ip->entry.num_links--;
-    inodes.sync(&ctx, ip, true);
-    inodes.unlock(ip);
-    inodes.put(&ctx, ip);
-    bcache.end_op(&ctx);
-    return 0;
-
-bad:
-    inodes.unlock(dp);
-    inodes.put(&ctx, dp);
-    bcache.end_op(&ctx);
-    return -1;
-}
-
-/**
-    @brief create an inode at `path` with `type`.
-
-    If the inode exists, just return it.
-
-    If `type` is directory, you should also create "." and ".." entries and link
-   them with the new inode.
-
-    @note BE careful of handling error! You should clean up ALL the resources
-   you allocated and free ALL acquired locks when error occurs. e.g. if you
-   allocate a new inode "/my/dir", but failed to create ".", you should free the
-   inode "/my/dir" before return.
-
-    @see `nameiparent` will find the parent directory of `path`.
-
-    @return Inode* the created inode, or NULL if failed.
- */
-static Inode *create_at(Inode *base, const char *path, short type, short major,
-                        short minor, OpContext *ctx, bool *created)
-{
-    if (created != NULL)
-        *created = false;
-    char name[FILE_NAME_MAX_LENGTH + 1];
-    Inode *dp = nameiparent_at(base, path, name, ctx);
-    if (dp == NULL || name[0] == 0) {
-        if (dp != NULL) {
-            inodes.unlock(dp);
-            inodes.put(ctx, dp);
-        }
-        return NULL;
-    }
-
-    /* nameiparent_at() returns dp with its sleeplock already held. */
-    usize found = inodes.lookup(dp, name, NULL);
-    if (found != 0) {
-        Inode *ip = inodes.get(found);
-        inodes.lock(ip);
-        inodes.unlock(dp);
-        inodes.put(ctx, dp);
-        return ip;
-    }
-
-    usize ino = inodes.alloc(ctx, type);
-    Inode *ip = inodes.get(ino);
-    inodes.lock(ip);
-    ip->entry.type = type;
-    ip->entry.major = major;
-    ip->entry.minor = minor;
-    ip->entry.num_links = type == INODE_DIRECTORY ? 2 : 1;
-    inodes.sync(ctx, ip, true);
-
-    usize parent_index = inodes.insert(ctx, dp, name, ino);
-    if (parent_index == (usize)-1)
-        goto fail;
-    if (type == INODE_DIRECTORY) {
-        if (inodes.insert(ctx, ip, ".", ino) == (usize)-1 ||
-            inodes.insert(ctx, ip, "..", dp->inode_no) == (usize)-1)
-            goto fail_parent;
-        dp->entry.num_links++;
-        inodes.sync(ctx, dp, true);
-    }
-    inodes.sync(ctx, ip, true);
-    /* Return with the inode locked, matching namei_at(). Callers uniformly
-     * validate metadata and release the lock exactly once. */
-    inodes.unlock(dp);
-    inodes.put(ctx, dp);
-    if (created != NULL)
-        *created = true;
-    return ip;
-
-fail_parent:
-    inodes.remove(ctx, dp, parent_index);
-fail:
-    ip->entry.num_links = 0;
-    inodes.sync(ctx, ip, true);
-    inodes.unlock(ip);
-    inodes.put(ctx, ip); /* nlink == 0: releases any blocks and the inode */
-    inodes.unlock(dp);
-    inodes.put(ctx, dp);
-    return NULL;
-}
-
-Inode *create(const char *path, short type, short major, short minor,
-              OpContext *ctx)
-{
-    return create_at(NULL, path, type, major, minor, ctx, NULL);
-}
-
-define_syscall(openat, int dirfd, const char *path, int omode)
-{
-    char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
-    int acc = omode & O_ACCMODE;
-    if (acc > O_RDWR)
-        return -EINVAL;
-    /* O_LARGEFILE/O_NOCTTY are harmless; O_NOFOLLOW is naturally satisfied
-     * because this filesystem has no symbolic links. Reject unsupported flags. */
-    int supported = O_ACCMODE | O_CREAT | O_EXCL | O_TRUNC | O_APPEND |
-                    O_NONBLOCK | O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW |
-                    O_NOCTTY | O_LARGEFILE;
-    if (omode & ~supported)
-        return -EINVAL;
-    if ((omode & O_EXCL) && !(omode & O_CREAT))
-        return -EINVAL;
-
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Inode *base = at_base(dirfd, kpath);
-    if (base == NULL && kpath[0] != '/' && dirfd != AT_FDCWD) {
-        bcache.end_op(&ctx);
-        return -EBADF;
-    }
-
-    Inode *ip;
-    bool created = false;
-    if (omode & O_CREAT) {
-        ip = create_at(base, kpath, INODE_REGULAR, 0, 0, &ctx, &created);
-        if (ip == NULL) {
-            bcache.end_op(&ctx);
-            return -ENOENT;
-        }
-        if ((omode & O_EXCL) && !created) {
-            inodes.unlock(ip);
-            inodes.put(&ctx, ip);
-            bcache.end_op(&ctx);
-            return -EEXIST;
-        }
-    } else {
-        ip = namei_at(base, kpath, &ctx);
-        if (ip == NULL) {
-            bcache.end_op(&ctx);
-            return -ENOENT;
-        }
-    }
-
-    /* Both namei_at() and create_at() return a locked inode. */
-    if ((omode & O_DIRECTORY) && ip->entry.type != INODE_DIRECTORY) {
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        bcache.end_op(&ctx);
-        return -ENOTDIR;
-    }
-    if ((omode & O_TRUNC) && acc != O_RDONLY && ip->entry.type == INODE_REGULAR)
-        inodes.clear(&ctx, ip);
-
-    File *f = file_alloc();
-    int fd = f != NULL ? fdalloc(f) : -1;
-    if (fd < 0) {
-        if (f != NULL)
-            file_close(f);
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        bcache.end_op(&ctx);
-        return -EMFILE;
-    }
-    inodes.unlock(ip);
-    bcache.end_op(&ctx);
-
-    f->type = FD_INODE;
-    f->ip = ip;
-    f->off = 0;
-    f->readable = acc != O_WRONLY;
-    f->writable = acc == O_WRONLY || acc == O_RDWR;
-    f->flags = omode & (O_APPEND | O_NONBLOCK);
-    if (omode & O_CLOEXEC)
-        thisproc()->oftable.fdflags[fd] = FD_CLOEXEC;
-    return fd;
-}
-
-define_syscall(mkdirat, int dirfd, const char *path, int mode)
-{
-    (void)mode; /* The teaching filesystem does not persist permissions. */
-    char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Inode *base = at_base(dirfd, kpath);
-    if (base == NULL && kpath[0] != '/' && dirfd != AT_FDCWD) {
-        bcache.end_op(&ctx);
-        return -EBADF;
-    }
-    bool created;
-    Inode *ip = create_at(base, kpath, INODE_DIRECTORY, 0, 0, &ctx, &created);
-    if (ip == NULL) {
-        bcache.end_op(&ctx);
-        return -EEXIST;
-    }
-    if (!created) {
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        bcache.end_op(&ctx);
-        return -EEXIST;
-    }
-    inodes.unlock(ip);
-    inodes.put(&ctx, ip);
-    bcache.end_op(&ctx);
-    return 0;
-}
-
-define_syscall(mknodat, int dirfd, const char *path, mode_t mode, dev_t dev)
-{
-    (void)mode; /* Device major/minor fully describe this inode type. */
-    char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
-    unsigned int ma = major(dev);
-    unsigned int mi = minor(dev);
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Inode *base = at_base(dirfd, kpath);
-    if (base == NULL && kpath[0] != '/' && dirfd != AT_FDCWD) {
-        bcache.end_op(&ctx);
-        return -EBADF;
-    }
-    bool created;
-    Inode *ip = create_at(base, kpath, INODE_DEVICE, (short)ma, (short)mi,
-                          &ctx, &created);
-    if (ip == NULL) {
-        bcache.end_op(&ctx);
-        return -1;
-    }
-    if (!created) {
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        bcache.end_op(&ctx);
-        return -EEXIST;
-    }
-    inodes.unlock(ip);
-    inodes.put(&ctx, ip);
-    bcache.end_op(&ctx);
-    return 0;
-}
-
-define_syscall(chdir, const char *path)
-{
-    if (!user_strlen(path, 256))
-        return -1;
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Inode *ip = namei(path, &ctx);
-    if (ip == NULL) {
-        bcache.end_op(&ctx);
-        return -ENOENT;
-    }
-    if (ip->entry.type != INODE_DIRECTORY) {
-        inodes.unlock(ip);
-        inodes.put(&ctx, ip);
-        bcache.end_op(&ctx);
-        return -ENOTDIR;
-    }
-    /* Drop the sleeplock namei() left held before installing cwd. Keep the
-     * transaction alive while putting an old, possibly unlinked cwd inode. */
-    inodes.unlock(ip);
-    Proc *p = thisproc();
-    if (p->cwd != NULL)
-        inodes.put(&ctx, p->cwd);
-    p->cwd = ip;
-    bcache.end_op(&ctx);
-    return 0;
+    return directory ? 0 : -ENOTDIR;
 }
 
 define_syscall(pipe2, int pipefd[2], int flags)
