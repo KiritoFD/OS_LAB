@@ -3,6 +3,7 @@
 #include <common/list.h>
 #include <common/rc.h>
 #include <common/spinlock.h>
+#include <common/os_stats.h>
 #include <fs/cache.h>
 #include <fs/defines.h>
 
@@ -26,6 +27,10 @@ typedef struct {
         "runtime" variables, not "filesystem" metadata or data of the inode.
      */
     SleepLock lock;
+
+    /* Serializes multi-transaction file writes and truncation. Unlike lock,
+     * this is acquired before begin_op and is never needed by cache/log code. */
+    SleepLock write_lock;
 
     /**
         @brief the reference count of this inode.
@@ -207,6 +212,7 @@ typedef struct {
                    u8* src,
                    usize offset,
                    usize count);
+    int (*truncate)(OpContext* ctx, Inode* inode, usize size);
 
     /**
         @brief look up an entry named `name` in directory `inode`.
@@ -256,6 +262,8 @@ typedef struct {
         @throw panic if `inode` is not a directory.
      */
     void (*remove)(OpContext* ctx, Inode* inode, usize index);
+    void (*link_count)(OpContext* ctx, Inode* inode, i32 delta);
+    void (*discard_alloc)(OpContext* ctx, usize inode_no);
 } InodeTree;
 
 /**
@@ -281,3 +289,5 @@ Inode* nameiparent(const char* path, char* name, OpContext* ctx);
 Inode* namei_at(Inode* base, const char* path, OpContext* ctx);
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx);
 void stati(Inode* ip, struct stat* st);
+void inode_stats_fill(struct os_stats_v1 *stats);
+void inode_adjust_link_count(OpContext *ctx, Inode *inode, i32 delta);

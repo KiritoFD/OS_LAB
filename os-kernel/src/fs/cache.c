@@ -36,6 +36,12 @@ static usize cached_blocks;
  * sentinel; every other value is a concrete block number. The bitmap remains
  * the source of truth, so a stale hint can only cost an extra scan. */
 static usize alloc_hint;
+static u64 cache_hit_count;
+static u64 cache_miss_count;
+static u64 block_read_count;
+static u64 block_write_count;
+static u64 log_commit_count;
+static u64 free_blocks_count;
 
 static void allocation_hint_lower(usize block_no) {
     usize hint = __atomic_load_n(&alloc_hint, __ATOMIC_RELAXED);
@@ -185,11 +191,13 @@ static void cache_pool_reset(void) {
 // read the content from disk.
 static INLINE void device_read(Block *block) {
     device->read(block->block_no, block->data);
+    __atomic_add_fetch(&block_read_count, 1, __ATOMIC_RELAXED);
 }
 
 // write the content back to disk.
 static INLINE void device_write(Block *block) {
     device->write(block->block_no, block->data);
+    __atomic_add_fetch(&block_write_count, 1, __ATOMIC_RELAXED);
 }
 
 static usize log_capacity(void) {
@@ -263,10 +271,12 @@ static Block *cache_acquire(usize block_no) {
     Block *block = cache_hash_find(block_no);
 
     if (block != NULL) {
+        __atomic_add_fetch(&cache_hit_count, 1, __ATOMIC_RELAXED);
         // Move to front (MRU) by detaching and re-inserting.
         _detach_from_list(&block->node);
         _insert_into_list(&head, &block->node);
     } else {
+        __atomic_add_fetch(&cache_miss_count, 1, __ATOMIC_RELAXED);
         while (count_cached_blocks() >= EVICTION_THRESHOLD &&
                try_evict_one()) {
         }
@@ -326,6 +336,9 @@ void init_bcache(const SuperBlock *_sblock, const BlockDevice *_device) {
         init_list_node(&buckets[i]);
     cached_blocks = 0;
     alloc_hint = sblock->num_blocks;
+    cache_hit_count = cache_miss_count = 0;
+    block_read_count = block_write_count = log_commit_count = 0;
+    free_blocks_count = 0;
     init_list_node(&log.ops);
     log.outstanding = 0;
     log.next_ts = 1;
@@ -347,6 +360,20 @@ void init_bcache(const SuperBlock *_sblock, const BlockDevice *_device) {
     if (header.num_blocks != 0) {
         memset(&header, 0, sizeof(header));
         device->write(sblock->log_start, (u8 *)&header);
+    }
+
+    /* The bitmap is authoritative. Take the initial gauge after replay so the
+     * count includes every recovered allocation/free transaction. */
+    u8 bitmap_data[BLOCK_SIZE];
+    for (usize base = 0; base < sblock->num_blocks; base += BIT_PER_BLOCK) {
+        usize bitmap_block = sblock->bitmap_start + base / BIT_PER_BLOCK;
+        device->read(bitmap_block, bitmap_data);
+        __atomic_add_fetch(&block_read_count, 1, __ATOMIC_RELAXED);
+        BitmapCell *bitmap = (BitmapCell *)bitmap_data;
+        usize end = MIN(base + BIT_PER_BLOCK, sblock->num_blocks);
+        for (usize block_no = base; block_no < end; block_no++)
+            if (!bitmap_get(bitmap, block_no % BIT_PER_BLOCK))
+                free_blocks_count++;
     }
 }
 
@@ -517,11 +544,13 @@ static void cache_checkpoint(CacheOp *ctx) {
      * protocol without a redundant log read for every block. */
     for (usize i = 0; i < n; i++)
         device->write(records[i]->block_no, records[i]->data);
+    __atomic_add_fetch(&block_write_count, 2 * n + 2, __ATOMIC_RELAXED);
 
     memset(&committed, 0, sizeof(committed));
     device->write(sblock->log_start, (u8 *)&committed);
 
     acquire_spinlock(&lock);
+    __atomic_add_fetch(&log_commit_count, 1, __ATOMIC_RELAXED);
     for (usize i = 0; i < n; i++)
         records[i]->obsolete = true;
     /* Older snapshots of these blocks are now redundant: the newer values are
@@ -603,6 +632,7 @@ static INLINE usize cache_claim_bitmap_block(OpContext *ctx, Block *b,
     bitmap_set(bitmap, bno % BIT_PER_BLOCK);
     cache_sync(ctx, b);
     cache_release(b);
+    __atomic_sub_fetch(&free_blocks_count, 1, __ATOMIC_RELAXED);
 
     // Zero-initialize the newly allocated block.
     Block *nb = cache_acquire(bno);
@@ -613,7 +643,7 @@ static INLINE usize cache_claim_bitmap_block(OpContext *ctx, Block *b,
 }
 
 // see `cache.h`.
-static usize cache_alloc(OpContext *ctx) {
+static usize cache_try_alloc(OpContext *ctx) {
     if (ctx == NULL)
         PANIC();
 
@@ -672,8 +702,14 @@ static usize cache_alloc(OpContext *ctx) {
         if (start >= sblock->num_blocks)
             start = 0;
     }
-    PANIC();
     return 0;
+}
+
+static usize cache_alloc(OpContext *ctx) {
+    usize block_no = cache_try_alloc(ctx);
+    if (block_no == 0)
+        PANIC();
+    return block_no;
 }
 
 // see `cache.h`.
@@ -687,6 +723,7 @@ static void cache_free(OpContext *ctx, usize block_no) {
     if (bitmap_get(bitmap, block_no % BIT_PER_BLOCK)) {
         bitmap_clear(bitmap, block_no % BIT_PER_BLOCK);
         cache_sync(ctx, b);
+        __atomic_add_fetch(&free_blocks_count, 1, __ATOMIC_RELAXED);
     }
     cache_release(b);
     /* If the bit was already clear this is still a valid candidate. Lowering
@@ -725,6 +762,7 @@ static void cache_free_many(OpContext *ctx, const usize *block_nos, usize count)
         Block *b = cache_acquire(bitmap_block);
         BitmapCell *bitmap = (BitmapCell *)b->data;
         bool changed = false;
+        usize freed = 0;
         for (usize j = 0; j < count; j++) {
             usize candidate = block_nos[j];
             if (candidate >= sblock->num_blocks ||
@@ -733,11 +771,13 @@ static void cache_free_many(OpContext *ctx, const usize *block_nos, usize count)
             if (bitmap_get(bitmap, candidate % BIT_PER_BLOCK)) {
                 bitmap_clear(bitmap, candidate % BIT_PER_BLOCK);
                 changed = true;
+                freed++;
             }
         }
         if (changed)
             cache_sync(ctx, b);
         cache_release(b);
+        __atomic_add_fetch(&free_blocks_count, freed, __ATOMIC_RELAXED);
     }
 
     /* Match free(): even an already-clear or duplicate valid block is a valid
@@ -757,6 +797,17 @@ BlockCache bcache = {
     .sync = cache_sync,
     .end_op = cache_end_op,
     .alloc = cache_alloc,
+    .try_alloc = cache_try_alloc,
     .free = cache_free,
     .free_many = cache_free_many,
 };
+
+void cache_stats_fill(struct os_stats_v1 *stats) {
+    stats->blocks_total = sblock->num_blocks;
+    stats->blocks_free = __atomic_load_n(&free_blocks_count, __ATOMIC_RELAXED);
+    stats->cache_hits = __atomic_load_n(&cache_hit_count, __ATOMIC_RELAXED);
+    stats->cache_misses = __atomic_load_n(&cache_miss_count, __ATOMIC_RELAXED);
+    stats->block_reads = __atomic_load_n(&block_read_count, __ATOMIC_RELAXED);
+    stats->block_writes = __atomic_load_n(&block_write_count, __ATOMIC_RELAXED);
+    stats->log_commits = __atomic_load_n(&log_commit_count, __ATOMIC_RELAXED);
+}

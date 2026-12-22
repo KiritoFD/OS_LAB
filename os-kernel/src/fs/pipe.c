@@ -60,7 +60,7 @@ int pipe_alloc(File **f0, File **f1)
 {
     Pipe *pi = kalloc(sizeof(Pipe));
     if (pi == NULL)
-        return -1;
+        return -ENOMEM;
     init_pipe(pi);
 
     *f0 = file_alloc();
@@ -71,7 +71,7 @@ int pipe_alloc(File **f0, File **f1)
         if (*f1)
             file_close(*f1);
         kfree(pi);
-        return -1;
+        return -ENFILE;
     }
 
     init_read_pipe(*f0, pi);

@@ -23,3 +23,9 @@ void init_filesystem() {
     init_ftable();
     printk("[fs] ftable ok\n");
 }
+
+void fs_stats_fill(struct os_stats_v1 *stats) {
+    file_stats_fill(stats);
+    inode_stats_fill(stats);
+    cache_stats_fill(stats);
+}

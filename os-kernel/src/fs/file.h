@@ -7,6 +7,7 @@
 #include <fs/inode.h>
 #include <sys/stat.h>
 #include <common/list.h>
+#include <common/os_stats.h>
 
 // maximum number of open files in the whole system.
 #define NFILE 65536
@@ -23,6 +24,9 @@ typedef struct file {
     bool readable, writable;
     // shared open-file status flags (access mode, O_APPEND, O_NONBLOCK).
     int flags;
+    // Serializes this OFD's offset and mutable status flags. Never acquired
+    // under an inode/cache lock.
+    SleepLock lock;
     // corresponding underlying object for the file.
     union {
         struct pipe* pipe;
@@ -101,6 +105,7 @@ int file_stat(struct file* f, struct stat* st);
     @return isize the number of bytes actually read. -1 on error.
  */
 isize file_read(struct file* f, char* addr, isize n);
+isize file_pread(struct file* f, char* addr, isize n, u64 offset);
 
 /**
     @brief write the content of `f` with range [f->off, f->off + n).
@@ -110,3 +115,5 @@ isize file_read(struct file* f, char* addr, isize n);
     @return isize the number of bytes actually written. -1 on error.
 */
 isize file_write(struct file* f, char* addr, isize n);
+isize file_pwrite(struct file* f, char* addr, isize n, u64 offset);
+void file_stats_fill(struct os_stats_v1 *stats);

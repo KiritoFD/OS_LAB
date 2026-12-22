@@ -31,6 +31,14 @@ Agents must verify every acquisition path and document exceptions before merging
 - Any `begin_op/end_op` pair may sleep; it must not be nested under a spinlock or a lock whose order can be inverted by I/O completion.
 - Inode locks precede inode data access; transaction reservation is obtained before locks that may block other transactions. Shared mapping writeback uses a non-recursive inode hook.
 
+### A3 validation (2026-12-23)
+
+- `file_write()`/`pwrite()` use OFD sleep lock → per-inode write-serialization sleep lock → `begin_op()` → inode sleep lock → block-cache sleep lock. The inode data lock is released before `end_op()`; `end_op()` can checkpoint/wait while OFD/write-serialization locks remain held because neither log commit nor shared-page writeback acquires them.
+- Shared-map unmap remains `begin_op()` → inode sleep lock → block-cache sleep lock. A writer never waits for `begin_op()` while holding the inode lock, so the audited inode→transaction / transaction→inode cycle is removed. The per-inode write serializer is not acquired by unmap.
+- `begin_op()` currently takes the cache metadata spinlock and adds a transaction context; it does not sleep or reserve a global block budget. `cache_sync()` snapshots at most `OP_MAX_NUM_BLOCKS` distinct blocks per context. `end_op()` releases the cache spinlock before device writes and before sleeping on the completion semaphore. This implementation fact is important: do not describe `begin_op()` as a sleeping log-space reservation.
+- The cache path is metadata spinlock (short, released) → block sleep lock → device I/O for acquire; transaction checkpoint drops the metadata spinlock before device I/O. `file_close()` drops the file-table spinlock before `begin_op()`/inode put. Namespace mutations serialize with `fs_namespace_lock` → `begin_op()` → inode locks; the transaction engine never takes the namespace lock.
+- Evidence: `file_io_test:test_write_truncate_lock_order` runs two positional writers plus repeated truncate-to-zero/grow transactions on one inode; all threads join. Current host log: `docs/logs/a3-file-io.log`. Official cache 23/23 and inode 8/8 logs are `docs/logs/a3-cache.log` and `docs/logs/a3-inode.log`; QEMU guest log is `docs/logs/a3-qemu.log`. A source-level lock-order table and evidence limitations are in `docs/A3-FSFD-IMPLEMENTATION.md`.
+
 ## IPC/Console contract
 
 - Pipe ownership is held by open file object references; last endpoint close changes readiness and wakes waiters before object reclamation.
