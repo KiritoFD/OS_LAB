@@ -1,0 +1,217 @@
+Toolchain OK. Next: /tmp/os-lab-final-integration/os-kernel/scripts/build.sh
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-final-integration/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/2] cd /tmp/os-lab-final-integration/os-kernel/build && /usr/bin/cmake -E env CROSS_COMPILE=aarch64-linux-gnu- /usr/bin/cmake -E chdir /tmp/os-lab-final-integration/os-kernel/musl ./configure --target=aarch64
+checking for C compiler... aarch64-linux-gnu-gcc
+checking whether C compiler works... yes
+checking whether compiler accepts -Werror=unknown-warning-option... no
+checking whether compiler accepts -Werror=unused-command-line-argument... no
+checking whether compiler accepts -Werror=ignored-optimization-argument... no
+checking whether linker accepts -Werror=unknown-warning-option... no
+checking whether linker accepts -Werror=unused-command-line-argument... no
+checking for C compiler family... gcc
+checking for toolchain wrapper to build... gcc
+checking target system type... aarch64
+checking whether compiler accepts -std=c99... yes
+checking whether compiler accepts -nostdinc... yes
+checking whether compiler accepts -ffreestanding... yes
+checking whether compiler accepts -fexcess-precision=standard... yes
+checking whether compiler accepts -frounding-math... yes
+checking whether compiler accepts -fno-strict-aliasing... yes
+checking whether compiler needs attribute((may_alias)) suppression... no
+checking whether compiler accepts -Wa,--noexecstack... yes
+checking whether compiler accepts -fno-stack-protector... yes
+checking whether compiler accepts -fno-tree-loop-distribute-patterns... yes
+checking whether we should preprocess assembly to add debugging information... no
+checking for optimization settings... using defaults
+checking whether compiler accepts -Os... yes
+components to be optimized for speed: internal malloc string
+checking whether compiler accepts -pipe... yes
+checking whether compiler accepts -fomit-frame-pointer... yes
+checking whether compiler accepts -fno-unwind-tables... yes
+checking whether compiler accepts -fno-asynchronous-unwind-tables... yes
+checking whether compiler accepts -ffunction-sections... yes
+checking whether compiler accepts -fdata-sections... yes
+checking whether compiler accepts -Wno-pointer-to-int-cast... yes
+checking whether compiler accepts -Werror=implicit-function-declaration... yes
+checking whether compiler accepts -Werror=implicit-int... yes
+checking whether compiler accepts -Werror=pointer-sign... yes
+checking whether compiler accepts -Werror=pointer-arith... yes
+checking whether compiler accepts -Werror=int-conversion... yes
+checking whether compiler accepts -Werror=incompatible-pointer-types... yes
+checking whether compiler accepts -Werror=discarded-qualifiers... yes
+checking whether compiler accepts -Werror=discarded-array-qualifiers... yes
+checking whether compiler accepts -Waddress... yes
+checking whether compiler accepts -Warray-bounds... yes
+checking whether compiler accepts -Wchar-subscripts... yes
+checking whether compiler accepts -Wduplicate-decl-specifier... yes
+checking whether compiler accepts -Winit-self... yes
+checking whether compiler accepts -Wreturn-type... yes
+checking whether compiler accepts -Wsequence-point... yes
+checking whether compiler accepts -Wstrict-aliasing... yes
+checking whether compiler accepts -Wunused-function... yes
+checking whether compiler accepts -Wunused-label... yes
+checking whether compiler accepts -Wunused-variable... yes
+checking preprocessor condition __PIC__... true
+checking whether linker accepts -Wl,--sort-section,alignment... yes
+checking whether linker accepts -Wl,--sort-common... yes
+checking whether linker accepts -Wl,--gc-sections... yes
+checking whether linker accepts -Wl,--hash-style=both... yes
+checking whether linker accepts -Wl,--no-undefined... yes
+checking whether linker accepts -Wl,--exclude-libs=ALL... yes
+checking whether linker accepts -Wl,--dynamic-list=./dynamic.list... yes
+checking whether linker accepts -lgcc... yes
+checking whether linker accepts -lgcc_eh... yes
+using compiler runtime libraries: -lgcc -lgcc_eh
+checking preprocessor condition __AARCH64EB__... false
+checking whether compiler's long double definition matches float.h... yes
+checking preprocessor condition __FAST_MATH__... false
+creating config.mak... done
+[2/2] cd /tmp/os-lab-final-integration/os-kernel/build && make -C /tmp/os-lab-final-integration/os-kernel/musl -j12 && sed -e "s|[[:cntrl:]]\$||" -e "s|/usr/local/musl|/tmp/os-lab-final-integration/os-kernel/musl|g" /tmp/os-lab-final-integration/os-kernel/musl/lib/musl-gcc.specs > /tmp/os-lab-final-integration/os-kernel/build/musl-gcc.specs
+make: Entering directory '/tmp/os-lab-final-integration/os-kernel/musl'
+sh tools/musl-gcc.specs.sh "/usr/local/musl/include" "/usr/local/musl/lib" "/lib/ld-musl-aarch64.so.1" > lib/musl-gcc.specs
+printf '#!/bin/sh\nexec "${REALGCC:-aarch64-linux-gnu-gcc}" "$@" -specs "%s/musl-gcc.specs"\n' "/usr/local/musl/lib" > obj/musl-gcc
+chmod +x obj/musl-gcc
+make: Leaving directory '/tmp/os-lab-final-integration/os-kernel/musl'
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+Image: /tmp/os-lab-final-integration/os-kernel/build/boot/sd.img
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-final-integration/os-kernel/build
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-final-integration/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/57] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/57] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/57] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/57] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/57] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/57] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/57] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/57] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/57] Linking C static library src/aarch64/libaarch64.a
+[16/57] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/57] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[18/57] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/57] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[20/57] Linking C static library src/common/libcommon.a
+[21/57] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[22/57] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/57] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/57] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[25/57] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/57] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[27/57] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[28/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[29/57] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[31/57] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[32/57] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[33/57] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[34/57] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[35/57] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[36/57] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[37/57] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[39/57] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[40/57] Linking ASM static library src/user/libuser.a
+[41/57] Linking C static library src/driver/libdriver.a
+[42/57] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[43/57] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[44/57] Linking C static library src/kernel/libkernelx.a
+[45/57] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[46/57] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[47/57] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[48/57] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[49/57] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[50/57] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[51/57] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[52/57] Linking C static library src/test/libtest.a
+[53/57] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[54/57] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[55/57] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[56/57] Linking C static library src/fs/libfs.a
+[57/57] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab1-gate-run1.log: PASS
+Total: 3665447
+Usage: 1184
+lab1-gate-run2.log: PASS
+Total: 3665447
+Usage: 1187
+lab1-gate-run3.log: PASS
+Total: 3665447
+Usage: 1187
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-final-integration/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/57] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/57] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/57] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/57] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/57] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[10/57] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[11/57] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[12/57] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[13/57] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/57] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/57] Linking C static library src/aarch64/libaarch64.a
+[16/57] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/57] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/57] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/57] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/57] Linking C static library src/common/libcommon.a
+[21/57] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[22/57] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/57] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/57] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[25/57] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[27/57] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[28/57] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[29/57] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[31/57] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[32/57] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[33/57] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[34/57] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[35/57] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[36/57] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[37/57] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[38/57] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[39/57] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[40/57] Linking ASM static library src/user/libuser.a
+[41/57] Linking C static library src/driver/libdriver.a
+[42/57] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[43/57] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[44/57] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[45/57] Linking C static library src/kernel/libkernelx.a
+[46/57] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[47/57] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[48/57] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[49/57] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[50/57] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[51/57] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[52/57] Linking C static library src/test/libtest.a
+[53/57] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[54/57] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[55/57] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[56/57] Linking C static library src/fs/libfs.a
+[57/57] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+/tmp/os-lab-final-integration/os-kernel/docs/logs/lab2-gate-run1.log: missing=['proc_test PASS'], panic_or_fail=False
