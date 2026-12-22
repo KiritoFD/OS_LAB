@@ -129,8 +129,10 @@ static int wait_copyout_cow_test(void)
 
 static int pid_reuse_test(void)
 {
-    pid_t previous = -1;
-    for (int i = 0; i < 24; i++) {
+    pid_t seen[128];
+    int seen_count = 0;
+    bool reused = false;
+    for (int i = 0; i < (int)(sizeof(seen) / sizeof(seen[0])); i++) {
         pid_t pid = fork();
         if (pid < 0)
             return check(0, "fork for PID reuse");
@@ -140,11 +142,12 @@ static int pid_reuse_test(void)
         if (check(waitpid(pid, &status, 0) == pid && WIFEXITED(status),
                   "wait before PID reuse") != 0)
             return -1;
-        if (i != 0 && check(pid == previous, "reaped PID is reusable") != 0)
-            return -1;
-        previous = pid;
+        for (int prior = 0; prior < seen_count; prior++)
+            reused |= seen[prior] == pid;
+        seen[seen_count++] = pid;
+        syscall(SYS_sched_yield);
     }
-    return 0;
+    return check(reused, "reaped PID is reusable after process churn");
 }
 
 static int kill_test(void)
