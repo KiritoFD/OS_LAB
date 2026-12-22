@@ -6,12 +6,14 @@
 |---|---|
 | Specification | `spec.md`, version 2026-12-22/v1.0 |
 | Main HEAD at start | `1f40ee0` (`clear`) |
+| Main HEAD after M0/interface commits | `6798f9fd987af21d973f4d197408cf1c51bd47b4` |
 | Recent functional base | `feb75d4` |
 | Upstream final ref | `1715f9b9df06add448bc58c4ab37def818a3d296` (`rfieldsy/OS-26Fall-FDU`, `final`) |
 | Current public course-doc ref | `JiaXtian/OS-26Fall-FDU.github.io`, `main` (`b9458b5766d5268cc8c9fe96307c3cd911a2d8ed`) |
 | Course page checked | `https://raw.githubusercontent.com/JiaXtian/OS-26Fall-FDU.github.io/main/docs/lab/lab-final.md` |
 | Course docs retrieval result | Hosted `/lab` URL returned 404; the public raw LabFinal source was retrieved successfully and says the existing score/tasks are retained |
 | User dirty files preserved | `src/fs/file.c`, `src/fs/pipe.c`, `src/kernel/console.c`, `src/kernel/console.h`, `src/kernel/paging.c`, `src/kernel/paging.h`, `src/kernel/syscall.c`, `src/kernel/sysfile.c`, `src/user/usertests/main.c` |
+| User untracked entries preserved | `_upstream/course_docs/`, `_upstream/mergetest/`, `_upstream/repo/`, `cave.zip`, `contest/`, `kernel/` |
 | Current known failure | Dirty snapshot build stops in `paging.c`: `shared_page_get` used before static declaration with `-Werror` |
 | Official prior proof | Historical only; must be rerun on final integration commit |
 | M0 execution-plan commit | `c977f51` |
