@@ -53,7 +53,9 @@ The tracked integration worktree is `C:\Users\xy\.local\share\opencode\worktree\
 
 ### Integration worktree
 
-The clean release integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration`, created from the tracked M0 documentation baseline. It is the eventual G00–G11 release branch; the original main worktree remains untouched with its user dirty files and untracked artifacts.
+The clean release integration worktree is `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-integration` on `final-hardening`, created from the tracked M0 documentation baseline and fast-forwarded through M0 docs. It is the eventual G00–G11 release branch; the original main worktree remains untouched with its user dirty files and untracked artifacts.
+
+Each of the five agent Git worktrees is on Windows C:. Agent builds/QEMU must therefore use a uniquely named source snapshot/build/image in WSL-native `/tmp/os-lab-final-{vm,proc,fs,ipc,verify}`; no agent may run QEMU against `/mnt/c` or share a raw image. The source worktree remains authoritative for commits; logs/source changes are copied back after native Linux verification.
 
 ### Cross-agent interface freeze
 
