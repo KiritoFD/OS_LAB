@@ -21,15 +21,26 @@
 - 深入审计发现两处现有回归未覆盖的边界：对 file-backed 映射执行前端部分 `munmap` 后，剩余 section 的文件偏移未前移；fork 后子进程由内核写入用户输出缓冲区时，COW 页未先私有化。
 - 本步骤状态：当前全量基线通过；上述两个边界修复和针对性回归待完成，因此暂不关闭目标。
 
+### 步骤 2：修复 mmap 偏移和 Fork 后 syscall 输出 COW（2026-12-22）
+
+- `unmap_range()` 前端裁剪时先保存被移除区间，再更新剩余 section 的 `begin`、file offset 和 length。
+- 新增 `resolve_user_cow()`，供缺页处理、`copyout()` 和 syscall 输出指针验证共享同一套页复制与权限检查；内核写用户缓冲区前会完成 COW。用户指针检查从 `PAGE_BASE(addr)` 遍历，确保未对齐的跨页 buffer 不漏检末页。
+- `mmaptest` 新增两个回归：移除 file-backed 映射首段后核对剩余页仍对应文件第二页；fork 后子进程将 `pipe()` 的两个 fd 输出跨匿名映射页边界，并 `read()` 到 COW BSS 缓冲区，确认父进程内容不被内核写穿。
+- `qtests.py` 要求两个回归各自输出通过标记，防止只凭 `mmaptest` 总结行误判。
+- 定向重建与 QEMU `qtests.py` 已通过；访客日志包含 `test munmap prefix offset: OK`、`syscall_output_cow_test: OK`、`mmaptest: all tests succeeded`，门禁输出六个 Final 标记均为 `OK`。子进程完成通过文件 marker 验证，不依赖当前 wait status 输出。
+- 完整复验命令：`.\scripts\verify-wsl.ps1`。本轮退出码 0；交付审计两次 `PASS`，干净构建通过，Lab1–LabFinal 串行门禁通过。末尾输出 `Course audit, build, and serial Lab1-LabFinal gates passed in native WSL storage.`
+- 当前结果日志：`docs/logs/final-regression-native.log` 中两个新回归标记均出现；`docs/logs/final-qtests-output.log` 与 `docs/logs/final-regression-summary.log` 六项 Final 全部 `OK`。
+- 本步骤状态：实现和回归已验证，Lab Final 目标完成。
+
 ## 验证记录
 
 | 时间 | 检查 | 结果 |
 |---|---|---|
 | 2026-12-22 | 课程 rubric 与 Git 工作区盘点 | 已完成；记录提交 `51f8a65` |
 | 2026-12-22 | `scripts/verify-wsl.ps1` 当前 checkout 全量验证 | 通过；交付审计、构建及 Lab1–LabFinal 门禁成功，Final 六项 QEMU 标记全部 OK |
+| 2026-12-22 | 变更后的定向 QEMU Final 回归 | 通过；两个新增边界用例及六项 Final 标记全部 OK |
+| 2026-12-22 | 修复后 `scripts/verify-wsl.ps1` 完整复验 | 通过；干净构建、交付审计、Lab1–LabFinal 门禁及两个新回归全部通过 |
 
 ## 后续步骤
 
-1. 修复 file-backed `munmap` 前端部分取消映射时的 offset/length 更新，并增加保留页内容回归。
-2. 对内核写入的 fork 后 COW 用户页做按需私有化，并增加 `pipe()`/`read()` 输出隔离回归。
-3. 重跑完整构建和串行门禁，记录证据并单独提交已验证改动。
+Lab Final 的实现、边界回归和完整验证均已完成；过程提交记录见 Git 历史。

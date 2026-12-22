@@ -44,7 +44,7 @@ bool user_readable(const void *start, usize size)
     Proc *p = thisproc();
     if (p == NULL || p->pgdir.pt == NULL)
         return false;
-    for (u64 a = addr; a < addr + size; a += PAGE_SIZE) {
+    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
         PTEntriesPtr pte = get_pte(&p->pgdir, a, false);
         if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
             return false;
@@ -57,13 +57,11 @@ bool user_writeable(const void *start, usize size)
     if (!user_readable(start, size))
         return false;
     Proc *p = thisproc();
-    for (u64 a = (u64)start; a < (u64)start + size; a += PAGE_SIZE) {
-        PTEntriesPtr pte = get_pte(&p->pgdir, a, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
-            return false;
-        /* Private writable pages are intentionally read-only in the PTE until
-         * their first user write. Consult mapping metadata, not the COW bit. */
-        if (!user_mapping_writable(&p->pgdir, a))
+    u64 addr = (u64)start;
+    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
+        /* Kernel output bypasses the user page-fault path, so privatize COW
+         * pages before any syscall writes through a checked user pointer. */
+        if (resolve_user_cow(&p->pgdir, a) != 0)
             return false;
     }
     return true;

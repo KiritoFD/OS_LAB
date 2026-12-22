@@ -38,6 +38,7 @@ u64 sbrk(i64 size);
 
 struct section *section_at(struct pgdir *pd, u64 va);
 bool user_mapping_writable(struct pgdir *pd, u64 va);
+int resolve_user_cow(struct pgdir *pd, u64 va);
 
 /* Unmap the page-aligned intersection with [begin,end), splitting section
  * metadata as needed. Shared writable file pages are written back first. */

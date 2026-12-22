@@ -125,6 +125,10 @@ try:
             "mmaptest did not report success", out)
     require(b"heap_test: OK" in out,
             "mmaptest did not verify heap grow/shrink and demand paging", out)
+    require(b"test munmap prefix offset: OK" in out and
+            b"syscall_output_cow_test: OK" in out,
+            "mmaptest did not verify partial unmap and syscall COW isolation",
+            out)
     print("MMAPTEST: OK", flush=True)
 
     # Use a per-run name so repeat_final.py can reuse the same disk image.

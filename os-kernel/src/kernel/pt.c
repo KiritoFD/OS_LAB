@@ -112,9 +112,13 @@ int copyout(struct pgdir *pd, void *va, void *p, usize len)
         if (pte == NULL)
             return -1;
         u8 *dst;
-        if (*pte & PTE_VALID)
+        if (*pte & PTE_VALID) {
+            if (resolve_user_cow(pd, addr) != 0)
+                return -1;
             dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff);
-        else {
+        } else {
+            if (!user_mapping_writable(pd, addr))
+                return -1;
             void *page = user_page_alloc(true);
             if (page == NULL)
                 return -1;

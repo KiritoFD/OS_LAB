@@ -16,6 +16,7 @@ void mmap_test();
 void fork_test();
 void shared_mmap_test();
 void heap_test();
+static void syscall_output_cow_test(void);
 char buf[BSIZE];
 static int private_cow_global;
 
@@ -29,13 +30,12 @@ static void *lab_sbrk(intptr_t delta)
     return (void *)syscall(LAB_SYS_sbrk, delta);
 }
 
-#define MAP_FAILED ((char *)-1)
-
 int main(int argc, char *argv[])
 {
     mmap_test();
     fork_test();
     shared_mmap_test();
+    syscall_output_cow_test();
     heap_test();
     printf("mmaptest: all tests succeeded\n");
     exit(0);
@@ -134,6 +134,37 @@ void mmap_test(void)
         err("munmap (1)");
 
     printf("test mmap f: OK\n");
+
+    printf("test munmap prefix offset\n");
+    const char *const offset_file = "mmap.offset";
+    unlink(offset_file);
+    int offset_fd = open(offset_file, O_WRONLY | O_CREATE);
+    if (offset_fd < 0)
+        err("create munmap offset file");
+    memset(buf, 'A', sizeof(buf));
+    for (i = 0; i < PGSIZE / BSIZE; i++)
+        if (write(offset_fd, buf, BSIZE) != BSIZE)
+            err("write first mapped page");
+    memset(buf, 'B', sizeof(buf));
+    for (i = 0; i < PGSIZE / BSIZE; i++)
+        if (write(offset_fd, buf, BSIZE) != BSIZE)
+            err("write second mapped page");
+    if (close(offset_fd) < 0)
+        err("close munmap offset file");
+    offset_fd = open(offset_file, O_RDONLY);
+    if (offset_fd < 0)
+        err("open munmap offset file");
+    char *offset_map = mmap(0, 2 * PGSIZE, PROT_READ, MAP_PRIVATE,
+                            offset_fd, 0);
+    if (offset_map == MAP_FAILED || munmap(offset_map, PGSIZE) < 0)
+        err("munmap mapped prefix");
+    for (i = 0; i < PGSIZE; i++)
+        if (offset_map[PGSIZE + i] != 'B')
+            err("munmap changed remaining file offset");
+    if (munmap(offset_map + PGSIZE, PGSIZE) < 0 || close(offset_fd) < 0)
+        err("munmap remaining file page");
+    unlink(offset_file);
+    printf("test munmap prefix offset: OK\n");
 
     printf("test mmap private\n");
     // should be able to map file opened read-only with private writable
@@ -358,6 +389,68 @@ void shared_mmap_test(void)
         err("munmap shared");
     unlink(f);
     printf("shared_mmap_test: OK\n");
+}
+
+static char copyout_cow_buffer[16];
+
+static void syscall_output_cow_test(void)
+{
+    testname = "syscall_output_cow_test";
+    const char *const path = "mmap.copyout";
+    unlink(path);
+    int fd = open(path, O_WRONLY | O_CREATE);
+    if (fd < 0 || write(fd, "child-write", 11) != 11)
+        err("create copyout COW file");
+    if (close(fd) < 0)
+        err("close copyout COW file");
+    fd = open(path, O_RDONLY);
+    if (fd < 0)
+        err("open copyout COW file");
+    int marker_fd = open(path, O_WRONLY | O_APPEND);
+    if (marker_fd < 0)
+        err("open copyout COW marker");
+
+    char *cow_map = mmap(0, 2 * PGSIZE, PROT_READ | PROT_WRITE,
+                         MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (cow_map == MAP_FAILED)
+        err("mmap COW output pages");
+    int *pipefd = (int *)(cow_map + PGSIZE - sizeof(int));
+    pipefd[0] = -1;
+    pipefd[1] = -1;
+    memset(copyout_cow_buffer, 'P', sizeof(copyout_cow_buffer));
+    int pid = fork();
+    if (pid < 0)
+        err("fork copyout COW test");
+    if (pid == 0) {
+        if (pipe(pipefd) < 0)
+            err("pipe COW output");
+        if (read(fd, copyout_cow_buffer, sizeof(copyout_cow_buffer)) != 11)
+            err("read COW output");
+        if (write(marker_fd, "!", 1) != 1)
+            err("write copyout COW marker");
+        close(pipefd[0]);
+        close(pipefd[1]);
+        close(marker_fd);
+        close(fd);
+        exit(0);
+    }
+
+    int waited = wait(NULL);
+    if (waited != pid) {
+        printf("wait expected %d, got %d\n", pid, waited);
+        err("wait copyout COW test");
+    }
+    char marker;
+    if (read(fd, &marker, 1) != 1 || marker != '!')
+        err("child did not finish COW output test");
+    if (pipefd[0] != -1 || pipefd[1] != -1 || copyout_cow_buffer[0] != 'P')
+        err("kernel output modified parent COW page");
+    if (munmap(cow_map, 2 * PGSIZE) < 0)
+        err("munmap COW output pages");
+    close(marker_fd);
+    close(fd);
+    unlink(path);
+    printf("syscall_output_cow_test: OK\n");
 }
 
 /* Exercise the lazy anonymous heap directly: grow without touching memory,

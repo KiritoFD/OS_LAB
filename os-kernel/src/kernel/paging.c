@@ -62,6 +62,28 @@ bool user_mapping_writable(struct pgdir *pd, u64 va)
     return s == NULL || !(s->flags & ST_RO);
 }
 
+int resolve_user_cow(struct pgdir *pd, u64 va)
+{
+    PTEntriesPtr pte = get_pte(pd, va, false);
+    if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER) ||
+        !user_mapping_writable(pd, va))
+        return -1;
+    if (!(*pte & PTE_RO))
+        return 0;
+
+    void *old = (void *)P2K(PTE_ADDRESS(*pte));
+    bool was_zero = old == get_zero_page();
+    void *page = user_page_alloc(was_zero);
+    if (page == NULL)
+        return -1;
+    if (!was_zero)
+        memcpy(page, old, PAGE_SIZE);
+    *pte = K2P(page) | (PTE_FLAGS(*pte) & ~PTE_RO) | PTE_VALID;
+    user_page_put(old);
+    arch_tlbi_vmalle1is();
+    return 0;
+}
+
 static struct shared_page *shared_page_find_locked(Inode *ip, u64 offset)
 {
     for (int i = 0; i < SHARED_PAGE_SLOTS; i++) {
@@ -321,9 +343,10 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end)
                 s->end = lo;
                 s->length = lo - s->begin;
             } else if (right) {
+                u64 removed = hi - s->begin;
                 s->begin = hi;
-                s->offset += hi - s->begin;
-                s->length -= hi - s->begin;
+                s->offset += removed;
+                s->length -= removed;
             } else {
                 _detach_from_list(&s->stnode);
                 free_section(s);
@@ -402,22 +425,9 @@ int pgfault_handler(u64 iss)
         return -1;
 
     if (*pte & PTE_VALID) {
-        if (!(*pte & PTE_RO) || !(iss & DATA_ABORT_WNR))
+        if (!(*pte & PTE_RO) || !(iss & DATA_ABORT_WNR) ||
+            resolve_user_cow(pd, addr) != 0)
             return -1;
-        if ((s->flags & ST_SHARED) && (s->flags & ST_RO))
-            return -1;
-
-        void *old = (void *)P2K(PTE_ADDRESS(*pte));
-        bool was_zero = old == get_zero_page();
-        void *page = user_page_alloc(!was_zero);
-        if (page == NULL)
-            return -1;
-        if (!was_zero)
-            memcpy(page, old, PAGE_SIZE);
-        user_page_put(old);
-        u64 flags = PTE_FLAGS(*pte) & ~PTE_RO;
-        *pte = K2P(page) | flags | PTE_VALID;
-        arch_tlbi_vmalle1is();
         return 0;
     }
 
