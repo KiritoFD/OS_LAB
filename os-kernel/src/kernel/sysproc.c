@@ -5,7 +5,10 @@
 #include <kernel/proc.h>
 #include <kernel/sched.h>
 #include <kernel/syscall.h>
-#include <sys/wait.h>
+
+/* Keep libc's wait header out of kernel translation units: it also declares
+ * the user ABI kill(pid_t, sig), which is not the kernel process helper. */
+#define WAIT4_WNOHANG 1
 
 define_syscall(gettid) { return thisproc()->pid; }
 
@@ -72,13 +75,13 @@ define_syscall(execve, const char *p, void *argv, void *envp) {
 
 define_syscall(wait4, int pid, int *wstatus, int options, void *rusage) {
     (void)rusage;
-    if (pid < -1 || (options & ~WNOHANG) != 0)
+    if (pid < -1 || (options & ~WAIT4_WNOHANG) != 0)
         return -EINVAL;
     if (wstatus != NULL && !user_writeable(wstatus, sizeof(*wstatus)))
         return -EFAULT;
 
     int code;
-    int got = wait_pid(pid, &code, (options & WNOHANG) != 0);
+    int got = wait_pid(pid, &code, (options & WAIT4_WNOHANG) != 0);
     if (got < 0)
         return -ECHILD;
     if (got > 0 && wstatus != NULL)
