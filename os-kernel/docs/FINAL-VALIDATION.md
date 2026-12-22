@@ -4,6 +4,8 @@ This file is intentionally initialized with no PASS claims. Each gate will be fi
 
 M0 baseline notes: both the preserved dirty main snapshot (`m0-dirty-build.log`) and the clean integration worktree (`m0-clean-image.log`) currently fail compilation before G00 can start. The first has a missing `shared_page_get` forward declaration; the clean tracked tree has a `kill()` declaration conflict from `<sys/wait.h>`. `m0-clean-libc.log` confirms libc built successfully. These are baseline FAIL/diagnostics, not release-gate results.
 
+M0 interface smoke: `docs/logs/m0-os-stats-abi.log` is a current AArch64 compiler check proving `os_stats_v1` is 280 bytes and `os_proc_info_v1` is 32 bytes with `-Wall -Wextra -Werror`.
+
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|
 | G00 | source audit + clean build | pending | pending | NOT RUN |
