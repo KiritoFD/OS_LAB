@@ -844,6 +844,8 @@ int copy_sections(ListNode *from_head, ListNode *to_head)
 {
     init_list_node(to_head);
     _for_in_list(node, from_head) {
+        if (node == from_head)
+            continue;
         struct section *src = container_of(node, struct section, stnode);
         struct section *dst = kalloc(sizeof(*dst));
         if (dst == NULL)
