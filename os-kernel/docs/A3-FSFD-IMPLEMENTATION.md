@@ -52,8 +52,8 @@ Current evidence is recorded after the latest final run:
 | official cache Mock | PASS, 23/23 | `docs/logs/a3-cache.log` |
 | official inode Mock | PASS, 8/8 | `docs/logs/a3-inode.log` |
 | file-table exhaustion/concurrency | PASS, 65,536 slots and 40,000 concurrent alloc/close operations | `docs/logs/a3-file-table.log` |
-| AArch64 image build | PASS with temporary `/tmp`-only `kill` prototype rename in `sysproc.c`; image SHA-256 `547085bb76e4d3c5d32daefe879667e52916748e4c93266fd8772fdf4a6f0ea0` | `docs/logs/a3-build.log` |
-| QEMU `qtests.py`, including BA assertions and `FILESYSTEM_BONUS: OK` | PASS; guest log SHA-256 `e2df341141ae2eeac3133b3bb2c706d78f01a6ff1070369f485a87004e324dd7` | `docs/logs/a3-qemu.log` |
+| AArch64 image build | PASS with temporary `/tmp`-only `kill` prototype rename in `sysproc.c`; image SHA-256 `1f1ec01ea862145a2cca45db1e11d3bcd00e7d80ee1110ed0179007181f5397e` | `docs/logs/a3-build.log` |
+| QEMU `qtests.py`, including BA assertions and `FILESYSTEM_BONUS: OK` | PASS; guest log SHA-256 `2080d0cff13407f116445f4a5a3c4e1cc8c8f79ff7cc6cd657ce514ffaafcdc3` | `docs/logs/a3-qemu.log` |
 
 The temporary WSL-native QEMU build used a local-only macro rename around the unrelated `sysproc.c`/musl `kill` prototype collision. That edit is not in this worktree. The final guest run was performed after the sysfile/sysfs split, current BA usertest source, current branch FS/syscall source, and private `/tmp` image were copied and rebuilt.
 

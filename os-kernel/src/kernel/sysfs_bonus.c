@@ -494,9 +494,10 @@ define_syscall(linkat, int olddirfd, const char *oldpath,
         release_sleeplock(&fs_namespace_lock);
         return -ENOSPC;
     }
+    src->entry.num_links++;
+    inodes.sync(&ctx, src, true);
     inodes.unlock(src);
     inodes.unlock(dp);
-    inodes.link_count(&ctx, src, 1);
     inodes.put(&ctx, src);
     inodes.put(&ctx, dp);
     bcache.end_op(&ctx);
@@ -897,8 +898,9 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
     }
     inodes.unlock(dp);
     inodes.put(&ctx, dp);
+    ip->entry.num_links--;
+    inodes.sync(&ctx, ip, true);
     inodes.unlock(ip);
-    inodes.link_count(&ctx, ip, -1);
     inodes.put(&ctx, ip);
     bcache.end_op(&ctx);
     release_sleeplock(&fs_namespace_lock);

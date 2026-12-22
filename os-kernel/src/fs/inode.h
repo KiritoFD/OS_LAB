@@ -262,7 +262,6 @@ typedef struct {
         @throw panic if `inode` is not a directory.
      */
     void (*remove)(OpContext* ctx, Inode* inode, usize index);
-    void (*link_count)(OpContext* ctx, Inode* inode, i32 delta);
     void (*discard_alloc)(OpContext* ctx, usize inode_no);
 } InodeTree;
 
@@ -290,4 +289,3 @@ Inode* namei_at(Inode* base, const char* path, OpContext* ctx);
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx);
 void stati(Inode* ip, struct stat* st);
 void inode_stats_fill(struct os_stats_v1 *stats);
-void inode_adjust_link_count(OpContext *ctx, Inode *inode, i32 delta);

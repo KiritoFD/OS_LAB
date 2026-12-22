@@ -41,7 +41,6 @@ static usize inode_bucket(usize inode_no) {
  * cache->acquire() holds the table block's sleep lock across the check and
  * claim, so concurrent allocators cannot select the same entry. */
 static usize alloc_hint;
-static SleepLock link_count_lock;
 static u64 cached_inode_count;
 static u64 free_inode_count;
 
@@ -85,7 +84,6 @@ void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
     for (usize i = 0; i < INODE_BUCKETS; i++)
         init_list_node(&inode_buckets[i]);
     alloc_hint = _sblock->num_inodes;
-    init_sleeplock(&link_count_lock);
     cached_inode_count = 0;
     free_inode_count = 0;
     sblock = _sblock;
@@ -662,17 +660,6 @@ static usize inode_insert(OpContext* ctx,
     return index;
 }
 
-void inode_adjust_link_count(OpContext *ctx, Inode *inode, i32 delta) {
-    unalertable_acquire_sleeplock(&link_count_lock);
-    inode_lock(inode);
-    i32 links = (i32)inode->entry.num_links + delta;
-    ASSERT(links >= 0 && links <= 0xffff);
-    inode->entry.num_links = (u16)links;
-    inode_sync(ctx, inode, true);
-    inode_unlock(inode);
-    release_sleeplock(&link_count_lock);
-}
-
 static void inode_discard_alloc(OpContext *ctx, usize inode_no) {
     if (ctx == NULL || inode_no == 0 || inode_no >= sblock->num_inodes)
         return;
@@ -717,7 +704,6 @@ InodeTree inodes = {
     .lookup = inode_lookup,
     .insert = inode_insert,
     .remove = inode_remove,
-    .link_count = inode_adjust_link_count,
     .discard_alloc = inode_discard_alloc,
 };
 
