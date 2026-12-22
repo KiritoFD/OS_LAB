@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-perf-20261222T230634Z/candidate/os-kernel/build/qtest-p7_svq40.img image_sha256=b9d172a725efd8c237e69a91546a461c385bcfb7b36c7317360bccfcec4f474b commit=1e466a3f802776344fbbcd679d7216613530ae3d
+QTEST_RUN_META persistent_run=0

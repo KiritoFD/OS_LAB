@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-perf-20261222T230634Z/candidate/os-kernel/build/qtest-zh6bgpee.img image_sha256=9f7d7fbc12b796c164f33186d1e65859a7b69e5b9ce714b9bf07483be7bce1f6 commit=1e466a3f802776344fbbcd679d7216613530ae3d
+QTEST_RUN_META persistent_run=0
