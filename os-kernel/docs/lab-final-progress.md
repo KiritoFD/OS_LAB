@@ -50,3 +50,15 @@ Lab Final 的实现、边界回归和完整验证均已完成；过程提交记�
 用户将目标扩展为完成所有 O 标记项目（Pipe、Mmap 和自选 20 分 Bonus），并在课程要求之外进一步提升系统的完整性与鲁棒性、提前覆盖合理的新增要求。本阶段会优先查找可复现的语义缺口，围绕文件描述符错误路径、lazy user buffer、Fork/COW、Exec 参数/ELF 边界、Console 行输入和 Pipe EOF/并发行为补测试；只对有明确用户可见语义的缺口实施最小修复。
 
 验收扩展：重新执行完整串行课程门禁，并运行 30 轮 Final QEMU 重复回归，要求每轮都显式检查核心标记和新增边界断言。每个已验证阶段独立更新本文档并提交。
+
+#### 审计发现（实现前）
+
+- 课程 rubric 的 O 项是 Pipe、Mmap 和自选 Bonus。仓库已含 Pipe、mmap、共享映射、`openat`、`dup3`、`FD_CLOEXEC` 及文件/共享页一致性实现；本轮补齐语义边界与实测证据，不重复造子系统。
+- `fcntl(F_DUPFD*)` 对无效源 fd 绕过 `EBADF` 检查，`file_dup(NULL)` 后仍可能返回一个“成功”的空 fd。
+- `wait4` 的参数次序与 AArch64/Linux syscall ABI 不同：musl 传 `(pid, status, options, rusage)`，内核函数当前按 `(pid, options, status, rusage)` 接收，导致 `wait()` 状态没有写回。
+- `ppoll` 把 `fds` 验证为可读后直接写 `revents`，绕过可写权限和 Fork COW 检查。
+- `user_readable/user_writeable` 只接受已经驻留的 PTE；对有效但尚未触页的 heap/anonymous mapping，合法 `read()`/`write()` buffer 会错误返回 `EFAULT`。
+- Console 把 Ctrl+D EOF 永久粘在全局状态，shell 重启后无法继续交互；CRLF 输入被处理为两个换行。
+- Pipe 现有测试缺少空读/满写的 `EAGAIN`、读端关闭的 `EPIPE` 和小写入并发原子性断言；实现以余量分块复制，多个 writer 可交错小于缓冲区的写入。
+
+以上发现来自源码/ABI 对照和现有测试覆盖盘点，修复及回归尚未开始。
