@@ -13,6 +13,16 @@
 | M0 execution-plan commit | `c977f51` |
 | Dirty patch backup | `C:\Users\xy\AppData\Local\Temp\opencode\os-lab-final-main-dirty.patch` |
 
+### M0 baseline reproduction
+
+The current main worktree snapshot was copied to WSL native storage at `/tmp/os-lab-final-dirty-baseline/os-kernel`; `libc` was built first, then:
+
+```text
+cmake --build build --target image -j4
+```
+
+Result: FAIL, before image generation. `docs/logs/m0-dirty-build.log` records the real compiler output: `paging.c` reports an implicit declaration of `shared_page_get`, followed by `static declaration ... follows non-static declaration` and `-Werror` termination. No QEMU result is claimed for this dirty snapshot.
+
 ### Rules
 
 - Main Agent owns cross-module interfaces, lock order, integration and final release.

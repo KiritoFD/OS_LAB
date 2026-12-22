@@ -1,0 +1,40 @@
+[0/2] Re-checking globbed directories...
+[1/78] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[2/78] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[3/78] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[4/78] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/78] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[6/78] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[7/78] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[8/78] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[9/78] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[10/78] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[11/78] Linking C static library src/aarch64/libaarch64.a
+[12/78] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[13/78] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[14/78] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[15/78] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[16/78] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[17/78] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+FAILED: src/kernel/CMakeFiles/kernelx.dir/paging.c.o 
+aarch64-linux-gnu-gcc -DOS_LAB_GATE=0 -I/tmp/os-lab-final-dirty-baseline/os-kernel/src -I/tmp/os-lab-final-dirty-baseline/os-kernel/src/../musl/obj/include -I/tmp/os-lab-final-dirty-baseline/os-kernel/src/../musl/include -I/tmp/os-lab-final-dirty-baseline/os-kernel/src/../musl/arch/aarch64 -I/tmp/os-lab-final-dirty-baseline/os-kernel/src/../musl/arch/generic -Werror -Wall -Wextra     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -Og -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -Wl,--whole-archive     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a72+nofp -mtune=cortex-a72 -DUSE_ARMVIRT -Wno-error=unused-parameter -std=gnu11 -MD -MT src/kernel/CMakeFiles/kernelx.dir/paging.c.o -MF src/kernel/CMakeFiles/kernelx.dir/paging.c.o.d -o src/kernel/CMakeFiles/kernelx.dir/paging.c.o -c /tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c: In function ‘resolve_user_page’:
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c:110:17: error: implicit declaration of function ‘shared_page_get’; did you mean ‘shared_page_read’? [-Werror=implicit-function-declaration]
+  110 |             if (shared_page_get(s->fp->ip, offset, &page) != 0)
+      |                 ^~~~~~~~~~~~~~~
+      |                 shared_page_read
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c: At top level:
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c:225:12: error: static declaration of ‘shared_page_get’ follows non-static declaration
+  225 | static int shared_page_get(Inode *ip, u64 offset, void **result)
+      |            ^~~~~~~~~~~~~~~
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c:110:17: note: previous implicit declaration of ‘shared_page_get’ with type ‘int()’
+  110 |             if (shared_page_get(s->fp->ip, offset, &page) != 0)
+      |                 ^~~~~~~~~~~~~~~
+/tmp/os-lab-final-dirty-baseline/os-kernel/src/kernel/paging.c:225:12: error: ‘shared_page_get’ defined but not used [-Werror=unused-function]
+  225 | static int shared_page_get(Inode *ip, u64 offset, void **result)
+      |            ^~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors
+[18/78] Linking C static library src/common/libcommon.a
+[19/78] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[20/78] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+ninja: build stopped: subcommand failed.

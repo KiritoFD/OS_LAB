@@ -2,6 +2,8 @@
 
 This file is intentionally initialized with no PASS claims. Each gate will be filled only after running its command against the final integration commit and preserving the raw log, environment, image hash, CPU profile and exit status.
 
+M0 baseline note: the preserved dirty main snapshot currently fails compilation before G00 can start; see `docs/logs/m0-dirty-build.log`. This is a baseline FAIL/diagnostic, not a release-gate result.
+
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|
 | G00 | source audit + clean build | pending | pending | NOT RUN |
