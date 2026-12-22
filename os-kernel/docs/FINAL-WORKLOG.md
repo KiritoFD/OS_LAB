@@ -1,9 +1,9 @@
 # LabFinal G00–G11 Worklog
 
-## Release integration update — commit `ed65770`
+## Release integration update — commit `dcd3094`
 
 - A1 VM, A2 Process/Exec, A3 FS/FD, A4 IPC/Shell and A5 verification changes
-  are integrated on `final-hardening` at `ed6577089669712da84afdda4a616137a9900cc4`.
+  are integrated on `final-hardening` at `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426`.
 - The exact native-WSL release run built separate official and extended images.
   Official QEMU passed all base Final markers. Extended QEMU passed all base
   markers plus ABI, FD, path, positional-I/O, pipe, VM, process, Exec, course,

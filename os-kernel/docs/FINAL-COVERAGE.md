@@ -4,7 +4,7 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 
 ## Exact release-commit guest evidence
 
-Commit `ed6577089669712da84afdda4a616137a9900cc4` was built in native WSL with
+Commit `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426` was built in native WSL with
 separate official and 4096-block extended images. The exact logs are under
 `docs/logs/release-20261222T220017Z-1e466a3/`:
 
@@ -22,14 +22,14 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
-| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `ed65770` | PASS for registered suite |
-| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | release extended guest log | `ed65770` | PASS for registered suite |
-| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | release extended and process probe logs | `ed65770` | PASS for registered suite |
-| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | release official/extended logs | `ed65770` | PASS for registered suite |
-| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | release official/extended logs | `ed65770` | PASS for registered suite |
-| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | release extended guest log | `ed65770` | PASS for registered suite |
-| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `ed65770` | PASS for registered suite |
-| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `ed65770` | PASS for registered suite |
+| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `dcd3094` | PASS for registered suite |
+| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | release extended guest log | `dcd3094` | PASS for registered suite |
+| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | release extended and process probe logs | `dcd3094` | PASS for registered suite |
+| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | release official/extended logs | `dcd3094` | PASS for registered suite |
+| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | release official/extended logs | `dcd3094` | PASS for registered suite |
+| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | release extended guest log | `dcd3094` | PASS for registered suite |
+| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `dcd3094` | PASS for registered suite |
+| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `dcd3094` | PASS for registered suite |
 
 ## Defects D01–D28
 
@@ -76,7 +76,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `ed65770`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `dcd3094`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

@@ -2,7 +2,7 @@
 
 ## Source
 
-Integration commit: `ed6577089669712da84afdda4a616137a9900cc4`.
+Integration commit: `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426`.
 
 Guest QEMU artifacts were built at parent `1e466a3f802776344fbbcd679d7216613530ae3d`; subsequent changes are host-verification and test-only fixes, and the serial host gate was rerun from this final source.
 
