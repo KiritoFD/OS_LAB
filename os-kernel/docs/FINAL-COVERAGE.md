@@ -17,17 +17,44 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 
 ## Defects D01–D28
 
-| IDs | Status | Evidence |
-|---|---|---|
-| D01–D28 | IN PROGRESS | Baseline audit in `spec.md`; each item must be split into a named executable case before closure. |
+| ID | Owner | Required closure evidence | Status |
+|---|---|---|---|
+| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | NOT RUN |
+| D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | NOT RUN |
+| D03 | A1 | Unified VA/permission/overflow/NX checks | NOT RUN |
+| D04 | A4 | Ctrl-D event consumed; shell resumes | NOT RUN |
+| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | NOT RUN |
+| D06 | A4 | Pipe short read returns available bytes | NOT RUN |
+| D07 | A4 | Small pipe writes atomic/all-or-nothing | NOT RUN |
+| D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
+| D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | NOT RUN |
+| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | NOT RUN |
+| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | NOT RUN |
+| D12 | A4 | ioctl invalid request returns error; winsize output validated | NOT RUN |
+| D13 | A3 | F_GETFL access mode and shared OFD state are correct | NOT RUN |
+| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | NOT RUN |
+| D15 | A1 | Per-process VMA hole allocator reuses mappings | NOT RUN |
+| D16 | A1 | Untouched shared-anonymous fork pages share one backing object | NOT RUN |
+| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | NOT RUN |
+| D18 | A1 | sbrk/VMA collision and break overflow checks | NOT RUN |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | NOT RUN |
+| D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
+| D21 | A3 | Transaction/inode/cache lock order under pressure | NOT RUN |
+| D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
+| D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | NOT RUN |
+| D24 | A5 | Independent/reused image policies and hashes are verified | NOT RUN |
+| D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | NOT RUN |
+| D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
+| D27 | A5 | Reports/logs match current release implementation | NOT RUN |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | NOT RUN |
 
 ## Bonus groups
 
 | Group | Items | Status |
 |---|---|---|
-| BA | BA1–BA11 enhanced Unix filesystem | NOT STARTED |
-| BB | BB1–BB8 complete VM mapping | NOT STARTED |
-| BC | observability, process control and user tools | NOT STARTED |
+| BA1–BA11 | A3 | Each function has guest behavior, errno/boundary/resource test and log | NOT STARTED |
+| BB1–BB8 | A1 | Each mapping/permission/backing/stat feature has guest behavior and log | NOT STARTED |
+| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | NOT STARTED |
 
 ## Gates G00–G11
 
