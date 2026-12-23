@@ -53,7 +53,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
 | D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | IN PROGRESS |
 | D18 | A1 | sbrk/VMA collision and break overflow checks | PASS: `head-0d4d5dc-20261223T045946Z/extended-cpu4-guest.log` covers overflow, underflow, fixed-VMA collision and unchanged break |
-| D19 | A1/A3 | Shared file writeback/EOF/error behavior | IN PROGRESS: mapped shrink/regrow through `ftruncate`, `O_TRUNC`, and path `truncate`, plus inode-wide `fsync`, pass; ENOSPC/retry remains |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC from `fsync`/`msync`/`munmap` with successful retry after freeing blocks (`enospc-retry-20261223T053924Z/guest.log`) |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
 | D21 | A3 | Transaction/inode/cache lock order under pressure | NOT RUN |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
@@ -62,7 +62,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
-| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-0d4d5dc-20261223T045946Z/extended-cpu4-guest.log`) |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`enospc-retry-20261223T053924Z/guest.log`) |
 
 ## Bonus groups
 
@@ -97,7 +97,7 @@ requires these records plus the expected case IDs.
 | VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | PASS: registered cases and bonus marker observed |
 | Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | PASS: exact extended guest log |
 | Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | PASS: exact extended guest log |
-| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; unlink/path recreation isolation; parent `fsync` with only child mapping and log-commit proof | `finaltests fs`; `mmaptest` shared-file regression | PASS: `docs/logs/head-0d4d5dc-20261223T045946Z/extended-cpu4-guest.log` |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode`, `fs-shared-fsync-enospc` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; descriptor extension after mapped writes beyond EOF; unlink/path recreation isolation; inode-wide `fsync`; `ENOSPC` from fsync/msync/munmap and retry | `finaltests fs`; `mmaptest` shared-file regression | PASS: `docs/logs/enospc-retry-20261223T053924Z/guest.log` |
 | IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS: `docs/logs/head-0d4d5dc-20261223T045946Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |

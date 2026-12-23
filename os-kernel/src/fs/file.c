@@ -288,6 +288,7 @@ static isize file_write_inode(File *f, char *addr, isize n,
         bcache.begin_op(&ctx);
         inodes.lock(ip);
         u64 at = append ? ip->entry.num_bytes : offset + total;
+        usize old_size = ip->entry.num_bytes;
         if (at > INODE_MAX_BYTES) {
             inodes.unlock(ip);
             bcache.end_op(&ctx);
@@ -305,7 +306,7 @@ static isize file_write_inode(File *f, char *addr, isize n,
         usize put = inodes.write(&ctx, ip, (u8 *)kbuf, at, chunk);
         inodes.unlock(ip);
         if (put > 0) {
-            shared_page_write(ip, at, kbuf, put);
+            shared_page_write(ip, at, kbuf, put, old_size);
             total += (isize)put;
             if (update_offset)
                 f->off = at + put;

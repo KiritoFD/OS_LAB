@@ -876,19 +876,110 @@ static int case_fs_shared_fsync_inode(void)
         syscall(501, OS_STATS_VERSION, &after, sizeof(after)) != 0 ||
         after.log_commits <= before.log_commits)
         ok = 0;
-    char value = 0;
-    if (pread(fd, &value, 1, 0) != 1 || value != 'C')
-        ok = 0;
     if (child_ready && write(done[1], "d", 1) != 1)
         ok = 0;
     int status = -1;
     if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
         WEXITSTATUS(status) != 0)
         ok = 0;
+    char value = 0;
+    if (pread(fd, &value, 1, 0) != 1 || value != 'C')
+        ok = 0;
     close(go[1]);
     close(ready[0]);
     close(done[1]);
     close(fd);
+    unlink(path);
+    return ok ? 0 : 1;
+}
+
+static int case_fs_shared_fsync_enospc(void)
+{
+    static const char path[] = "fsync-enospc";
+    char filler_paths[64][16] = {{0}};
+    unsigned char filler[2048];
+    memset(filler, 0x5a, sizeof(filler));
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (fd < 0 || ftruncate(fd, TEST_PAGE_SIZE) != 0) {
+        if (fd >= 0)
+            close(fd);
+        unlink(path);
+        return 1;
+    }
+    unsigned char *mapping = mmap(NULL, TEST_PAGE_SIZE,
+                                  PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) {
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    mapping[0] = 'R';
+
+    int filler_count = 0;
+    bool exhausted = false;
+    bool fill_failed = false;
+    while (filler_count < 64) {
+        snprintf(filler_paths[filler_count], sizeof(filler_paths[0]),
+                 "fill%02d", filler_count);
+        int filler_fd = open(filler_paths[filler_count],
+                             O_CREAT | O_EXCL | O_WRONLY, 0600);
+        if (filler_fd < 0) {
+            exhausted = errno == ENOSPC;
+            fill_failed = !exhausted;
+            break;
+        }
+        filler_count++;
+        bool file_full = false;
+        for (;;) {
+            ssize_t written = write(filler_fd, filler, sizeof(filler));
+            if (written > 0)
+                continue;
+            if (written < 0 && errno == EFBIG) {
+                file_full = true;
+                break;
+            }
+            if (written < 0 && errno == ENOSPC) {
+                exhausted = true;
+                break;
+            }
+            fill_failed = true;
+            break;
+        }
+        close(filler_fd);
+        if (exhausted)
+            break;
+        if (fill_failed || !file_full)
+            break;
+    }
+
+    int ok = exhausted && !fill_failed;
+    errno = 0;
+    if (!ok || fsync(fd) != -1 || errno != ENOSPC)
+        ok = 0;
+    errno = 0;
+    if (msync(mapping, TEST_PAGE_SIZE, MS_SYNC) != -1 || errno != ENOSPC)
+        ok = 0;
+    errno = 0;
+    if (munmap(mapping, TEST_PAGE_SIZE) != -1 || errno != ENOSPC)
+        ok = 0;
+    if (filler_paths[0][0] == '\0' || unlink(filler_paths[0]) != 0)
+        ok = 0;
+    else
+        filler_paths[0][0] = '\0';
+    if (fsync(fd) != 0 || msync(mapping, TEST_PAGE_SIZE, MS_SYNC) != 0 ||
+        munmap(mapping, TEST_PAGE_SIZE) != 0)
+        ok = 0;
+    close(fd);
+    fd = open(path, O_RDONLY);
+    unsigned char value = 0;
+    if (fd < 0 || pread(fd, &value, 1, 0) != 1 || value != 'R')
+        ok = 0;
+    if (fd >= 0)
+        close(fd);
+
+    for (int i = 0; i < filler_count; i++)
+        if (filler_paths[i][0] != '\0')
+            unlink(filler_paths[i]);
     unlink(path);
     return ok ? 0 : 1;
 }
@@ -1044,6 +1135,7 @@ static const struct test_case cases[] = {
     {"fs-unlink-open", "fs", case_fs_unlink_open},
     {"fs-shared-truncate-coherence", "fs", case_fs_shared_truncate_coherence},
     {"fs-shared-fsync-inode", "fs", case_fs_shared_fsync_inode},
+    {"fs-shared-fsync-enospc", "fs", case_fs_shared_fsync_enospc},
     {"poll-pipe-ready", "poll", case_poll_pipe_ready},
     {"poll-pipe-hup", "poll", case_poll_pipe_hup},
     {"poll-invalid-fd", "poll", case_poll_invalid_fd},

@@ -200,12 +200,22 @@ static void vm_bonus_test(void)
     if (pwrite(fd, "V", 1, 0) != 1 || pwrite(fd, "W", 1, 1) != 1 ||
         shared[0] != 'V' || shared[1] != 'W')
         err("restore shared file prefix after truncate route checks");
+    if (ftruncate(fd, 2) != 0)
+        err("shrink before checking writes beyond EOF");
+    shared[1000] = 'X';
+    if (pwrite(fd, "Y", 1, 2000) != 1 || shared[1000] != 0 ||
+        fsync(fd) != 0 || munmap(shared_alias, PGSIZE) != 0 ||
+        munmap(shared, PGSIZE) != 0)
+        err("write beyond EOF leaked through a later descriptor extension");
+    char gap_byte = 0xff;
+    if (pread(fd, &gap_byte, 1, 1000) != 1 || gap_byte != 0)
+        err("descriptor extension did not keep the prior EOF gap zero");
+    if (ftruncate(fd, PGSIZE) != 0)
+        err("grow after descriptor extension");
     char tail_byte = 0xff;
     if (pread(fd, &tail_byte, 1, PGSIZE - 1) != 1 || tail_byte != 0 ||
         fdatasync(fd) != 0)
         err("truncate/fsync did not preserve zero-filled growth");
-    if (munmap(shared_alias, PGSIZE) != 0)
-        err("unmap second shared file alias");
 
     int rofd = open(path, O_RDONLY);
     if (rofd < 0)

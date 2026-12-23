@@ -58,6 +58,8 @@ static volatile u64 vm_shared_pages_live;
 static int shared_page_get(Inode *ip, u64 offset, void **result);
 static int shared_page_pin(Inode *ip, u64 offset, void **page, bool *dirty);
 int shared_page_sync_inode_locked(Inode *ip, usize limit);
+static int shared_page_writeback_error;
+static bool shared_page_writeback_error_ready;
 
 static INLINE void stat_inc(volatile u64 *counter)
 {
@@ -70,6 +72,8 @@ void init_sections(ListNode *section_head)
     if (!shared_pages_ready) {
         init_spinlock(&shared_page_lock);
         shared_pages = NULL;
+        shared_page_writeback_error = 0;
+        shared_page_writeback_error_ready = true;
         shared_pages_ready = true;
     }
 }
@@ -166,23 +170,31 @@ void shared_page_read(Inode *ip, u64 offset, void *buf, usize len)
 }
 
 /* Keep live MAP_SHARED views coherent with writes through file descriptors. */
-void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len)
+void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len,
+                       usize old_size)
 {
     if (len == 0)
         return;
+    u64 gap_begin = old_size;
+    u64 gap_end = MAX((u64)old_size, offset);
     u64 end = offset + len;
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
         if (sp->inode != ip)
             continue;
         u64 page_end = sp->offset + PAGE_SIZE;
-        if (sp->offset >= end || page_end <= offset)
-            continue;
-        u64 lo = MAX(offset, sp->offset);
-        u64 hi = MIN(end, page_end);
-        memcpy((u8 *)sp->page + (lo - sp->offset),
-               (const u8 *)buf + (lo - offset), hi - lo);
-        sp->dirty = true;
+        if (gap_begin < gap_end && sp->offset < gap_end && page_end > gap_begin) {
+            u64 lo = MAX(gap_begin, sp->offset);
+            u64 hi = MIN(gap_end, page_end);
+            memset((u8 *)sp->page + (lo - sp->offset), 0, hi - lo);
+        }
+        if (len != 0 && sp->offset < end && page_end > offset) {
+            u64 lo = MAX(offset, sp->offset);
+            u64 hi = MIN(end, page_end);
+            memcpy((u8 *)sp->page + (lo - sp->offset),
+                   (const u8 *)buf + (lo - offset), hi - lo);
+            sp->dirty = true;
+        }
     }
     release_spinlock(&shared_page_lock);
 }
@@ -441,7 +453,7 @@ static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
         release_sleeplock(&ip->lock);
         bcache.end_op(&ctx);
         if (written != chunk) {
-            result = -ENOSPC;
+            result = ip->entry.type == INODE_REGULAR ? -ENOSPC : -EIO;
             break;
         }
         if (chunk == 0)
@@ -492,6 +504,16 @@ int shared_page_sync_inode(Inode *ip)
     int ret = shared_page_sync_inode_locked(ip, size);
     release_sleeplock(&ip->write_lock);
     return ret;
+}
+
+int shared_page_last_writeback_error(void)
+{
+    if (!shared_page_writeback_error_ready)
+        return 0;
+    acquire_spinlock(&shared_page_lock);
+    int error = shared_page_writeback_error;
+    release_spinlock(&shared_page_lock);
+    return error;
 }
 
 /* Keep all live aliases coherent with the bytes exposed by the resulting
@@ -960,8 +982,12 @@ int unmap_page(struct pgdir *pd, struct section *s, u64 va)
     if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
         s->fp != NULL) {
         int ret = shared_page_sync(s, va);
-        if (ret != 0)
+        if (ret != 0) {
+            acquire_spinlock(&shared_page_lock);
+            shared_page_writeback_error = ret;
+            release_spinlock(&shared_page_lock);
             return ret;
+        }
     }
     if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) && s->fp != NULL)
         shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
@@ -1065,8 +1091,8 @@ void free_sections(struct pgdir *pd)
         ListNode *next = node->next;
         for (u64 va = s->begin; va < s->end; va += PAGE_SIZE) {
             if (unmap_page(pd, s, va) != 0) {
-                printk("vm: shared mapping writeback failed at %p\n",
-                       (void *)va);
+                printk("vm: shared mapping writeback failed at %p error=%d\n",
+                       (void *)va, shared_page_last_writeback_error());
                 PTEntriesPtr pte = get_pte(pd, va, false);
                 if (pte != NULL && (*pte & PTE_VALID)) {
                     void *page = (void *)P2K(PTE_ADDRESS(*pte));

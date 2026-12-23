@@ -27,7 +27,7 @@
     "proc": ["proc-wait-status"],
     "exec": ["exec-argv-env-cloexec", "exec-failure-preserves-fd"],
     "course": ["course-exec-exit-status"],
-    "fs": ["fs-unlink-open", "fs-truncate-zero-growth", "fs-shared-truncate-coherence", "fs-shared-fsync-inode"],
+    "fs": ["fs-unlink-open", "fs-truncate-zero-growth", "fs-shared-truncate-coherence", "fs-shared-fsync-inode", "fs-shared-fsync-enospc"],
     "poll": ["poll-pipe-ready", "poll-pipe-hup", "poll-invalid-fd", "ioctl-console-winsize"],
     "tools": ["tools-commands"],
     "pressure": ["pressure-resources-1000"]
