@@ -255,6 +255,15 @@ try:
         for family in FAMILIES:
             run_family(family)
 
+    if PERSISTENT:
+        out = send(b"df\n", 30)
+        snapshot = re.search(rb"blocks: (\d+) total, (\d+) free.*"
+                             rb"inodes: (\d+) total, (\d+) free", out, re.S)
+        require(snapshot is not None, "persistent image stats snapshot missing", out)
+        print("PERSISTENT_FS_STATS blocks_total=%s blocks_free=%s "
+              "inodes_total=%s inodes_free=%s" %
+              tuple(int(value) for value in snapshot.groups()), flush=True)
+
     if PRESSURE_SECONDS > 0:
         deadline = time.monotonic() + PRESSURE_SECONDS
         segment = 0
