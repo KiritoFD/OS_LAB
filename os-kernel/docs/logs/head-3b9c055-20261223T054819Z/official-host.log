@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-head-3b9c055-20261223T054819Z/os-kernel/build/qtest-mf9u_ut2.img image_sha256=515684d92a98a196357727575f204b0299122c19f535fbec8f3aa02a3722b024 commit=3b9c055
+QTEST_RUN_META persistent_run=0
