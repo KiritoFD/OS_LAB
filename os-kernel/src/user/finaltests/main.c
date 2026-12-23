@@ -453,7 +453,7 @@ static int case_pipe_buffered_eof(void)
         return 1;
     int ok = write(pipefd[1], "tail", 4) == 4;
     close(pipefd[1]);
-    ssize_t first = read(pipefd[0], data, 4);
+    ssize_t first = read(pipefd[0], data, sizeof(data));
     char byte;
     ssize_t eof = read(pipefd[0], &byte, 1);
     close(pipefd[0]);

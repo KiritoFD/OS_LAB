@@ -22,47 +22,47 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
-| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | release official/extended logs | `dcd3094` | PASS for registered suite |
-| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | release extended guest log | `dcd3094` | PASS for registered suite |
-| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | release extended and process probe logs | `dcd3094` | PASS for registered suite |
-| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | release official/extended logs | `dcd3094` | PASS for registered suite |
-| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | release official/extended logs | `dcd3094` | PASS for registered suite |
-| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | release extended guest log | `dcd3094` | PASS for registered suite |
-| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | release official/extended logs | `dcd3094` | PASS for registered suite |
-| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | release official/extended logs | `dcd3094` | PASS for registered suite |
+| C-FD | File table, path, device, close/chdir | A3 | FD1/FD2/FD3 + official usertests | `head-9ae6b9e-20261223T112402Z/` | `9ae6b9e` | PASS: official and extended cases, including D13/D14 |
+| C-FORK | fork/COW/context/fd/cwd | A2/A1 | Proc + VM fork families | `head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` | `9ae6b9e` | PASS for registered suite |
+| C-EXEC | ELF/argv/envp/stack/CLOEXEC/rollback | A2 | Exec/exectest/execprobe | `head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` | `9ae6b9e` | PASS for registered suite |
+| C-SHELL | init/sh/cat/mkdir/redirect/pipeline | A4 | Shell/Tools | `head-9ae6b9e-20261223T112402Z/{official,extended-cpu4}-host.log` | `9ae6b9e` | PASS for registered suite |
+| C-CON | Console editing/EOF/device I/O | A4 | Console PTY family | `head-9ae6b9e-20261223T112402Z/ipc-guest.log` | `9ae6b9e` | PASS for registered suite |
+| C-PIPE | Pipe endpoints/blocking/nonblocking/atomicity | A4 | Pipe/poll family | `head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` | `9ae6b9e` | PASS for registered suite |
+| C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | `head-9ae6b9e-20261223T112402Z/{official,extended-cpu{1,2,4}-guest}.log` | `9ae6b9e` | PASS for registered suite |
+| C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | `head-9ae6b9e-20261223T112402Z/{official,extended-cpu{1,2,4}-guest}.log` | `9ae6b9e` | PASS for registered suite |
 
 ## Defects D01–D28
 
 | ID | Owner | Required closure evidence | Status |
 |---|---|---|---|
-| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS on 1/2/4 CPUs: `head-3b9c055-20261223T054819Z/extended-cpu{1,2,4}-guest.log` (`io-lazy-vector-pipe`) |
-| D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | NOT RUN |
-| D03 | A1 | Unified VA/permission/overflow/NX checks | NOT RUN |
+| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS on exact commit `9ae6b9e`, CPUs 1/2/4: `head-9ae6b9e-20261223T112402Z/extended-cpu{1,2,4}-guest.log` |
+| D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | PASS on current source: invalid cross-page copyout leaves sentinel prefix and page count unchanged; Exec success/failure path remains separately covered (`vm-final4-20261223T122227Z/guest.log`) |
+| D03 | A1 | Unified VA/permission/overflow/NX checks | PASS on current source: exact heap break, USER_TOP-crossing syscall buffers/mmap, RO/PROT_NONE buffers, length/offset overflow, fd permissions, and NX are asserted (`vm-final4-20261223T122227Z/guest.log`) |
 | D04 | A4 | Ctrl-D event consumed; shell resumes | PASS |
-| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS: `head-3b9c055-20261223T054819Z/ipc-guest.log` |
-| D06 | A4 | Pipe short read returns available bytes | IN PROGRESS |
+| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS on exact commit `9ae6b9e`: `head-9ae6b9e-20261223T112402Z/ipc-guest.log` |
+| D06 | A4 | Pipe short read returns available bytes | PASS on current source: buffered-EOF test requests five bytes with four buffered and returns four before EOF (`vm-final4-20261223T122227Z/guest.log`) |
 | D07 | A4 | Small pipe writes atomic/all-or-nothing | PASS |
 | D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
 | D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | PASS |
-| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` (`proctest: all tests succeeded`) |
-| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` and `ipc-guest.log` |
-| D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` and `ipc-guest.log` |
-| D13 | A3 | F_GETFL access mode and shared OFD state are correct | PASS: child `F_SETFL` through dup/fork is visible through the parent OFD; access mode remains `O_RDWR` (`d14-closed-20261223T110856Z/guest.log`) |
-| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | PASS: failed `open(O_TRUNC)` preserves contents; `pipe2` with 0/1 free slots preserves output and recovers after release (`d14-closed-20261223T110856Z/guest.log`) |
+| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS on exact commit `9ae6b9e`: `head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` |
+| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS on exact commit `9ae6b9e`: extended CPU4 guest and IPC guest logs in `head-9ae6b9e-20261223T112402Z/` |
+| D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS on exact commit `9ae6b9e`: extended CPU4 guest and IPC guest logs in `head-9ae6b9e-20261223T112402Z/` |
+| D13 | A3 | F_GETFL access mode and shared OFD state are correct | PASS on exact commit `9ae6b9e`: child `F_SETFL` through dup/fork is visible through the parent OFD; access mode remains `O_RDWR` (`extended-cpu4-guest.log`) |
+| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | PASS on exact commit `9ae6b9e`: failed `open(O_TRUNC)` preserves contents; `pipe2` with 0/1 free slots preserves output and recovers (`extended-cpu4-guest.log`) |
 | D15 | A1 | Per-process VMA hole allocator reuses mappings | PASS |
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
-| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | IN PROGRESS |
-| D18 | A1 | sbrk/VMA collision and break overflow checks | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` covers overflow, underflow, fixed-VMA collision and unchanged break |
-| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS: exact-commit 1/2/4 CPU runs cover mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC from `fsync`/`msync`/`munmap` with retry (`head-3b9c055-20261223T054819Z/extended-cpu{1,2,4}-guest.log`) |
+| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | PASS on current source: length/offset overflow, USER_TOP fixed range, bad fd, conflicting/unsupported flags, alignment, read-only/write-only fd permissions (`vm-final4-20261223T122227Z/guest.log`) |
+| D18 | A1 | sbrk/VMA collision and break overflow checks | PASS in current working-tree guest: overflow, underflow, fixed-VMA collision and unchanged break (`vm-final2-20261223T115610Z/guest.log`) |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `9ae6b9e`, CPUs 1/2/4: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC from fsync/msync/munmap with retry |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
-| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect allocation double-release fixed; shared-writeback ENOSPC retry and pressure suite pass (`d14-closed-20261223T110856Z/guest.log`) |
+| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect-allocation double release fixed; current suite passes shared-writeback ENOSPC retry and pressure (`head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log`); deterministic fault injection/lock-order matrix remains |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
 | D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
 | D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
-| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-3b9c055-20261223T054819Z/extended-cpu4-guest.log`) |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log`) |
 
 ## Bonus groups
 
@@ -76,7 +76,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact G02 and registered G03/G04 evidence PASS at `dcd3094`; G01 serial run and release-scale G05–G11 remain in progress. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | G00/G02 and registered G03/G04/G07 now have exact `9ae6b9e` evidence; G01 exact-head serial, complete G05/G06/G08/G09/G10/G11 remain open. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 
@@ -97,8 +97,8 @@ requires these records plus the expected case IDs.
 | VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | PASS: registered cases and bonus marker observed |
 | Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | PASS: exact extended guest log |
 | Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | PASS: exact extended guest log |
-| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode`, `fs-shared-fsync-enospc` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; descriptor extension after mapped writes beyond EOF; unlink/path recreation isolation; inode-wide `fsync`; `ENOSPC` from fsync/msync/munmap and retry | `finaltests fs`; `mmaptest` shared-file regression | PASS on exact commit `3b9c055`: `docs/logs/head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` |
-| IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS on exact commit `3b9c055`: `docs/logs/head-3b9c055-20261223T054819Z/ipc-guest.log` |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode`, `fs-shared-fsync-enospc` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; descriptor extension after mapped writes beyond EOF; unlink/path recreation isolation; inode-wide `fsync`; `ENOSPC` from fsync/msync/munmap and retry | `finaltests fs`; `mmaptest` shared-file regression | PASS on exact commit `9ae6b9e`: `docs/logs/head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` |
+| IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS on exact commit `9ae6b9e`: `docs/logs/head-9ae6b9e-20261223T112402Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
 | Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | PASS: exact extended guest log |

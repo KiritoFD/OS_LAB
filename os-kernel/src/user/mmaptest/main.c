@@ -68,6 +68,42 @@ static void vm_bonus_test(void)
     if (mmap(NULL, 1, PROT_READ, MAP_PRIVATE, fd, near_limit) != MAP_FAILED ||
         errno != EOVERFLOW)
         err("rounded file mmap offset overflow was accepted");
+    errno = 0;
+    if (mmap(NULL, 0, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) !=
+            MAP_FAILED || errno != EINVAL)
+        err("zero-length mmap was accepted");
+    if (mmap(NULL, (size_t)-1, PROT_READ,
+             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) != MAP_FAILED)
+        err("oversized mmap length was accepted");
+    errno = 0;
+    if (syscall(SYS_mmap, NULL, (size_t)-1, PROT_READ,
+                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) != -1 || errno != EOVERFLOW)
+        err("raw mmap syscall did not reject length overflow");
+    errno = 0;
+    if (mmap((void *)0x3ffff000ull, 2 * PGSIZE, PROT_READ | PROT_WRITE,
+             MAP_FIXED | MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) != MAP_FAILED ||
+        errno != EINVAL)
+        err("MAP_FIXED crossing USER_TOP was accepted");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE, -1, 0) != MAP_FAILED ||
+        errno != EBADF)
+        err("file mmap with invalid fd did not report EBADF");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE | MAP_SHARED, fd, 0) !=
+            MAP_FAILED || errno != EINVAL)
+        err("conflicting mmap sharing flags were accepted");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS |
+             0x40000000, -1, 0) != MAP_FAILED || errno != EINVAL)
+        err("unsupported mmap flag was accepted");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS,
+             -1, 1) != MAP_FAILED || errno != EINVAL)
+        err("anonymous mmap accepted a nonzero offset");
+    errno = 0;
+    if (mmap(NULL, 1, PROT_READ, MAP_PRIVATE, fd, 1) != MAP_FAILED ||
+        errno != EINVAL)
+        err("file mmap accepted an unaligned offset");
     if (lseek(fd, 0, SEEK_SET) != 0)
         err("rewind VM bonus backing file");
 
@@ -84,7 +120,10 @@ static void vm_bonus_test(void)
     if (copied_fd < 0 || lazy_in == MAP_FAILED ||
         write(copied_fd, lazy_in, sizeof(payload)) != sizeof(payload))
         err("write from untouched file mapping");
-    close(copied_fd);
+    errno = 0;
+    if (read(fd, lazy_in, 1) != -1 || errno != EFAULT ||
+        lazy_in[0] != payload[0])
+        err("read accepted a resident read-only syscall output buffer");
 
     static struct os_stats_v1 stats;
     if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
@@ -96,17 +135,47 @@ static void vm_bonus_test(void)
     if (cross_page == MAP_FAILED ||
         munmap(cross_page + PGSIZE, PGSIZE) != 0)
         err("map cross-page validation buffer");
+    memset(cross_page + PGSIZE - 4, 0xa7, 4);
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("snapshot before invalid cross-page output");
     u64 free_before_invalid = stats.page_free;
     if (read(fd, cross_page + PGSIZE - 4, sizeof(payload)) != -1 ||
         errno != EFAULT ||
         syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
-        stats.page_free != free_before_invalid)
+        stats.page_free != free_before_invalid ||
+        cross_page[PGSIZE - 4] != 0xa7 || cross_page[PGSIZE - 3] != 0xa7 ||
+        cross_page[PGSIZE - 2] != 0xa7 || cross_page[PGSIZE - 1] != 0xa7)
         err("invalid cross-page output created a partial mapping");
     if (read(fd, (void *)0x20000000ull, sizeof(payload)) != -1 ||
         errno != EFAULT ||
         syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
         stats.page_free != free_before_invalid)
         err("invalid syscall output created user pages");
+    errno = 0;
+    if (read(fd, (void *)0x3ffffff0ull, 32) != -1 || errno != EFAULT)
+        err("syscall output crossing USER_TOP was accepted");
+    errno = 0;
+    if (write(copied_fd, (void *)0x3ffffff0ull, 32) != -1 || errno != EFAULT)
+        err("syscall input crossing USER_TOP was accepted");
+    uintptr_t heap_break = (uintptr_t)lab_sbrk(0);
+    if (heap_break == 0 || (uintptr_t)lab_sbrk(1) != heap_break ||
+        lseek(fd, 0, SEEK_SET) != 0 ||
+        *(volatile unsigned char *)heap_break != 0)
+        err("prepare partial-heap-boundary output check");
+    *(volatile unsigned char *)heap_break = 0xa5;
+    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        err("snapshot partial-heap-boundary output page");
+    u64 free_before_heap_edge = stats.page_free;
+    errno = 0;
+    if (read(fd, (void *)heap_break, 2) != -1 || errno != EFAULT ||
+        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
+        stats.page_free != free_before_heap_edge ||
+        *(volatile unsigned char *)heap_break != 0xa5 ||
+        (uintptr_t)lab_sbrk(0) != heap_break + 1)
+        err("syscall output crossed the exact heap break");
+    if ((uintptr_t)lab_sbrk(-1) != heap_break + 1 ||
+        (uintptr_t)lab_sbrk(0) != heap_break)
+        err("restore break after partial-heap-boundary check");
     if (lseek(fd, 0, SEEK_SET) != 0 ||
         read(fd, cross_page, sizeof(payload)) != sizeof(payload) ||
         memcmp(cross_page, payload, sizeof(payload)) != 0)
@@ -119,6 +188,13 @@ static void vm_bonus_test(void)
     protected[PGSIZE] = 0x5a;
     if (mprotect(protected + PGSIZE, PGSIZE, PROT_NONE) != 0)
         err("mprotect PROT_NONE");
+    errno = 0;
+    if (write(copied_fd, protected + PGSIZE, 1) != -1 || errno != EFAULT)
+        err("write accepted PROT_NONE syscall input");
+    errno = 0;
+    if (read(fd, protected + PGSIZE, 1) != -1 || errno != EFAULT)
+        err("read accepted PROT_NONE syscall output");
+    close(copied_fd);
     int none_child = fork();
     if (none_child < 0)
         err("fork PROT_NONE test");
@@ -220,6 +296,18 @@ static void vm_bonus_test(void)
     int rofd = open(path, O_RDONLY);
     if (rofd < 0)
         err("open read-only shared backing");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, rofd, 0) !=
+            MAP_FAILED || errno != EACCES)
+        err("writable shared mmap accepted a read-only fd");
+    int wo_fd = open(path, O_WRONLY);
+    if (wo_fd < 0)
+        err("open write-only mmap descriptor");
+    errno = 0;
+    if (mmap(NULL, PGSIZE, PROT_READ, MAP_PRIVATE, wo_fd, 0) != MAP_FAILED ||
+        errno != EACCES)
+        err("readable mmap accepted a write-only fd");
+    close(wo_fd);
     char *shared_ro = mmap(NULL, PGSIZE, PROT_READ, MAP_SHARED, rofd, 0);
     if (shared_ro == MAP_FAILED)
         err("map read-only shared backing");
@@ -397,6 +485,7 @@ static void vm_bonus_test(void)
     close(fd);
     unlink(path);
     unlink("mmap.vm-copy");
+    printf("vm_memory_boundary_checks: OK\n");
     printf("vm_bonus_test: OK\n");
 }
 

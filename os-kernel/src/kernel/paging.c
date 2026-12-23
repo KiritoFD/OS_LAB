@@ -695,7 +695,10 @@ int vm_check_range(struct pgdir *pd, u64 va, usize len, unsigned access)
             if (!in_file)
                 return -1;
         }
-        current = MIN(end, page_va + PAGE_SIZE);
+        u64 next = MIN(end, page_va + PAGE_SIZE);
+        if ((s->flags & ST_HEAP) && current < s->end)
+            next = MIN(next, s->end);
+        current = next;
     }
     return 0;
 }

@@ -33,7 +33,7 @@
     "pressure": ["pressure-resources-1000"]
   },
   "course_markers": {
-    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK"]
+    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"]
   },
   "blocked_without_kernel_owner_implementation": [
     "fault-injection-allocation-sites",

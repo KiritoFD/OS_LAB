@@ -1,0 +1,4 @@
+spinlock_basic: acquire fail preserve release OK
+spinlock_concurrent: workers=8 rounds=2500 updates=20000 OK
+spinlock_handoff: transfers=10000 produced=10000 consumed=10000 OK
+spinlock_test: OK

@@ -199,6 +199,8 @@ def run_family(family):
             require_guest_status(out, program=program, family="course")
         require(b"vm_bonus_test: OK" in out,
                 "course mmaptest omitted vm_bonus_test marker", out)
+        require(b"vm_memory_boundary_checks: OK" in out,
+                "course mmaptest omitted VM range/permission boundary checks", out)
     print("EXTENSION_%s: OK" % family.upper(), flush=True)
     return out
 
