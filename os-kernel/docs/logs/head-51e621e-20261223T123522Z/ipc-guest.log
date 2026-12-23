@@ -1,0 +1,90 @@
+CPU 0: hello
+CPU 1: hello
+CPU 2: hello
+CPU 3: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 128867866 cycles, speed: 0.9 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 176821578 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ ipctest
+IPC_POLL_IOCTL: OK
+IPC_PIPE_ATOMIC: OK
+IPC_CLOSE_WAKE: OK
+IPC_WAIT_EOF
+payload^DCONSOLE_EOF_ONESHOT: OK
+IPC_WAIT_FULL
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+CONSOLE_FULL_RING: OK
+CONSOLE_RING_WRAP: OK
+IPC_WAIT_FULL_EOF
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx^DCONSOLE_FULL_EOF: OK
+IPC_WAIT_RESUME
+resume
+CONSOLE_RESUME: OK
+IPC_WAIT_D05_LINES
+cr
+lf
+crlf
+after
+CONSOLE_LINE_ENDINGS: OK
+IPC_WAIT_D05_EDIT
+ab C
+ab C
+discard       keep
+CONSOLE_EDIT_KEYS: OK
+IPC_WAIT_D05_LONG
+LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+CONSOLE_LONG_LINE: OK
+IPC_WAIT_D05_RECOVER
+recover
+CONSOLE_LONG_LINE_RECOVERY: OK
+IPCTEST: OK
+$ echo 'hello world' "three four" five\ six
+hello world three four five six
+$ missing-command-for-status
+missing-command-for-status: command not found
+$ echo $?
+127
+$ echo '$?'
+$?
+$ echo \$?
+$?
+$ echo malformed |
+syntax error
+$ echo 'unterminated
+syntax error
+$ echo recovered
+recovered
+$ mkdir d5602; cd d5602; pwd
+/d5602
+$ touch a; echo 'guest words' > a; cat a; wc -w a; rm a
+guest words
+2
+$ echo hello | wc -w
+1
+$ cd ..; pwd
+/
+$ echo background &; echo foreground
+foreground
+$ background
+^Dinit: starting sh
+$ echo after-eof-restart
+after-eof-restart
+$ 

@@ -1,0 +1,13 @@
+HARNESS_POSITIVE id=valid-guest-status result=ACCEPTED
+HARNESS_NEGATIVE id=echo-only result=REJECTED
+HARNESS_NEGATIVE id=removed-marker result=REJECTED
+HARNESS_NEGATIVE id=guest-case-failed result=REJECTED
+HARNESS_NEGATIVE id=guest-exit-nonzero result=REJECTED
+HARNESS_NEGATIVE id=panic-output result=REJECTED
+HARNESS_NEGATIVE id=unexpected-qemu-error result=REJECTED
+HARNESS_NEGATIVE id=timeout result=REJECTED
+HARNESS_NEGATIVE id=abnormal-process-exit result=REJECTED
+HARNESS_NEGATIVE id=observed-nonzero-host-exit result=REJECTED
+HARNESS_NEGATIVE id=observed-host-timeout result=REJECTED
+HARNESS_REGISTRY id=guest-qtests-registry result=MATCH
+QTEST_HARNESS_SELFTEST: OK

@@ -35,34 +35,34 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | ID | Owner | Required closure evidence | Status |
 |---|---|---|---|
-| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS on exact commit `9ae6b9e`, CPUs 1/2/4: `head-9ae6b9e-20261223T112402Z/extended-cpu{1,2,4}-guest.log` |
-| D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | PASS on current source: invalid cross-page copyout leaves sentinel prefix and page count unchanged; Exec success/failure path remains separately covered (`vm-final4-20261223T122227Z/guest.log`) |
-| D03 | A1 | Unified VA/permission/overflow/NX checks | PASS on current source: exact heap break, USER_TOP-crossing syscall buffers/mmap, RO/PROT_NONE buffers, length/offset overflow, fd permissions, and NX are asserted (`vm-final4-20261223T122227Z/guest.log`) |
+| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS on exact commit `51e621e`, CPUs 1/2/4: `head-51e621e-20261223T123522Z/extended-cpu{1,2,4}-guest.log` |
+| D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | PASS on exact commit `51e621e`: invalid cross-page copyout leaves sentinel prefix/page count unchanged; Exec success/failure remains covered (`head-51e621e-20261223T123522Z/extended-cpu4-guest.log`) |
+| D03 | A1 | Unified VA/permission/overflow/NX checks | PASS on exact commit `51e621e`: exact heap break, USER_TOP-crossing buffers/mmap, RO/PROT_NONE buffers, raw length overflow, fd permissions, and NX (`extended-cpu4-guest.log`) |
 | D04 | A4 | Ctrl-D event consumed; shell resumes | PASS |
-| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS on exact commit `9ae6b9e`: `head-9ae6b9e-20261223T112402Z/ipc-guest.log` |
-| D06 | A4 | Pipe short read returns available bytes | PASS on current source: buffered-EOF test requests five bytes with four buffered and returns four before EOF (`vm-final4-20261223T122227Z/guest.log`) |
+| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS on exact commit `51e621e`: `head-51e621e-20261223T123522Z/ipc-guest.log` |
+| D06 | A4 | Pipe short read returns available bytes | PASS on exact commit `51e621e`: buffered-EOF requests five bytes with four buffered and returns four before EOF (`extended-cpu4-guest.log`) |
 | D07 | A4 | Small pipe writes atomic/all-or-nothing | PASS |
 | D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
 | D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | PASS |
-| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS on exact commit `9ae6b9e`: `head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` |
-| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS on exact commit `9ae6b9e`: extended CPU4 guest and IPC guest logs in `head-9ae6b9e-20261223T112402Z/` |
-| D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS on exact commit `9ae6b9e`: extended CPU4 guest and IPC guest logs in `head-9ae6b9e-20261223T112402Z/` |
-| D13 | A3 | F_GETFL access mode and shared OFD state are correct | PASS on exact commit `9ae6b9e`: child `F_SETFL` through dup/fork is visible through the parent OFD; access mode remains `O_RDWR` (`extended-cpu4-guest.log`) |
-| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | PASS on exact commit `9ae6b9e`: failed `open(O_TRUNC)` preserves contents; `pipe2` with 0/1 free slots preserves output and recovers (`extended-cpu4-guest.log`) |
+| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS on exact commit `51e621e`: `head-51e621e-20261223T123522Z/extended-cpu4-guest.log` |
+| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS on exact commit `51e621e`: extended CPU4 guest and IPC guest logs |
+| D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS on exact commit `51e621e`: extended CPU4 guest and IPC guest logs |
+| D13 | A3 | F_GETFL access mode and shared OFD state are correct | PASS on exact commit `51e621e`: child `F_SETFL` through dup/fork is visible through parent OFD; access mode remains `O_RDWR` |
+| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | PASS on exact commit `51e621e`: failed `open(O_TRUNC)` preserves contents; `pipe2` 0/1-slot rollback and recovery pass |
 | D15 | A1 | Per-process VMA hole allocator reuses mappings | PASS |
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
-| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | PASS on current source: length/offset overflow, USER_TOP fixed range, bad fd, conflicting/unsupported flags, alignment, read-only/write-only fd permissions (`vm-final4-20261223T122227Z/guest.log`) |
-| D18 | A1 | sbrk/VMA collision and break overflow checks | PASS in current working-tree guest: overflow, underflow, fixed-VMA collision and unchanged break (`vm-final2-20261223T115610Z/guest.log`) |
-| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `9ae6b9e`, CPUs 1/2/4: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC from fsync/msync/munmap with retry |
+| D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | PASS on exact commit `51e621e`: length/offset overflow, USER_TOP fixed range, bad fd, flags/alignment, read-only/write-only fd permissions |
+| D18 | A1 | sbrk/VMA collision and break overflow checks | PASS on exact commit `51e621e`: overflow, underflow, fixed-VMA collision and unchanged break |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `51e621e`, CPUs 1/2/4: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC retry |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
-| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect-allocation double release fixed; current suite passes shared-writeback ENOSPC retry and pressure (`head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log`); deterministic fault injection/lock-order matrix remains |
+| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect-allocation double release fixed; exact commit suite passes shared-writeback ENOSPC retry and pressure; deterministic fault-injection/lock-order matrix remains |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
 | D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
 | D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
-| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log`) |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-51e621e-20261223T123522Z/extended-cpu4-guest.log`) |
 
 ## Bonus groups
 
