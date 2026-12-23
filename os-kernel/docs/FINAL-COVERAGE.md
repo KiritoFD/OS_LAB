@@ -42,7 +42,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS on exact commit `51e621e`: `head-51e621e-20261223T123522Z/ipc-guest.log` |
 | D06 | A4 | Pipe short read returns available bytes | PASS on exact commit `51e621e`: buffered-EOF requests five bytes with four buffered and returns four before EOF (`extended-cpu4-guest.log`) |
 | D07 | A4 | Small pipe writes atomic/all-or-nothing | PASS |
-| D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
+| D08 | A4 | Wait/wakeup close race and no lost wakeups | PASS: blocked empty reader and full-pipe writer both wake on endpoint close (`head-51e621e-20261223T123522Z/ipc-guest.log`, `IPC_CLOSE_WAKE: OK`) |
 | D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | PASS |
 | D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS on exact commit `51e621e`: `head-51e621e-20261223T123522Z/extended-cpu4-guest.log` |
 | D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS on exact commit `51e621e`: extended CPU4 guest and IPC guest logs |
@@ -56,7 +56,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `51e621e`, CPUs 1/2/4: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC retry |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
 | D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect-allocation double release fixed; exact commit suite passes shared-writeback ENOSPC retry and pressure; deterministic fault-injection/lock-order matrix remains |
-| D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
+| D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | PASS: blocked console reader is killed while an independent writer completes; pipe OFD atomic/shared-offset coverage remains passing (`d22-20261223T133248Z/ipc-guest.log`) |
 | D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
 | D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |

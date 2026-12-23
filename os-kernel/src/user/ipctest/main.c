@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -301,11 +302,45 @@ static void test_close_wakeup(void)
     puts("IPC_CLOSE_WAKE: OK");
 }
 
+static void test_device_wait_write(void)
+{
+    int console = open("console", O_RDWR);
+    int ready[2];
+    require(console >= 0 && pipe(ready) == 0,
+            "console device wait/write setup");
+    int reader = fork();
+    require(reader >= 0, "console device reader fork");
+    if (reader == 0) {
+        close(ready[0]);
+        require(write(ready[1], "r", 1) == 1,
+                "console device reader ready signal");
+        close(ready[1]);
+        char byte;
+        (void)read(console, &byte, 1);
+        _exit(0);
+    }
+    close(ready[1]);
+    char signal_byte;
+    require(read(ready[0], &signal_byte, 1) == 1 && signal_byte == 'r',
+            "console device reader entered wait");
+    close(ready[0]);
+    require(write(console, "D22", 3) == 3,
+            "console device writer was blocked by reader");
+    require(kill(reader, SIGKILL) == 0,
+            "terminate blocked console device reader");
+    int status = -1;
+    require(waitpid(reader, &status, 0) == reader,
+            "reap blocked console device reader");
+    close(console);
+    puts("D22_DEVICE_WAIT_WRITE: OK");
+}
+
 int main(void)
 {
     test_poll_and_ioctl();
     test_nonblocking_and_atomic();
     test_close_wakeup();
+    test_device_wait_write();
 
     char input[200];
     puts("IPC_WAIT_EOF");

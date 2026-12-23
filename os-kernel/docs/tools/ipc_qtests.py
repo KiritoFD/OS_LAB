@@ -72,7 +72,7 @@ try:
     os.write(master, b"ipctest\n")
     require(pump(b"IPC_WAIT_EOF", 90, start), "IPC tests did not reach Console EOF")
     for marker in (b"IPC_POLL_IOCTL: OK", b"IPC_PIPE_ATOMIC: OK",
-                   b"IPC_CLOSE_WAKE: OK"):
+                   b"IPC_CLOSE_WAKE: OK", b"D22_DEVICE_WAIT_WRITE: OK"):
         require(marker in output[start:], "missing IPC result " + marker.decode())
 
     start = len(output)
