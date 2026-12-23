@@ -122,12 +122,13 @@ def main():
         and any(isinstance(target, ast.Name) and target.id == "FAMILIES"
                 for target in node.targets)
     )
-    guest_source = (root / "src/user/finaltests/main.c").read_text()
     guest_families = {}
-    for case_id, family in re.findall(
-        r'\{"([a-z0-9-]+)", "([a-z]+)", case_[a-z_]+\}', guest_source
-    ):
-        guest_families.setdefault(family, []).append(case_id)
+    for source_path in ("src/user/finaltests/main.c", "src/user/fdtest/main.c"):
+        guest_source = (root / source_path).read_text()
+        for case_id, family in re.findall(
+            r'\{"([a-z0-9-]+)", "([a-z]+)", [a-z_]+\}', guest_source
+        ):
+            guest_families.setdefault(family, []).append(case_id)
     guest_families = {family: sorted(cases) for family, cases in guest_families.items()}
     registry_families = {
         family: sorted(cases)

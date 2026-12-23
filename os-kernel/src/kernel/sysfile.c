@@ -489,6 +489,25 @@ define_syscall(pipe2, int pipefd[2], int flags)
         return -EINVAL;
     if (!user_writeable(pipefd, 2 * sizeof(int)))
         return -EFAULT;
+    Proc *p = thisproc();
+    int rfd = -1;
+    int wfd = -1;
+    for (int fd = 0; fd < NOFILE; fd++) {
+        if (p->oftable.fd[fd] != NULL)
+            continue;
+        if (rfd < 0)
+            rfd = fd;
+        else {
+            wfd = fd;
+            break;
+        }
+    }
+    /* Reserve the descriptor capacity before allocating pipe/file objects.
+     * This makes EMFILE atomic and avoids constructing a pipe only to roll
+     * back a partially installed endpoint. Same-process syscall concurrency
+     * is not supported by this kernel, as with openat's reservation path. */
+    if (rfd < 0 || wfd < 0)
+        return -EMFILE;
     File *rf, *wf;
     int alloc_result = pipe_alloc(&rf, &wf);
     if (alloc_result != 0)
@@ -497,19 +516,10 @@ define_syscall(pipe2, int pipefd[2], int flags)
         rf->flags |= O_NONBLOCK;
         wf->flags |= O_NONBLOCK;
     }
-    int rfd = fdalloc(rf);
-    if (rfd < 0) {
-        file_close(rf);
-        file_close(wf);
-        return -EMFILE;
-    }
-    int wfd = fdalloc(wf);
-    if (wfd < 0) {
-        thisproc()->oftable.fd[rfd] = NULL;
-        file_close(rf);
-        file_close(wf);
-        return -EMFILE;
-    }
+    p->oftable.fd[rfd] = rf;
+    p->oftable.fdflags[rfd] = 0;
+    p->oftable.fd[wfd] = wf;
+    p->oftable.fdflags[wfd] = 0;
     if (flags & O_CLOEXEC) {
         thisproc()->oftable.fdflags[rfd] = FD_CLOEXEC;
         thisproc()->oftable.fdflags[wfd] = FD_CLOEXEC;

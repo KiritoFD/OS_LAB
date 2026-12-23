@@ -47,15 +47,15 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` (`proctest: all tests succeeded`) |
 | D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` and `ipc-guest.log` |
 | D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` and `ipc-guest.log` |
-| D13 | A3 | F_GETFL access mode and shared OFD state are correct | IN PROGRESS |
-| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | IN PROGRESS |
+| D13 | A3 | F_GETFL access mode and shared OFD state are correct | PASS: child `F_SETFL` through dup/fork is visible through the parent OFD; access mode remains `O_RDWR` (`d14-closed-20261223T110856Z/guest.log`) |
+| D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | PASS: failed `open(O_TRUNC)` preserves contents; `pipe2` with 0/1 free slots preserves output and recovers after release (`d14-closed-20261223T110856Z/guest.log`) |
 | D15 | A1 | Per-process VMA hole allocator reuses mappings | PASS |
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
 | D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | IN PROGRESS |
 | D18 | A1 | sbrk/VMA collision and break overflow checks | PASS: `head-3b9c055-20261223T054819Z/extended-cpu4-guest.log` covers overflow, underflow, fixed-VMA collision and unchanged break |
 | D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS: exact-commit 1/2/4 CPU runs cover mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC from `fsync`/`msync`/`munmap` with retry (`head-3b9c055-20261223T054819Z/extended-cpu{1,2,4}-guest.log`) |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
-| D21 | A3 | Transaction/inode/cache lock order under pressure | NOT RUN |
+| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect allocation double-release fixed; shared-writeback ENOSPC retry and pressure suite pass (`d14-closed-20261223T110856Z/guest.log`) |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
 | D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
 | D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
@@ -89,7 +89,7 @@ requires these records plus the expected case IDs.
 | Family / case IDs | Requirements exercised | Implementation | Status / evidence |
 |---|---|---|---|
 | ABI: `abi-layout`, `stats-proc-snapshot` | frozen AArch64 stats/proc-info structure size/offsets; real versioned stats and process-info snapshots, invalid version/size/pointer/PID errors | `finaltests abi`; `src/user/finaltests/main.c`; registry ABI table | PASS: `docs/logs/abi-runtime-20261223T013545Z/` reports both guest cases PASS |
-| FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status` | shared/independent OFD offsets, CLOEXEC/access mode, EBADF, EMFILE/recovery, independent append object semantics | `finaltests fd` | PASS: exact extended guest log |
+| FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status`, `fd-ofd-shared-flags`, `fd-exhaustion-rollback` | shared/independent OFD offsets; CLOEXEC/EBADF; EMFILE recovery; shared `F_SETFL` across dup/fork without changing access mode; failed open/pipe2 rollback, output preservation and subsequent recovery | `finaltests fd` plus `fdtest` | PASS: `docs/logs/d14-closed-20261223T110856Z/guest.log` |
 | Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | PASS: exact extended guest log |
 | I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | PASS: exact extended guest log |
 | Pipe: `pipe-nonblock-empty`, `pipe-nonblock-full`, `pipe-small-nonblock-atomic`, `pipe-epipe`, `pipe-buffered-eof`, `pipe-invalid-flags` | EAGAIN on empty/full pipe; a 64-byte nonblocking write with only 32 free bytes must leave the 4064-byte prefix unchanged; buffered EOF, EPIPE, invalid flags | `finaltests pipe` | PASS: exact extended guest log |

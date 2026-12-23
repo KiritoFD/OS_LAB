@@ -27,7 +27,7 @@ set(user_files "init"
 "usertests"
 "mmaptest")
 if(OS_LAB_EXTENDED_IMAGE)
-    list(APPEND user_files "finaltests" "ipctest" "tools"
+    list(APPEND user_files "finaltests" "fdtest" "ipctest" "tools"
          "ps" "kill" "sleep" "free" "vmstat" "df" "iostat" "pwd"
          "rm" "touch" "wc" "mv" "ln")
     set(image_environment "OS_LAB_EXTENDED_IMAGE=1")

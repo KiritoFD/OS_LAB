@@ -19,7 +19,7 @@
   },
   "families": {
     "abi": ["abi-layout", "stats-proc-snapshot"],
-    "fd": ["fd-dup-offset", "fd-flags-closed", "fd-limit-recovery", "fd-append-shared-status"],
+    "fd": ["fd-dup-offset", "fd-flags-closed", "fd-limit-recovery", "fd-append-shared-status", "fd-ofd-shared-flags", "fd-exhaustion-rollback"],
     "path": ["path-dirfd", "path-dot-parent"],
     "io": ["io-zero-length", "io-pread-pwrite-offset", "io-lazy-vector-pipe"],
     "pipe": ["pipe-nonblock-empty", "pipe-nonblock-full", "pipe-small-nonblock-atomic", "pipe-epipe", "pipe-buffered-eof", "pipe-invalid-flags", "pipe-atomic-small"],

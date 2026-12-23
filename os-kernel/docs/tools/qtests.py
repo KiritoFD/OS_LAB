@@ -57,7 +57,8 @@ if OWN_IMAGE:
 FAMILIES = {
     "abi": ("abi-layout", "stats-proc-snapshot"),
     "fd": ("fd-dup-offset", "fd-flags-closed", "fd-limit-recovery",
-           "fd-append-shared-status"),
+           "fd-append-shared-status", "fd-ofd-shared-flags",
+           "fd-exhaustion-rollback"),
     "path": ("path-dirfd", "path-dot-parent"),
     "io": ("io-zero-length", "io-pread-pwrite-offset",
            "io-lazy-vector-pipe"),
@@ -169,13 +170,30 @@ def require(condition, message, output=b""):
 
 
 def run_family(family):
-    out = send(("finaltests %s\n" % family).encode(), COMMAND_TIMEOUT)
-    require_guest_success(
-        out,
-        program="finaltests",
-        family=family,
-        required_cases=FAMILIES[family],
-    )
+    required = FAMILIES[family]
+    if family == "fd":
+        out = send(b"finaltests fd\n", COMMAND_TIMEOUT)
+        require_guest_success(
+            out,
+            program="finaltests",
+            family=family,
+            required_cases=required[:4],
+        )
+        out += send(b"fdtest\n", COMMAND_TIMEOUT)
+        require_guest_success(
+            out,
+            program="fdtest",
+            family=family,
+            required_cases=required[4:],
+        )
+    else:
+        out = send(("finaltests %s\n" % family).encode(), COMMAND_TIMEOUT)
+        require_guest_success(
+            out,
+            program="finaltests",
+            family=family,
+            required_cases=required,
+        )
     if family == "course":
         for program in ("usertests", "mmaptest"):
             require_guest_status(out, program=program, family="course")

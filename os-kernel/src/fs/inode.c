@@ -526,11 +526,8 @@ static usize inode_write(OpContext* ctx,
         usize pos = offset + done;
         bool modified = false;
         usize block_no = inode_map(ctx, inode, pos, &modified, &indirect);
-        if (block_no == 0) {
-            if (indirect != NULL)
-                cache->release(indirect);
+        if (block_no == 0)
             break;
-        }
         usize in_block = pos % BLOCK_SIZE;
         usize n = MIN(BLOCK_SIZE - in_block, count - done);
 
