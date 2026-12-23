@@ -204,6 +204,7 @@ try:
     require(b"dup3 test ok" in out,
             "usertests did not verify dup3 descriptor semantics", out)
     print("USERTESTS: OK", flush=True)
+    persistent_fs_stats("usertests")
 
     out = send(b"mmaptest\n", 120)
     require(b"mmaptest: all tests succeeded" in out,
@@ -218,6 +219,7 @@ try:
             "mmaptest did not report the independent VM bonus family", out)
     print("MMAPTEST: OK", flush=True)
     print("VM_BONUS: OK", flush=True)
+    persistent_fs_stats("mmaptest")
 
     # Use a per-run name so repeat_final.py can reuse the same disk image.
     directory = "qt-dir-%d" % os.getpid()
