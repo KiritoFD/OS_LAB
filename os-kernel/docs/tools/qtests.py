@@ -181,6 +181,18 @@ def run_family(family):
     return out
 
 
+def persistent_fs_stats(stage):
+    if not PERSISTENT:
+        return
+    out = send(b"df\n", 30)
+    snapshot = re.search(rb"blocks: (\d+) total, (\d+) free.*"
+                         rb"inodes: (\d+) total, (\d+) free", out, re.S)
+    require(snapshot is not None, "persistent image stats snapshot missing", out)
+    print("PERSISTENT_FS_STATS stage=%s blocks_total=%s blocks_free=%s "
+          "inodes_total=%s inodes_free=%s" %
+          (stage, *(int(value) for value in snapshot.groups())), flush=True)
+
+
 try:
     pump(BOOT_TIMEOUT, b"$ ")
     require(b"init: environment verified" in buf,
@@ -250,19 +262,15 @@ try:
     require(re.search(rb"(?:^|\n)clean\r?\n", out),
             "console Ctrl-U command failed", out)
     print("SHELL_IO: OK", flush=True)
+    persistent_fs_stats("base")
 
     if EXTENSIONS:
         for family in FAMILIES:
             run_family(family)
-
+            persistent_fs_stats(family)
+    else:
+        persistent_fs_stats("official")
     if PERSISTENT:
-        out = send(b"df\n", 30)
-        snapshot = re.search(rb"blocks: (\d+) total, (\d+) free.*"
-                             rb"inodes: (\d+) total, (\d+) free", out, re.S)
-        require(snapshot is not None, "persistent image stats snapshot missing", out)
-        print("PERSISTENT_FS_STATS blocks_total=%s blocks_free=%s "
-              "inodes_total=%s inodes_free=%s" %
-              tuple(int(value) for value in snapshot.groups()), flush=True)
         out = send(b"ls\n", 30)
         print("PERSISTENT_ROOT_LIST_BEGIN\n%s\nPERSISTENT_ROOT_LIST_END" %
               out.decode(errors="replace"), flush=True)
