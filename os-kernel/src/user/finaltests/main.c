@@ -221,6 +221,47 @@ static int case_io_pread_pwrite_offset(void)
     return ok ? 0 : 1;
 }
 
+static int case_stats_proc_snapshot(void)
+{
+    struct os_stats_v1 first = {0};
+    struct os_stats_v1 second = {0};
+    struct os_proc_info_v1 info = {0};
+    if (syscall(501, OS_STATS_VERSION, &first, sizeof(first)) != 0 ||
+        syscall(501, OS_STATS_VERSION, &second, sizeof(second)) != 0)
+        return 1;
+    if (first.version != OS_STATS_VERSION ||
+        first.size != sizeof(first) || first.page_total == 0 ||
+        first.page_free > first.page_total || first.blocks_total == 0 ||
+        first.inodes_total == 0 || second.context_switches < first.context_switches)
+        return 1;
+
+    errno = 0;
+    if (syscall(501, OS_STATS_VERSION + 1, &second, sizeof(second)) != -1 ||
+        errno != EINVAL)
+        return 1;
+    errno = 0;
+    if (syscall(501, OS_STATS_VERSION, &second, sizeof(second) - 1) != -1 ||
+        errno != EINVAL)
+        return 1;
+    errno = 0;
+    if (syscall(501, OS_STATS_VERSION, (void *)0x20000000ull,
+                sizeof(second)) != -1 || errno != EFAULT)
+        return 1;
+
+    if (syscall(502, getpid(), &info) != 0 ||
+        info.version != OS_PROC_INFO_VERSION || info.size != sizeof(info) ||
+        info.pid != getpid() || info.ppid <= 0)
+        return 1;
+    errno = 0;
+    if (syscall(502, -1, &info) != -1 || errno != ESRCH)
+        return 1;
+    errno = 0;
+    if (syscall(502, getpid(), (void *)0x20000000ull) != -1 ||
+        errno != EFAULT)
+        return 1;
+    return 0;
+}
+
 static int case_fs_truncate_zero_growth(void)
 {
     static const char path[] = "final-trunc";
@@ -699,6 +740,7 @@ static int case_pressure_resources(void)
 
 static const struct test_case cases[] = {
     {"abi-layout", "abi", case_abi_layout},
+    {"stats-proc-snapshot", "abi", case_stats_proc_snapshot},
     {"fd-dup-offset", "fd", case_fd_dup_offset},
     {"fd-flags-closed", "fd", case_fd_flags_closed},
     {"fd-limit-recovery", "fd", case_fd_limit_recovery},

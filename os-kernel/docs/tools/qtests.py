@@ -55,7 +55,7 @@ if OWN_IMAGE:
     IMAGE = private_image
 
 FAMILIES = {
-    "abi": ("abi-layout",),
+    "abi": ("abi-layout", "stats-proc-snapshot"),
     "fd": ("fd-dup-offset", "fd-flags-closed", "fd-limit-recovery",
            "fd-append-shared-status"),
     "path": ("path-dirfd", "path-dot-parent"),

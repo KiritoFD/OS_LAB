@@ -88,7 +88,7 @@ requires these records plus the expected case IDs.
 
 | Family / case IDs | Requirements exercised | Implementation | Status / evidence |
 |---|---|---|---|
-| ABI: `abi-layout` | frozen AArch64 stats/proc-info structure size and offsets | `_Static_assert` in `src/user/finaltests/main.c`; registry ABI table | PASS: exact extended guest log |
+| ABI: `abi-layout`, `stats-proc-snapshot` | frozen AArch64 stats/proc-info structure size/offsets; real versioned stats and process-info snapshots, invalid version/size/pointer/PID errors | `finaltests abi`; `src/user/finaltests/main.c`; registry ABI table | PASS: `docs/logs/abi-runtime-20261223T013545Z/` reports both guest cases PASS |
 | FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status` | shared/independent OFD offsets, CLOEXEC/access mode, EBADF, EMFILE/recovery, independent append object semantics | `finaltests fd` | PASS: exact extended guest log |
 | Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | PASS: exact extended guest log |
 | I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | PASS: exact extended guest log |
