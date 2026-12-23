@@ -2,7 +2,7 @@
 
 ## Source
 
-Integration HEAD: `053628ad2eae2e03279a8c131ac265131d5dea5e`.
+Integration HEAD: `c6a5867d410755955b558d038784a54923e481dc`.
 
 Guest QEMU artifacts were built at parent `1e466a3f802776344fbbcd679d7216613530ae3d`; subsequent changes are host-verification and test-only fixes, and the serial host gate was rerun from this final source.
 
@@ -38,6 +38,9 @@ fresh native-WSL source snapshots and independent disk images.
   Persistent-image retries exposed intermittent shell faults and eventual
   ENOSPC; a corrected retry and per-family block/inode snapshots are active to
   diagnose cumulative resource use.
+- Two-hour pressure: the captured run exited 0 after 243 segments over 7,211.48
+  seconds and post-pressure smoke passed. Native temporary raw logs were not
+  retained, so this remains partial evidence.
 
 Raw release evidence is under `docs/logs/release-20261222T220017Z-1e466a3/`;
 host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
@@ -47,5 +50,5 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 The complete D01–D28 matrix, deterministic kernel fault injection and guest
 crash cuts remain open. The 30-run/10-reuse repeat and two-hour mixed pressure
 jobs are in progress; the QEMU A/B is partial. Fresh-clone build and official
-QEMU passed at `dcd3094`; current-HEAD audit passed at `053628a`. See
+QEMU passed at `dcd3094`; current-HEAD audit passed at `c6a5867`. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`.

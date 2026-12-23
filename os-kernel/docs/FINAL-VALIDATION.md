@@ -4,7 +4,7 @@ Each release claim below is tied to the exact integration commit and a raw log. 
 
 ## Current release evidence
 
-Current integration HEAD: `053628ad2eae2e03279a8c131ac265131d5dea5e`.
+Current integration HEAD: `c6a5867d410755955b558d038784a54923e481dc`.
 
 The guest release images in the evidence directory were built at parent
 commit `1e466a3f802776344fbbcd679d7216613530ae3d`; the commits after it close
@@ -38,7 +38,7 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 | G07 | 1/2/4 CPU profiles | exact extended qtests at CPU 1/2/4 | `docs/logs/release-20261222T220017Z-1e466a3/extended-cpu*.log` | PASS: exact final-source extended profiles passed at CPU 1, CPU 2 and CPU 4 with the explicit 180-second boot-ready timeout |
 | G08 | 30 Final + 10 image reuse | native-WSL repeat driver | `/tmp/os-lab-release-scale-20261222T230117Z/evidence/`; `/tmp/os-lab-reuse-fix-20261222T231813Z/evidence/`; `/tmp/os-lab-persistent-locate-053628a/` | FAIL / IN PROGRESS: first 30-run wrapper timed out after 18 PASS runs; persistent retry failed intermittently. Instrumentation now snapshots block/inode free counts after base and each extension family to locate cumulative leakage |
 | G09 | performance A/B | five alternating baseline/candidate QEMU pairs | `/tmp/os-lab-perf-20261222T230634Z/evidence/` | PARTIAL: five real-QEMU read/write pairs completed, with raw logs at `docs/logs/perf-qemu-ab-5pairs/`; broader FS/VM workloads remain |
-| G10 | 2-hour mixed guest pressure | mixed pressure workload, 7200 seconds | `/tmp/os-lab-pressure-20261222T230227Z/evidence/` | IN PROGRESS; native-WSL guest run active |
+| G10 | 2-hour mixed guest pressure | mixed pressure workload, 7200 seconds | `docs/logs/pressure-2h-20261222T230227Z-summary.log` | PARTIAL: captured run exited 0 after 243 segments/7211.48 seconds and post-pressure smoke passed; native raw logs were not retained |
 | G11 | fresh clone/release artifact/PDF | bundle clone, full build and official regression | `docs/logs/fresh-clone-20261222T231147Z-dcd3094/`; `docs/logs/audit-053628a.log` | PARTIAL: clone build/image/official QEMU PASS at `dcd3094`; current HEAD audit PASS; final report/PDF present |
 
 ## M0 baseline distinction
