@@ -30,7 +30,8 @@
     "fs": ["fs-unlink-open", "fs-truncate-zero-growth", "fs-shared-truncate-coherence", "fs-truncate-whole-page-fault", "fs-shared-fsync-inode", "fs-shared-fsync-enospc"],
     "poll": ["poll-pipe-ready", "poll-pipe-hup", "poll-invalid-fd", "ioctl-console-winsize"],
     "tools": ["tools-commands"],
-    "pressure": ["pressure-resources-1000"]
+    "pressure": ["pressure-resources-1000"],
+    "oom": ["oom-pipe2-rollback", "oom-fork-rollback", "oom-exec-preserves-process", "oom-cache-object-reclaim", "oom-shared-page-cleanup"]
   },
   "course_markers": {
     "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"]

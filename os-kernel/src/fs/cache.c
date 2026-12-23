@@ -281,6 +281,8 @@ static Block *cache_acquire(usize block_no) {
                try_evict_one()) {
         }
         block = kalloc(sizeof(Block));
+        while (block == NULL && try_evict_one())
+            block = kalloc(sizeof(Block));
         if (block == NULL)
             PANIC();
         init_block(block);

@@ -62,6 +62,8 @@ def main():
     qemu_version = subprocess.check_output([qemu, "--version"], text=True).splitlines()[0]
     extension_markers = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
     markers = BASE_MARKERS + (EXTENSION_MARKERS if extension_markers else ())
+    if extension_markers and os.environ.get("QTEST_FAULT_INJECTION") == "1":
+        markers += ("EXTENSION_OOM: OK",)
 
     failures = []
     with (build / "qemu.lock").open("a") as lock:
@@ -155,6 +157,7 @@ def main():
         f"base_commit={os.environ.get('VERIFY_BASE_COMMIT', 'unknown')}\n"
         f"qemu_version={qemu_version}\n"
         f"extensions={int(extension_markers)}\n"
+        f"fault_injection={int(os.environ.get('QTEST_FAULT_INJECTION') == '1')}\n"
         f"persistent_image_final_sha256={persistent_hash_after}\n",
         encoding="utf-8",
     )

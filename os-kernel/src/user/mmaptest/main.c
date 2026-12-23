@@ -2,6 +2,9 @@
 #include <errno.h>
 #include <limits.h>
 #include <common/os_stats.h>
+#ifdef OS_LAB_FAULT_INJECTION
+#include <common/os_fault.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,6 +29,41 @@ static void shared_truncate_whole_page_fault_test(void);
 void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
+
+#ifdef OS_LAB_FAULT_INJECTION
+static void vm_split_oom_test(void)
+{
+    char *pages = mmap(NULL, 3 * PGSIZE, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (pages == MAP_FAILED)
+        err("map VMA split OOM test");
+    pages[0] = 'L';
+    pages[PGSIZE] = 'M';
+    pages[2 * PGSIZE] = 'R';
+
+    if (syscall(SYS_os_fault_inject, OS_FAULT_ALLOC_OBJECT, 1) != 0)
+        err("arm munmap VMA split allocation failure");
+    errno = 0;
+    if (munmap(pages + PGSIZE, PGSIZE) != -1 || errno != ENOMEM ||
+        pages[0] != 'L' || pages[PGSIZE] != 'M' || pages[2 * PGSIZE] != 'R')
+        err("munmap split OOM partially changed mapping");
+
+    if (syscall(SYS_os_fault_inject, OS_FAULT_ALLOC_OBJECT, 1) != 0)
+        err("arm mprotect VMA split allocation failure");
+    errno = 0;
+    if (mprotect(pages + PGSIZE, PGSIZE, PROT_NONE) != -1 || errno != ENOMEM)
+        err("mprotect split OOM partially changed mapping");
+    pages[PGSIZE] = 'N';
+    if (pages[PGSIZE] != 'N')
+        err("mprotect split OOM changed page permissions");
+
+    if (munmap(pages + PGSIZE, PGSIZE) != 0 || pages[0] != 'L' ||
+        pages[2 * PGSIZE] != 'R' || munmap(pages, PGSIZE) != 0 ||
+        munmap(pages + 2 * PGSIZE, PGSIZE) != 0)
+        err("VMA remained damaged after split OOM recovery");
+    printf("vm_split_oom_atomicity: OK\n");
+}
+#endif
 char *testname = "???";
 
 static int child_failed(int status)
@@ -197,6 +235,9 @@ static void vm_bonus_test(void)
     if (read(fd, protected + PGSIZE, 1) != -1 || errno != EFAULT)
         err("read accepted PROT_NONE syscall output");
     close(copied_fd);
+#ifdef OS_LAB_FAULT_INJECTION
+    vm_split_oom_test();
+#endif
     int none_child = fork();
     if (none_child < 0)
         err("fork PROT_NONE test");

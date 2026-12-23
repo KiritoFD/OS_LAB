@@ -37,6 +37,7 @@ CHAR_DELAY = float(os.environ.get("QTEST_CHAR_DELAY", "0"))
 CPUS = int(os.environ.get("QTEST_CPUS", "4"))
 PERSISTENT = os.environ.get("QTEST_PERSISTENT", "0") == "1"
 EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
+FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
 PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
@@ -77,6 +78,9 @@ FAMILIES = {
              "ioctl-console-winsize"),
     "tools": ("tools-commands",),
     "pressure": ("pressure-resources-1000",),
+    "oom": ("oom-pipe2-rollback", "oom-fork-rollback",
+            "oom-exec-preserves-process", "oom-cache-object-reclaim",
+            "oom-shared-page-cleanup"),
 }
 
 master, slave = pty.openpty()
@@ -172,7 +176,15 @@ def require(condition, message, output=b""):
 
 def run_family(family):
     required = FAMILIES[family]
-    if family == "fd":
+    if family == "oom":
+        out = send(b"oomtest\n", COMMAND_TIMEOUT)
+        require_guest_success(
+            out,
+            program="oomtest",
+            family=family,
+            required_cases=required,
+        )
+    elif family == "fd":
         out = send(b"finaltests fd\n", COMMAND_TIMEOUT)
         require_guest_success(
             out,
@@ -202,6 +214,9 @@ def run_family(family):
                 "course mmaptest omitted vm_bonus_test marker", out)
         require(b"vm_memory_boundary_checks: OK" in out,
                 "course mmaptest omitted VM range/permission boundary checks", out)
+        if FAULT_INJECTION:
+            require(b"vm_split_oom_atomicity: OK" in out,
+                    "mmaptest omitted VMA split OOM atomicity case", out)
     print("EXTENSION_%s: OK" % family.upper(), flush=True)
     return out
 
@@ -293,6 +308,8 @@ try:
 
     if EXTENSIONS:
         for family in FAMILIES:
+            if family == "oom" and not FAULT_INJECTION:
+                continue
             run_family(family)
             persistent_fs_stats(family)
     else:
@@ -341,10 +358,12 @@ try:
     with open(IMAGE, "rb") as image_file:
         for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
             image_hash.update(chunk)
-    print("QTEST_META cpus=%d persistent=%d extensions=%d boot_timeout=%.0f "
+    print("QTEST_META cpus=%d persistent=%d extensions=%d fault_injection=%d "
+          "boot_timeout=%.0f "
           "image_owned=%d "
           "image=%s image_sha256=%s commit=%s" %
-          (CPUS, int(PERSISTENT), int(EXTENSIONS), BOOT_TIMEOUT,
+          (CPUS, int(PERSISTENT), int(EXTENSIONS), int(FAULT_INJECTION),
+           BOOT_TIMEOUT,
            int(OWN_IMAGE), IMAGE,
            image_hash.hexdigest(),
            os.environ.get("VERIFY_COMMIT", "unrecorded-source-snapshot")),

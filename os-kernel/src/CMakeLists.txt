@@ -44,6 +44,9 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} \
 # Gate selection is consumed by core.c in the kernelx static library, not only
 # by the final executable's main.c. Apply it to every source in this tree.
 add_definitions(-DOS_LAB_GATE=${OS_LAB_GATE})
+if(OS_LAB_FAULT_INJECTION)
+    add_definitions(-DOS_LAB_FAULT_INJECTION=1)
+endif()
 
 add_subdirectory(aarch64)
 add_subdirectory(common)

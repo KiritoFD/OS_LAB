@@ -24,6 +24,10 @@ void kfree(void *);
 
 WARN_RESULT void *get_zero_page();
 
+#ifdef OS_LAB_FAULT_INJECTION
+void kalloc_fail_after(int kind, int successful_allocations);
+#endif
+
 /* User-frame references support COW and MAP_SHARED without embedding metadata
  * in the frame itself. The permanent zero page is never released. */
 WARN_RESULT void *user_page_alloc(bool zero);

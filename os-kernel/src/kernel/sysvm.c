@@ -217,3 +217,14 @@ define_syscall(madvise, void *addr, size_t length, int advice)
 {
     return vm_madvise(&thisproc()->pgdir, (u64)addr, length, advice);
 }
+
+#ifdef OS_LAB_FAULT_INJECTION
+define_syscall(os_fault_inject, int kind, int successful_allocations)
+{
+    if ((kind != OS_FAULT_ALLOC_OBJECT && kind != OS_FAULT_ALLOC_PAGE) ||
+        successful_allocations < -1)
+        return -EINVAL;
+    kalloc_fail_after(kind, successful_allocations);
+    return 0;
+}
+#endif

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <sys/syscall.h>
+#include <common/os_fault.h>
 
 #ifndef SYS_yield
 #define SYS_yield 124

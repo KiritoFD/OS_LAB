@@ -123,7 +123,8 @@ def main():
                 for target in node.targets)
     )
     guest_families = {}
-    for source_path in ("src/user/finaltests/main.c", "src/user/fdtest/main.c"):
+    for source_path in ("src/user/finaltests/main.c", "src/user/fdtest/main.c",
+                        "src/user/oomtest/main.c"):
         guest_source = (root / source_path).read_text()
         for case_id, family in re.findall(
             r'\{"([a-z0-9-]+)", "([a-z]+)", [a-z_]+\}', guest_source

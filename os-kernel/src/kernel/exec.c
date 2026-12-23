@@ -206,7 +206,11 @@ int execve(const char *path, char *const argv[], char *const envp[])
         u64 file_end = vaddr + filesz;
         for (u64 va = PAGE_BASE(vaddr); va < seg_end; va += PAGE_SIZE) {
             PTEntriesPtr pte = get_pte(&new_pgdir, va, true);
-            if (pte == NULL || (*pte & PTE_VALID)) {
+            if (pte == NULL) {
+                ret = -ENOMEM;
+                goto fail;
+            }
+            if (*pte & PTE_VALID) {
                 ret = -ENOEXEC;
                 goto fail;
             }

@@ -8,6 +8,7 @@ set(OS_LAB_GATE "0" CACHE STRING "Early lab gate: 0=off, 1=allocator, 2=process,
 option(OS_LAB_EXTENDED_IMAGE "Install all verification-only guest programs in a 4096-block filesystem image" OFF)
 option(OS_EXTENDED_IMAGE "Compatibility alias for OS_LAB_EXTENDED_IMAGE" OFF)
 option(OS_LAB_PROC_TESTS "Install process/Exec test probes in the guest image" OFF)
+option(OS_LAB_FAULT_INJECTION "Enable deterministic allocator fault-injection tests" OFF)
 if(OS_EXTENDED_IMAGE)
     set(OS_LAB_EXTENDED_IMAGE ON)
 endif()
