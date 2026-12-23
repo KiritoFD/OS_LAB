@@ -263,6 +263,9 @@ try:
         print("PERSISTENT_FS_STATS blocks_total=%s blocks_free=%s "
               "inodes_total=%s inodes_free=%s" %
               tuple(int(value) for value in snapshot.groups()), flush=True)
+        out = send(b"ls\n", 30)
+        print("PERSISTENT_ROOT_LIST_BEGIN\n%s\nPERSISTENT_ROOT_LIST_END" %
+              out.decode(errors="replace"), flush=True)
 
     if PRESSURE_SECONDS > 0:
         deadline = time.monotonic() + PRESSURE_SECONDS
