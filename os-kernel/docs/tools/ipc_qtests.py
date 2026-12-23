@@ -85,8 +85,9 @@ try:
     os.write(master, b"x" * 127 + b"\r")
     require(pump(b"IPC_WAIT_FULL_EOF", 30, start),
             "full Console ring did not submit")
-    require(b"CONSOLE_FULL_RING: OK" in output[start:],
-            "full Console ring payload was not submitted exactly")
+    require(b"CONSOLE_FULL_RING: OK" in output[start:] and
+            b"CONSOLE_RING_WRAP: OK" in output[start:],
+            "full Console ring payload or wrap was not submitted exactly")
 
     start = len(output)
     send_bytes(b"x" * 127 + b"\x04")
@@ -97,9 +98,39 @@ try:
 
     start = len(output)
     os.write(master, b"resume\r\n")
-    require(pump(b"$ ", 30, start), "shell did not resume after IPC tests")
-    require(b"CONSOLE_RESUME: OK" in output[start:] and b"IPCTEST: OK" in output[start:],
+    require(pump(b"IPC_WAIT_D05_LINES", 30, start),
+            "D05 line-ending stage did not start")
+    require(b"CONSOLE_RESUME: OK" in output[start:],
             "new Console input after EOF was not accepted")
+
+    start = len(output)
+    send_bytes(b"cr\rlf\ncrlf\r\nafter\r")
+    require(pump(b"IPC_WAIT_D05_EDIT", 30, start),
+            "D05 editing stage did not start")
+    require(b"CONSOLE_LINE_ENDINGS: OK" in output[start:],
+            "CR, LF, or CRLF normalization failed")
+
+    start = len(output)
+    send_bytes(b"ab\x08C\rab\x7fC\rdiscard\x15keep\r")
+    require(pump(b"IPC_WAIT_D05_LONG", 30, start),
+            "D05 long-line stage did not start")
+    require(b"CONSOLE_EDIT_KEYS: OK" in output[start:],
+            "BS, DEL, or Ctrl-U editing failed")
+
+    start = len(output)
+    send_bytes(b"L" * 160 + b"\r")
+    require(pump(b"IPC_WAIT_D05_RECOVER", 30, start),
+            "D05 recovery stage did not start")
+    require(b"CONSOLE_LONG_LINE: OK" in output[start:],
+            "overlong line did not submit the full ring segment")
+
+    start = len(output)
+    send_bytes(b"recover\r")
+    require(pump(b"$ ", 30, start),
+            "shell did not resume after IPC tests")
+    require(b"CONSOLE_LONG_LINE_RECOVERY: OK" in output[start:] and
+            b"IPCTEST: OK" in output[start:],
+            "console did not recover after an overlong line")
 
     out = send(b"echo 'hello world' \"three four\" five\\ six\n")
     require(b"hello world three four five six" in out,

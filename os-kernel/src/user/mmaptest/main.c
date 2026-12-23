@@ -165,12 +165,47 @@ static void vm_bonus_test(void)
                         MAP_SHARED, fd, 0);
     if (shared == MAP_FAILED)
         err("map shared file for msync");
+    char *shared_alias = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                              MAP_SHARED, fd, 0);
+    if (shared_alias == MAP_FAILED)
+        err("map second shared file alias");
     shared[0] = 'V';
     if (msync(shared, PGSIZE, MS_SYNC) != 0 || lseek(fd, 0, SEEK_SET) != 0)
         err("msync shared file");
     char first = 0;
     if (read(fd, &first, 1) != 1 || first != 'V')
         err("msync did not persist shared file data");
+    if (pwrite(fd, "W", 1, 1) != 1 || shared[1] != 'W' ||
+        shared_alias[1] != 'W' || fsync(fd) != 0)
+        err("descriptor write/fsync did not update shared aliases");
+    shared[PGSIZE - 1] = 'Z';
+    if (ftruncate(fd, 2) != 0 || shared[0] != 'V' || shared[1] != 'W' ||
+        shared[2] != 0 || shared[PGSIZE - 1] != 0 ||
+        shared_alias[PGSIZE - 1] != 0)
+        err("truncate shrink left stale shared-file bytes");
+    if (ftruncate(fd, PGSIZE) != 0 || shared[PGSIZE - 1] != 0 ||
+        shared_alias[PGSIZE - 1] != 0)
+        err("truncate growth exposed discarded shared-file bytes");
+    int trunc_fd = open(path, O_RDWR | O_TRUNC);
+    if (trunc_fd < 0 || shared[0] != 0 || shared[1] != 0 ||
+        shared[PGSIZE - 1] != 0 || shared_alias[PGSIZE - 1] != 0)
+        err("O_TRUNC did not clear live shared aliases");
+    close(trunc_fd);
+    if (ftruncate(fd, PGSIZE) != 0)
+        err("regrow after O_TRUNC");
+    shared[PGSIZE - 1] = 'Q';
+    if (truncate(path, 2) != 0 || shared[PGSIZE - 1] != 0 ||
+        truncate(path, PGSIZE) != 0 || shared[PGSIZE - 1] != 0)
+        err("path truncate did not clear and preserve shared aliases");
+    if (pwrite(fd, "V", 1, 0) != 1 || pwrite(fd, "W", 1, 1) != 1 ||
+        shared[0] != 'V' || shared[1] != 'W')
+        err("restore shared file prefix after truncate route checks");
+    char tail_byte = 0xff;
+    if (pread(fd, &tail_byte, 1, PGSIZE - 1) != 1 || tail_byte != 0 ||
+        fdatasync(fd) != 0)
+        err("truncate/fsync did not preserve zero-filled growth");
+    if (munmap(shared_alias, PGSIZE) != 0)
+        err("unmap second shared file alias");
 
     int rofd = open(path, O_RDONLY);
     if (rofd < 0)
@@ -782,6 +817,26 @@ void heap_test(void)
     uintptr_t old = (uintptr_t)lab_sbrk(0);
     if (old == 0 || old == (uintptr_t)-1)
         err("query initial break");
+    if ((uintptr_t)lab_sbrk(INTPTR_MAX) != (uintptr_t)-1 ||
+        (uintptr_t)lab_sbrk(0) != old ||
+        (uintptr_t)lab_sbrk(INTPTR_MIN) != (uintptr_t)-1 ||
+        (uintptr_t)lab_sbrk(0) != old)
+        err("sbrk overflow/underflow changed the break");
+
+    uintptr_t collision_addr = old + 64 * 1024 * PGSIZE;
+    char *collision = mmap((void *)collision_addr, PGSIZE,
+                           PROT_READ | PROT_WRITE,
+                           MAP_FIXED | MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (collision == MAP_FAILED || (uintptr_t)collision != collision_addr)
+        err("reserve future heap collision page");
+    intptr_t collision_growth =
+        (intptr_t)(collision_addr + PGSIZE - old);
+    if ((uintptr_t)lab_sbrk(collision_growth) != (uintptr_t)-1 ||
+        (uintptr_t)lab_sbrk(0) != old ||
+        munmap(collision, PGSIZE) != 0 ||
+        (uintptr_t)lab_sbrk(0) != old)
+        err("sbrk collision changed break or mapping");
+
     unsigned char *p = lab_sbrk(2 * PGSIZE);
     if ((uintptr_t)p != old)
         err("grow heap by two pages");

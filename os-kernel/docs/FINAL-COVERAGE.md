@@ -35,25 +35,25 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | ID | Owner | Required closure evidence | Status |
 |---|---|---|---|
-| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | NOT RUN |
+| D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS: `phase-current-20261223T045430Z/guest.log` (`io-lazy-vector-pipe`) |
 | D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | NOT RUN |
 | D03 | A1 | Unified VA/permission/overflow/NX checks | NOT RUN |
 | D04 | A4 | Ctrl-D event consumed; shell resumes | PASS |
-| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | NOT RUN |
+| D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS: `phase-current-20261223T045430Z/ipc-guest.log` |
 | D06 | A4 | Pipe short read returns available bytes | IN PROGRESS |
 | D07 | A4 | Small pipe writes atomic/all-or-nothing | PASS |
 | D08 | A4 | Wait/wakeup close race and no lost wakeups | NOT RUN |
 | D09 | A3 | Closed in-range F_DUPFD/F_DUPFD_CLOEXEC returns EBADF | PASS |
-| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | IN PROGRESS |
-| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | NOT RUN |
-| D12 | A4 | ioctl invalid request returns error; winsize output validated | NOT RUN |
+| D10 | A2 | wait4 ABI, pid selection, WNOHANG, status and ECHILD/EFAULT | PASS: `phase-current-20261223T045430Z/guest.log` (`proctest: all tests succeeded`) |
+| D11 | A4 | poll/ppoll events, readiness, timeout, count and invalid fd | PASS: `phase-current-20261223T045430Z/guest.log` and `ipc-guest.log` |
+| D12 | A4 | ioctl invalid request returns error; winsize output validated | PASS: `phase-current-20261223T045430Z/guest.log` and `ipc-guest.log` |
 | D13 | A3 | F_GETFL access mode and shared OFD state are correct | IN PROGRESS |
 | D14 | A3 | FD/file-table exhaustion has full rollback/no side effect | IN PROGRESS |
 | D15 | A1 | Per-process VMA hole allocator reuses mappings | PASS |
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
 | D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | IN PROGRESS |
-| D18 | A1 | sbrk/VMA collision and break overflow checks | NOT RUN |
-| D19 | A1/A3 | Shared file writeback/EOF/error behavior | NOT RUN |
+| D18 | A1 | sbrk/VMA collision and break overflow checks | PASS: `phase-current-20261223T045430Z/guest.log` covers overflow, underflow, fixed-VMA collision and unchanged break |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | IN PROGRESS: mapped shrink/regrow through `ftruncate`, `O_TRUNC`, and path `truncate`, plus inode-wide `fsync`, pass; ENOSPC/retry remains |
 | D20 | A1 | VMA split OOM does not partially commit | NOT RUN |
 | D21 | A3 | Transaction/inode/cache lock order under pressure | NOT RUN |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | NOT RUN |
@@ -62,7 +62,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
-| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | NOT RUN |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`phase-current-20261223T045430Z/guest.log`) |
 
 ## Bonus groups
 
@@ -97,7 +97,8 @@ requires these records plus the expected case IDs.
 | VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | PASS: registered cases and bonus marker observed |
 | Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | PASS: exact extended guest log |
 | Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | PASS: exact extended guest log |
-| FS: `fs-unlink-open`, `fs-truncate-zero-growth` | unlinked open inode remains readable; truncate shrink/grow zeros | `finaltests fs` | PASS: exact extended guest log |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; unlink/path recreation isolation; parent `fsync` with only child mapping and log-commit proof | `finaltests fs`; `mmaptest` shared-file regression | PASS: `docs/logs/phase-current-20261223T045430Z/guest.log` |
+| IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS: `docs/logs/phase-current-20261223T045430Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
 | Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | PASS: exact extended guest log |

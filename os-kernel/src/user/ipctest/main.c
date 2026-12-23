@@ -33,6 +33,15 @@ static void read_exact(int fd, char *buffer, size_t size)
     }
 }
 
+static void expect_console_line(char *buffer, size_t size,
+                                const char *expected, size_t expected_size,
+                                const char *what)
+{
+    ssize_t n = read(0, buffer, size);
+    require(n == (ssize_t)expected_size &&
+            memcmp(buffer, expected, expected_size) == 0, what);
+}
+
 static void test_poll_and_ioctl(void)
 {
     struct winsize ws;
@@ -60,7 +69,20 @@ static void test_poll_and_ioctl(void)
             "per-fd readable and writable count");
     char byte;
     require(read(p[0], &byte, 1) == 1 && byte == 'x', "poll seed read");
+    fds[0].fd = -1;
+    fds[0].events = POLLIN;
+    fds[1].fd = p[0];
+    fds[1].events = POLLIN;
+    require(ppoll(fds, 2, &zero, NULL) == 0 &&
+            fds[0].revents == 0 && fds[1].revents == 0,
+            "negative poll fd ignored beside empty descriptor");
+    fds[1].fd = p[1];
+    fds[1].events = POLLOUT;
+    require(ppoll(fds, 2, &zero, NULL) == 1 &&
+            fds[0].revents == 0 && (fds[1].revents & POLLOUT),
+            "negative poll fd does not affect ready count");
     close(p[1]);
+    fds[0].fd = p[0];
     fds[0].events = 0;
     require(ppoll(fds, 1, &zero, NULL) == 1 &&
             (fds[0].revents & POLLHUP), "pipe close HUP");
@@ -95,9 +117,15 @@ static void test_poll_and_ioctl(void)
     errno = 0;
     require(ppoll((struct pollfd *)bad_fds, 1, &zero, NULL) == -1 &&
             errno == EFAULT, "invalid pollfd buffer EFAULT");
+    struct timespec invalid = { .tv_sec = 0, .tv_nsec = 1000000000L };
+    errno = 0;
+    require(ppoll(NULL, 0, &invalid, NULL) == -1 && errno == EINVAL,
+            "invalid ppoll nanoseconds EINVAL");
     errno = 0;
     require(ppoll(NULL, 0, &zero, (const sigset_t *)"unsupported") == -1 &&
             errno == EINVAL, "unsupported ppoll signal mask EINVAL");
+    require(ppoll(NULL, 0, &zero, NULL) == 0,
+            "zero-timeout ppoll with no descriptors");
 
     require(pipe(p) == 0, "poll wake pipe");
     int writer = fork();
@@ -295,6 +323,7 @@ int main(void)
     for (int i = 0; i < 127; i++)
         require(input[i] == 'x', "full ring content");
     puts("CONSOLE_FULL_RING: OK");
+    puts("CONSOLE_RING_WRAP: OK");
 
     puts("IPC_WAIT_FULL_EOF");
     fflush(stdout);
@@ -312,6 +341,42 @@ int main(void)
     require(n == 7 && memcmp(input, "resume\n", 7) == 0,
             "console accepts input after EOF and full line");
     puts("CONSOLE_RESUME: OK");
+
+    puts("IPC_WAIT_D05_LINES");
+    fflush(stdout);
+    expect_console_line(input, sizeof(input), "cr\n", 3,
+                        "CR normalizes to one newline");
+    expect_console_line(input, sizeof(input), "lf\n", 3,
+                        "LF commits one line");
+    expect_console_line(input, sizeof(input), "crlf\n", 5,
+                        "CRLF normalizes to one newline");
+    expect_console_line(input, sizeof(input), "after\n", 6,
+                        "CRLF leaves no extra empty line");
+    puts("CONSOLE_LINE_ENDINGS: OK");
+
+    puts("IPC_WAIT_D05_EDIT");
+    fflush(stdout);
+    expect_console_line(input, sizeof(input), "aC\n", 3,
+                        "backspace edits the current line");
+    expect_console_line(input, sizeof(input), "aC\n", 3,
+                        "delete edits the current line");
+    expect_console_line(input, sizeof(input), "keep\n", 5,
+                        "Ctrl-U clears the current line");
+    puts("CONSOLE_EDIT_KEYS: OK");
+
+    puts("IPC_WAIT_D05_LONG");
+    fflush(stdout);
+    n = read(0, input, sizeof(input));
+    require(n == 127, "overlong line submits the full ring segment");
+    for (int i = 0; i < 127; i++)
+        require(input[i] == 'L', "overlong line keeps only the ring segment");
+    puts("CONSOLE_LONG_LINE: OK");
+
+    puts("IPC_WAIT_D05_RECOVER");
+    fflush(stdout);
+    expect_console_line(input, sizeof(input), "recover\n", 8,
+                        "console recovers after an overlong line");
+    puts("CONSOLE_LONG_LINE_RECOVERY: OK");
     puts("IPCTEST: OK");
     return 0;
 }

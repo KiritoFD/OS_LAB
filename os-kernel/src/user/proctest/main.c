@@ -49,8 +49,50 @@ static int wait_status_test(void)
 static int no_child_wait_test(void)
 {
     errno = 0;
+    if (check(syscall(SYS_wait4, -1, NULL, WNOHANG, NULL) == -1 &&
+                  errno == ECHILD,
+              "raw wait4 with an empty child list returns ECHILD") != 0)
+        return -1;
+    errno = 0;
     return check(waitpid(-1, NULL, WNOHANG) == -1 && errno == ECHILD,
                  "wait with an empty child list returns ECHILD");
+}
+
+static int wait4_boundary_test(void)
+{
+    int unused;
+    errno = 0;
+    if (check(syscall(SYS_wait4, 0, NULL, 0, NULL) == -1 && errno == EINVAL,
+              "raw wait4 rejects pid zero") != 0)
+        return -1;
+    errno = 0;
+    if (check(syscall(SYS_wait4, -2, NULL, 0, NULL) == -1 && errno == EINVAL,
+              "raw wait4 rejects pid below -1") != 0)
+        return -1;
+    errno = 0;
+    if (check(syscall(SYS_wait4, -1, NULL, 2, NULL) == -1 && errno == EINVAL,
+              "raw wait4 rejects unsupported options") != 0)
+        return -1;
+    errno = 0;
+    if (check(syscall(SYS_wait4, -1, NULL, 0, &unused) == -1 && errno == EINVAL,
+              "raw wait4 rejects non-NULL rusage") != 0)
+        return -1;
+
+    pid_t pid = fork();
+    if (pid < 0)
+        return check(0, "fork raw wait4 EFAULT child");
+    if (pid == 0)
+        _exit(38);
+
+    errno = 0;
+    if (check(syscall(SYS_wait4, pid, (int *)1, 0, NULL) == -1 &&
+                  errno == EFAULT,
+              "raw wait4 rejects invalid status pointer") != 0)
+        return -1;
+    int status;
+    return check(syscall(SYS_wait4, pid, &status, 0, NULL) == pid &&
+                     WIFEXITED(status) && WEXITSTATUS(status) == 38,
+                 "raw wait4 EFAULT preserves child status");
 }
 
 static int wnohang_test(void)
@@ -424,6 +466,7 @@ int main(void)
     if (check(getppid() > 0, "getppid") != 0 ||
         check(kill(getpid(), 0) == 0, "self liveness") != 0 ||
         check(no_child_wait_test() == 0, "empty child wait semantics") != 0 ||
+        check(wait4_boundary_test() == 0, "raw wait4 boundary semantics") != 0 ||
         check(wait_status_test() == 0, "wait4 semantics") != 0 ||
         check(wnohang_test() == 0, "WNOHANG semantics") != 0 ||
         check(out_of_order_wait_test() == 0, "out-of-order wait semantics") != 0 ||

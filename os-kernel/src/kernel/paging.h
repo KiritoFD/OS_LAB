@@ -81,3 +81,8 @@ int unmap_page(struct pgdir *pd, struct section *s, u64 va);
 int shared_page_hold(Inode *ip, u64 offset, void *page);
 void shared_page_read(Inode *ip, u64 offset, void *buf, usize len);
 void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len);
+int shared_page_sync_inode(Inode *ip);
+/* The caller must hold ip->write_lock. `limit` bounds flushed file offsets. */
+int shared_page_sync_inode_locked(Inode *ip, usize limit);
+/* The caller must hold ip->write_lock and have completed inode truncate. */
+void shared_page_truncate(Inode *ip, usize old_size, usize new_size);

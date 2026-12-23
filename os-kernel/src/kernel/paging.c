@@ -19,7 +19,10 @@
 
 #define DATA_ABORT_WNR (1ull << 6)
 struct shared_page {
-    usize inode_no;
+    /* The mapping's File reference keeps this cached Inode alive. Numeric
+     * inode numbers are reusable after unlink/reclaim and are not a stable
+     * identity for a live shared-page backing. */
+    Inode *inode;
     u64 offset;
     void *page;
     u32 refs;
@@ -53,6 +56,8 @@ static volatile u64 vm_mappings_live;
 static volatile u64 vm_shared_pages_live;
 
 static int shared_page_get(Inode *ip, u64 offset, void **result);
+static int shared_page_pin(Inode *ip, u64 offset, void **page, bool *dirty);
+int shared_page_sync_inode_locked(Inode *ip, usize limit);
 
 static INLINE void stat_inc(volatile u64 *counter)
 {
@@ -113,7 +118,7 @@ int resolve_user_cow(struct pgdir *pd, u64 va)
 static struct shared_page *shared_page_find_locked(Inode *ip, u64 offset)
 {
     for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
-        if (sp->inode_no == ip->inode_no && sp->offset == offset)
+        if (sp->inode == ip && sp->offset == offset)
             return sp;
     }
     return NULL;
@@ -147,7 +152,7 @@ void shared_page_read(Inode *ip, u64 offset, void *buf, usize len)
     u64 end = offset + len;
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
-        if (sp->inode_no != ip->inode_no)
+        if (sp->inode != ip)
             continue;
         u64 page_end = sp->offset + PAGE_SIZE;
         if (sp->offset >= end || page_end <= offset)
@@ -168,7 +173,7 @@ void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len)
     u64 end = offset + len;
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
-        if (sp->inode_no != ip->inode_no)
+        if (sp->inode != ip)
             continue;
         u64 page_end = sp->offset + PAGE_SIZE;
         if (sp->offset >= end || page_end <= offset)
@@ -207,6 +212,10 @@ static void shared_page_drop(Inode *ip, u64 offset)
 /* Return a shared file page with one additional mapping reference. */
 static int shared_page_get(Inode *ip, u64 offset, void **result)
 {
+    /* Serialize the cache-miss read through publication against pwrite and
+     * truncate. Otherwise an old disk read can be published after an update
+     * has already scanned the shared-page registry. */
+    unalertable_acquire_sleeplock(&ip->write_lock);
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
     if (sp != NULL) {
@@ -218,20 +227,25 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
             ASSERT(sp->refs > 0);
             sp->refs--;
             release_spinlock(&shared_page_lock);
+            release_sleeplock(&ip->write_lock);
             return -1;
         }
         *result = page;
+        release_sleeplock(&ip->write_lock);
         return 0;
     }
     release_spinlock(&shared_page_lock);
 
     void *page = user_page_alloc(true);
-    if (page == NULL)
+    if (page == NULL) {
+        release_sleeplock(&ip->write_lock);
         return -1;
+    }
     unalertable_acquire_sleeplock(&ip->lock);
     if (offset >= ip->entry.num_bytes) {
         release_sleeplock(&ip->lock);
         user_page_put(page);
+        release_sleeplock(&ip->write_lock);
         return -1;
     }
     usize n = PAGE_SIZE;
@@ -243,11 +257,13 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     struct shared_page *candidate = kalloc(sizeof(*candidate));
     if (candidate == NULL) {
         user_page_put(page);
+        release_sleeplock(&ip->write_lock);
         return -1;
     }
     if (user_page_dup(page) == NULL) {
         user_page_put(page);
         kfree(candidate);
+        release_sleeplock(&ip->write_lock);
         return -1;
     }
     acquire_spinlock(&shared_page_lock);
@@ -265,13 +281,15 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
             ASSERT(sp->refs > 0);
             sp->refs--;
             release_spinlock(&shared_page_lock);
+            release_sleeplock(&ip->write_lock);
             return -1;
         }
         *result = winner;
+        release_sleeplock(&ip->write_lock);
         return 0;
     }
     sp = candidate;
-    sp->inode_no = ip->inode_no;
+    sp->inode = ip;
     sp->offset = offset;
     sp->page = page;
     sp->refs = 1;
@@ -281,6 +299,7 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     __atomic_add_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
     release_spinlock(&shared_page_lock);
     *result = page;
+    release_sleeplock(&ip->write_lock);
     return 0;
 }
 
@@ -391,6 +410,108 @@ static int shared_page_mark_dirty(Inode *ip, u64 offset)
         sp->dirty = true;
     release_spinlock(&shared_page_lock);
     return sp != NULL ? 0 : -1;
+}
+
+/* The caller holds ip->write_lock. Pinning keeps both the page and registry
+ * record alive without holding shared_page_lock across filesystem I/O. */
+static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
+{
+    void *page = NULL;
+    bool dirty = false;
+    int found = shared_page_pin(ip, offset, &page, &dirty);
+    if (found <= 0)
+        return found;
+
+    usize count = limit <= offset ? 0 : MIN((u64)PAGE_SIZE, limit - offset);
+    usize done = 0;
+    int result = 0;
+    while (dirty && done < count) {
+        usize chunk = MIN(count - done, (usize)(4 * BLOCK_SIZE));
+        OpContext ctx;
+        bcache.begin_op(&ctx);
+        unalertable_acquire_sleeplock(&ip->lock);
+        usize file_size = ip->entry.num_bytes;
+        usize file_offset = offset + done;
+        if (file_offset < file_size)
+            chunk = MIN(chunk, file_size - file_offset);
+        else
+            chunk = 0;
+        usize written = chunk == 0 ? 0 :
+            inodes.write(&ctx, ip, (u8 *)page + done, file_offset, chunk);
+        release_sleeplock(&ip->lock);
+        bcache.end_op(&ctx);
+        if (written != chunk) {
+            result = -ENOSPC;
+            break;
+        }
+        if (chunk == 0)
+            break;
+        done += written;
+    }
+    user_page_put(page);
+    shared_page_drop(ip, offset);
+    return result;
+}
+
+int shared_page_sync_inode_locked(Inode *ip, usize limit)
+{
+    bool first = true;
+    u64 cursor = 0;
+    for (;;) {
+        u64 next = 0;
+        bool found = false;
+        acquire_spinlock(&shared_page_lock);
+        for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+            if (sp->inode != ip || (!first && sp->offset < cursor))
+                continue;
+            if (!found || sp->offset < next) {
+                next = sp->offset;
+                found = true;
+            }
+        }
+        release_spinlock(&shared_page_lock);
+        if (!found)
+            return 0;
+        int ret = shared_page_sync_one_locked(ip, next, limit);
+        if (ret != 0)
+            return ret;
+        first = false;
+        cursor = next + PAGE_SIZE;
+    }
+}
+
+int shared_page_sync_inode(Inode *ip)
+{
+    if (ip == NULL)
+        return -EINVAL;
+    unalertable_acquire_sleeplock(&ip->write_lock);
+    usize size;
+    unalertable_acquire_sleeplock(&ip->lock);
+    size = ip->entry.num_bytes;
+    release_sleeplock(&ip->lock);
+    int ret = shared_page_sync_inode_locked(ip, size);
+    release_sleeplock(&ip->write_lock);
+    return ret;
+}
+
+/* Keep all live aliases coherent with the bytes exposed by the resulting
+ * file size. Bytes that were beyond EOF before growth are invalid mapping
+ * contents and must not become visible when the file grows. */
+void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
+{
+    if (ip == NULL || old_size == new_size)
+        return;
+    usize boundary = MIN(old_size, new_size);
+    acquire_spinlock(&shared_page_lock);
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode != ip)
+            continue;
+        if (sp->offset + PAGE_SIZE <= boundary)
+            continue;
+        usize from = sp->offset < boundary ? boundary - sp->offset : 0;
+        memset((u8 *)sp->page + from, 0, PAGE_SIZE - from);
+    }
+    release_spinlock(&shared_page_lock);
 }
 
 static bool section_allows(const struct section *s, unsigned access)
@@ -781,44 +902,12 @@ static int shared_page_sync(struct section *s, u64 va)
 {
     Inode *ip = s->fp->ip;
     u64 offset = s->offset + (va - s->begin);
-    void *page = NULL;
-    bool dirty = false;
-    int found = shared_page_pin(ip, offset, &page, &dirty);
-    if (found <= 0)
-        return found;
-    int result = 0;
-    if (dirty) {
-        u64 delta = va - s->begin;
-        usize mapped = delta >= s->length ? 0 : s->length - delta;
-        if (mapped > PAGE_SIZE)
-            mapped = PAGE_SIZE;
-        usize done = 0;
-        while (done < mapped) {
-            OpContext ctx;
-            bcache.begin_op(&ctx);
-            unalertable_acquire_sleeplock(&ip->lock);
-            usize file_size = ip->entry.num_bytes;
-            usize file_off = offset + done;
-            usize count = 0;
-            if (file_off < file_size) {
-                count = MIN(mapped - done, file_size - file_off);
-                count = MIN(count, (usize)(4 * BLOCK_SIZE));
-            }
-            usize written = count == 0 ? 0 :
-                inodes.write(&ctx, ip, (u8 *)page + done, file_off, count);
-            release_sleeplock(&ip->lock);
-            bcache.end_op(&ctx);
-            if (written != count) {
-                result = -EIO;
-                break;
-            }
-            if (count == 0)
-                break;
-            done += written;
-        }
-    }
-    user_page_put(page);
-    shared_page_drop(ip, offset);
+    u64 delta = va - s->begin;
+    usize mapped = delta >= s->length ? 0 : s->length - delta;
+    usize limit = offset + MIN(mapped, (usize)PAGE_SIZE);
+    unalertable_acquire_sleeplock(&ip->write_lock);
+    int result = shared_page_sync_one_locked(ip, offset, limit);
+    release_sleeplock(&ip->write_lock);
     return result;
 }
 
@@ -869,8 +958,11 @@ int unmap_page(struct pgdir *pd, struct section *s, u64 va)
 
     void *page = (void *)P2K(PTE_ADDRESS(*pte));
     if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
-        s->fp != NULL && shared_page_sync(s, va) != 0)
-        return -EIO;
+        s->fp != NULL) {
+        int ret = shared_page_sync(s, va);
+        if (ret != 0)
+            return ret;
+    }
     if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) && s->fp != NULL)
         shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
     user_page_put(page);

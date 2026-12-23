@@ -163,14 +163,10 @@ static int sync_fd(int fd)
     if (!regular)
         return -EINVAL;
 
-    /* Wait for any regular-file writer on this inode to complete its end_op. */
-    unalertable_acquire_sleeplock(&f->ip->write_lock);
-    release_sleeplock(&f->ip->write_lock);
-
-    /* All current FS mutations checkpoint before returning. The teaching
-     * block device has no flush command, so there is no pending home-cache
-     * state here to submit. */
-    return 0;
+    /* Flush dirty MAP_SHARED aliases, including mappings in other processes.
+     * The cache transaction checkpoints before return; this teaching block
+     * device has no separate hardware flush command. */
+    return shared_page_sync_inode(f->ip);
 }
 
 define_syscall(fsync, int fd)
@@ -186,14 +182,25 @@ define_syscall(fdatasync, int fd)
 int truncate_open_inode(Inode *ip, usize size)
 {
     unalertable_acquire_sleeplock(&ip->write_lock);
+    unalertable_acquire_sleeplock(&ip->lock);
+    usize old_size = ip->entry.num_bytes;
+    release_sleeplock(&ip->lock);
+
+    int ret = shared_page_sync_inode_locked(ip, MIN(old_size, size));
+    if (ret != 0) {
+        release_sleeplock(&ip->write_lock);
+        return ret;
+    }
     OpContext ctx;
     bcache.begin_op(&ctx);
     inodes.lock(ip);
-    int ret = ip->entry.type == INODE_REGULAR
-                  ? inodes.truncate(&ctx, ip, size)
-                  : -EINVAL;
+    ret = ip->entry.type == INODE_REGULAR
+              ? inodes.truncate(&ctx, ip, size)
+              : -EINVAL;
     inodes.unlock(ip);
     bcache.end_op(&ctx);
+    if (ret == 0)
+        shared_page_truncate(ip, old_size, size);
     release_sleeplock(&ip->write_lock);
     return ret;
 }

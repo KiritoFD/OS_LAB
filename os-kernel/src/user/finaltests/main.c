@@ -10,10 +10,12 @@
 #include <sys/mman.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #define TEST_PIPE_SIZE 4096
+#define TEST_PAGE_SIZE 4096
 
 _Static_assert(sizeof(struct os_stats_v1) == 280, "os_stats_v1 ABI size");
 _Static_assert(offsetof(struct os_stats_v1, page_total) == 8,
@@ -218,6 +220,91 @@ static int case_io_pread_pwrite_offset(void)
     ok = lseek(fd, 0, SEEK_SET) == 0 && read(fd, data, 4) == 4 &&
          memcmp(data, "abZd", 4) == 0 && ok;
     close(fd);
+    unlink(path);
+    return ok ? 0 : 1;
+}
+
+static int case_io_lazy_vector_pipe(void)
+{
+    static const char payload[] = "vector-data";
+    static const char path[] = "lazyvec";
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_WRONLY, 0600);
+    if (fd < 0 || write(fd, payload, sizeof(payload) - 1) !=
+                      (ssize_t)(sizeof(payload) - 1))
+        return 1;
+    close(fd);
+
+    unsigned char *read_buffer = mmap(NULL, 2 * TEST_PAGE_SIZE,
+                                      PROT_READ | PROT_WRITE,
+                                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    int read_fd = open(path, O_RDONLY);
+    if (read_buffer == MAP_FAILED || read_fd < 0) {
+        if (read_buffer != MAP_FAILED)
+            munmap(read_buffer, 2 * TEST_PAGE_SIZE);
+        if (read_fd >= 0)
+            close(read_fd);
+        unlink(path);
+        return 1;
+    }
+    unsigned char *file_buffer = mmap(NULL, TEST_PAGE_SIZE, PROT_READ, MAP_PRIVATE,
+                                      read_fd, 0);
+    if (file_buffer == MAP_FAILED) {
+        close(read_fd);
+        munmap(read_buffer, 2 * TEST_PAGE_SIZE);
+        unlink(path);
+        return 1;
+    }
+    struct iovec read_iov[] = {
+        {.iov_base = read_buffer + TEST_PAGE_SIZE - 3, .iov_len = 3},
+        {.iov_base = read_buffer + TEST_PAGE_SIZE, .iov_len = sizeof(payload) - 4},
+    };
+    ssize_t read_count = readv(read_fd, read_iov, 2);
+    close(read_fd);
+    if (read_count != (ssize_t)(sizeof(payload) - 1) ||
+        memcmp(read_buffer + TEST_PAGE_SIZE - 3, payload, sizeof(payload) - 1) != 0) {
+        munmap(file_buffer, TEST_PAGE_SIZE);
+        munmap(read_buffer, 2 * TEST_PAGE_SIZE);
+        unlink(path);
+        return 1;
+    }
+    int pipefd[2];
+    if (pipe(pipefd) != 0) {
+        munmap(file_buffer, TEST_PAGE_SIZE);
+        munmap(read_buffer, 2 * TEST_PAGE_SIZE);
+        unlink(path);
+        return 1;
+    }
+    struct iovec write_iov[] = {
+        {.iov_base = file_buffer, .iov_len = 4},
+        {.iov_base = file_buffer + 4, .iov_len = sizeof(payload) - 5},
+    };
+    ssize_t write_count = writev(pipefd[1], write_iov, 2);
+    unsigned char *pipe_buffer = mmap(NULL, 2 * TEST_PAGE_SIZE,
+                                      PROT_READ | PROT_WRITE,
+                                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (pipe_buffer == MAP_FAILED) {
+        close(pipefd[0]);
+        close(pipefd[1]);
+        munmap(file_buffer, TEST_PAGE_SIZE);
+        munmap(read_buffer, 2 * TEST_PAGE_SIZE);
+        unlink(path);
+        return 1;
+    }
+    struct iovec pipe_iov[] = {
+        {.iov_base = pipe_buffer + TEST_PAGE_SIZE - 2, .iov_len = 2},
+        {.iov_base = pipe_buffer + TEST_PAGE_SIZE, .iov_len = sizeof(payload) - 3},
+    };
+    ssize_t pipe_count = readv(pipefd[0], pipe_iov, 2);
+    int ok = write_count == (ssize_t)(sizeof(payload) - 1) &&
+             pipe_count == (ssize_t)(sizeof(payload) - 1) &&
+             memcmp(pipe_buffer + TEST_PAGE_SIZE - 2, payload,
+                    sizeof(payload) - 1) == 0;
+    close(pipefd[0]);
+    close(pipefd[1]);
+    munmap(pipe_buffer, 2 * TEST_PAGE_SIZE);
+    munmap(file_buffer, TEST_PAGE_SIZE);
+    munmap(read_buffer, 2 * TEST_PAGE_SIZE);
     unlink(path);
     return ok ? 0 : 1;
 }
@@ -642,6 +729,170 @@ static int case_fs_unlink_open(void)
     return ok ? 0 : 1;
 }
 
+static int case_fs_shared_truncate_coherence(void)
+{
+    static const char path[] = "maptrunc";
+    unsigned char *initial = malloc(TEST_PAGE_SIZE);
+    if (initial == NULL)
+        return 1;
+    memset(initial, 'A', TEST_PAGE_SIZE);
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (fd < 0 || write(fd, initial, TEST_PAGE_SIZE) != TEST_PAGE_SIZE) {
+        if (fd >= 0)
+            close(fd);
+        free(initial);
+        unlink(path);
+        return 1;
+    }
+    free(initial);
+
+    unsigned char *first = mmap(NULL, TEST_PAGE_SIZE, PROT_READ | PROT_WRITE,
+                                MAP_SHARED, fd, 0);
+    unsigned char *alias = mmap(NULL, TEST_PAGE_SIZE, PROT_READ | PROT_WRITE,
+                                MAP_SHARED, fd, 0);
+    if (first == MAP_FAILED || alias == MAP_FAILED) {
+        if (first != MAP_FAILED)
+            munmap(first, TEST_PAGE_SIZE);
+        if (alias != MAP_FAILED)
+            munmap(alias, TEST_PAGE_SIZE);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+
+    first[TEST_PAGE_SIZE - 1] = 'Z';
+    int ok = alias[TEST_PAGE_SIZE - 1] == 'Z' && fsync(fd) == 0;
+    if (ftruncate(fd, 128) != 0)
+        ok = 0;
+    if (first[0] != 'A' || alias[0] != 'A' ||
+        first[TEST_PAGE_SIZE - 1] != 0 || alias[TEST_PAGE_SIZE - 1] != 0)
+        ok = 0;
+    if (ftruncate(fd, TEST_PAGE_SIZE) != 0 ||
+        first[TEST_PAGE_SIZE - 1] != 0 || alias[TEST_PAGE_SIZE - 1] != 0)
+        ok = 0;
+
+    unsigned char byte = 0xff;
+    if (pread(fd, &byte, 1, TEST_PAGE_SIZE - 1) != 1 || byte != 0)
+        ok = 0;
+    if (unlink(path) != 0)
+        ok = 0;
+    int replacement = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (replacement < 0 || write(replacement, "N", 1) != 1 ||
+        first[0] != 'A' || alias[0] != 'A')
+        ok = 0;
+    if (replacement >= 0)
+        close(replacement);
+    close(fd);
+    if (munmap(first, TEST_PAGE_SIZE) != 0 ||
+        munmap(alias, TEST_PAGE_SIZE) != 0)
+        ok = 0;
+    unlink(path);
+    return ok ? 0 : 1;
+}
+
+static int case_fs_shared_fsync_inode(void)
+{
+    static const char path[] = "shared-fsync";
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (fd < 0 || write(fd, "A", 1) != 1) {
+        if (fd >= 0)
+            close(fd);
+        unlink(path);
+        return 1;
+    }
+    int go[2], ready[2], done[2];
+    if (pipe(go) != 0) {
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    if (pipe(ready) != 0) {
+        close(go[0]);
+        close(go[1]);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    if (pipe(done) != 0) {
+        close(go[0]);
+        close(go[1]);
+        close(ready[0]);
+        close(ready[1]);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    char *mapping = mmap(NULL, TEST_PAGE_SIZE, PROT_READ | PROT_WRITE,
+                         MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED || mapping[0] != 'A') {
+        if (mapping != MAP_FAILED)
+            munmap(mapping, TEST_PAGE_SIZE);
+        close(go[0]); close(go[1]);
+        close(ready[0]); close(ready[1]);
+        close(done[0]); close(done[1]);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+
+    int child = fork();
+    if (child < 0) {
+        munmap(mapping, TEST_PAGE_SIZE);
+        close(fd);
+        close(go[0]); close(go[1]);
+        close(ready[0]); close(ready[1]);
+        close(done[0]); close(done[1]);
+        unlink(path);
+        return 1;
+    }
+    if (child == 0) {
+        close(go[1]);
+        close(ready[0]);
+        close(done[1]);
+        char signal;
+        if (read(go[0], &signal, 1) != 1)
+            _exit(1);
+        mapping[0] = 'C';
+        if (write(ready[1], "r", 1) != 1 ||
+            read(done[0], &signal, 1) != 1 ||
+            munmap(mapping, TEST_PAGE_SIZE) != 0)
+            _exit(1);
+        _exit(0);
+    }
+
+    close(go[0]);
+    close(ready[1]);
+    close(done[0]);
+    int ok = munmap(mapping, TEST_PAGE_SIZE) == 0;
+    if (write(go[1], "g", 1) != 1)
+        ok = 0;
+    char signal;
+    struct os_stats_v1 before = {0}, after = {0};
+    bool child_ready = read(ready[0], &signal, 1) == 1;
+    if (!child_ready ||
+        syscall(501, OS_STATS_VERSION, &before, sizeof(before)) != 0 ||
+        fsync(fd) != 0 ||
+        syscall(501, OS_STATS_VERSION, &after, sizeof(after)) != 0 ||
+        after.log_commits <= before.log_commits)
+        ok = 0;
+    char value = 0;
+    if (pread(fd, &value, 1, 0) != 1 || value != 'C')
+        ok = 0;
+    if (child_ready && write(done[1], "d", 1) != 1)
+        ok = 0;
+    int status = -1;
+    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0)
+        ok = 0;
+    close(go[1]);
+    close(ready[0]);
+    close(done[1]);
+    close(fd);
+    unlink(path);
+    return ok ? 0 : 1;
+}
+
 static int run_program(char *const argv[])
 {
     int child = fork();
@@ -777,6 +1028,7 @@ static const struct test_case cases[] = {
     {"path-dot-parent", "path", case_path_dot_and_parent},
     {"io-zero-length", "io", case_io_zero_length},
     {"io-pread-pwrite-offset", "io", case_io_pread_pwrite_offset},
+    {"io-lazy-vector-pipe", "io", case_io_lazy_vector_pipe},
     {"fs-truncate-zero-growth", "fs", case_fs_truncate_zero_growth},
     {"pipe-nonblock-empty", "pipe", case_pipe_nonblock_empty},
     {"pipe-nonblock-full", "pipe", case_pipe_nonblock_full},
@@ -790,6 +1042,8 @@ static const struct test_case cases[] = {
     {"exec-argv-env-cloexec", "exec", case_exec_argv_env_cloexec},
     {"course-exec-exit-status", "course", case_exec_course_programs},
     {"fs-unlink-open", "fs", case_fs_unlink_open},
+    {"fs-shared-truncate-coherence", "fs", case_fs_shared_truncate_coherence},
+    {"fs-shared-fsync-inode", "fs", case_fs_shared_fsync_inode},
     {"poll-pipe-ready", "poll", case_poll_pipe_ready},
     {"poll-pipe-hup", "poll", case_poll_pipe_hup},
     {"poll-invalid-fd", "poll", case_poll_invalid_fd},
