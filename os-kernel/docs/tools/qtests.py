@@ -68,7 +68,8 @@ FAMILIES = {
     "exec": ("exec-argv-env-cloexec", "exec-failure-preserves-fd"),
     "course": ("course-exec-exit-status",),
     "fs": ("fs-unlink-open", "fs-truncate-zero-growth"),
-    "poll": ("poll-pipe-ready", "poll-pipe-hup"),
+    "poll": ("poll-pipe-ready", "poll-pipe-hup", "poll-invalid-fd",
+             "ioctl-console-winsize"),
     "tools": ("tools-commands",),
     "pressure": ("pressure-resources-1000",),
 }

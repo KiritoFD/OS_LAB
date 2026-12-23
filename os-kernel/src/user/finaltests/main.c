@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -710,6 +711,33 @@ static int case_poll_pipe_ready(void)
     return ok ? 0 : 1;
 }
 
+static int case_poll_invalid_fd(void)
+{
+    struct pollfd item = {.fd = 63, .events = POLLIN, .revents = 0};
+    if (poll(&item, 1, 0) != 1 || (item.revents & POLLNVAL) == 0)
+        return 1;
+    item.fd = -1;
+    item.revents = 0;
+    return poll(&item, 1, 0) == 0 && item.revents == 0 ? 0 : 1;
+}
+
+static int case_ioctl_console_winsize(void)
+{
+    struct winsize ws = {0};
+    int fd = open("console", O_RDWR);
+    if (fd < 0 || ioctl(fd, TIOCGWINSZ, &ws) != 0 ||
+        ws.ws_row != 24 || ws.ws_col != 80) {
+        if (fd >= 0)
+            close(fd);
+        return 1;
+    }
+    errno = 0;
+    int invalid = ioctl(fd, 0x7fffffff, &ws);
+    int saved_errno = errno;
+    close(fd);
+    return invalid == -1 && saved_errno == ENOTTY ? 0 : 1;
+}
+
 static int case_pressure_resources(void)
 {
     for (int iteration = 0; iteration < 1000; iteration++) {
@@ -764,6 +792,8 @@ static const struct test_case cases[] = {
     {"fs-unlink-open", "fs", case_fs_unlink_open},
     {"poll-pipe-ready", "poll", case_poll_pipe_ready},
     {"poll-pipe-hup", "poll", case_poll_pipe_hup},
+    {"poll-invalid-fd", "poll", case_poll_invalid_fd},
+    {"ioctl-console-winsize", "poll", case_ioctl_console_winsize},
     {"exec-failure-preserves-fd", "exec", case_exec_failure_preserves_fd},
     {"pressure-resources-1000", "pressure", case_pressure_resources},
     {"tools-commands", "tools", case_tools_commands},
