@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/syscall.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -21,6 +22,7 @@ void shared_mmap_test();
 void heap_test();
 static void syscall_output_cow_test(void);
 static void vm_bonus_test(void);
+static void shared_truncate_whole_page_fault_test(void);
 void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
@@ -238,7 +240,7 @@ static void vm_bonus_test(void)
         err("DONTNEED did not restore a resident physical page");
 
     char *shared = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
-                        MAP_SHARED, fd, 0);
+                         MAP_SHARED, fd, 0);
     if (shared == MAP_FAILED)
         err("map shared file for msync");
     char *shared_alias = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
@@ -263,12 +265,14 @@ static void vm_bonus_test(void)
         shared_alias[PGSIZE - 1] != 0)
         err("truncate growth exposed discarded shared-file bytes");
     int trunc_fd = open(path, O_RDWR | O_TRUNC);
-    if (trunc_fd < 0 || shared[0] != 0 || shared[1] != 0 ||
-        shared[PGSIZE - 1] != 0 || shared_alias[PGSIZE - 1] != 0)
-        err("O_TRUNC did not clear live shared aliases");
+    if (trunc_fd < 0)
+        err("O_TRUNC shared backing");
     close(trunc_fd);
     if (ftruncate(fd, PGSIZE) != 0)
         err("regrow after O_TRUNC");
+    if (shared[0] != 0 || shared[1] != 0 || shared[PGSIZE - 1] != 0 ||
+        shared_alias[PGSIZE - 1] != 0)
+        err("O_TRUNC regrowth exposed stale shared aliases");
     shared[PGSIZE - 1] = 'Q';
     if (truncate(path, 2) != 0 || shared[PGSIZE - 1] != 0 ||
         truncate(path, PGSIZE) != 0 || shared[PGSIZE - 1] != 0)
@@ -485,8 +489,51 @@ static void vm_bonus_test(void)
     close(fd);
     unlink(path);
     unlink("mmap.vm-copy");
+    shared_truncate_whole_page_fault_test();
     printf("vm_memory_boundary_checks: OK\n");
     printf("vm_bonus_test: OK\n");
+}
+
+static void shared_truncate_whole_page_fault_test(void)
+{
+    const char *path = "mapfault";
+    char page[PGSIZE];
+    memset(page, 'T', sizeof(page));
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR);
+    if (fd < 0 || write(fd, page, sizeof(page)) != (ssize_t)sizeof(page)) {
+        if (fd >= 0)
+            close(fd);
+        unlink(path);
+        err("create whole-page truncate backing");
+    }
+    if (write(fd, page, sizeof(page)) != (ssize_t)sizeof(page)) {
+        close(fd);
+        unlink(path);
+        err("extend whole-page truncate backing");
+    }
+    char *mapping = mmap(NULL, 2 * PGSIZE, PROT_READ | PROT_WRITE,
+                         MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED || mapping[PGSIZE] != 'T')
+        err("fault whole-page shared mapping");
+    int child = fork();
+    if (child < 0)
+        err("fork whole-page truncate fault");
+    if (child == 0) {
+        if (ftruncate(fd, PGSIZE) != 0)
+            exit(1);
+        volatile char value = mapping[PGSIZE];
+        (void)value;
+        exit(0);
+    }
+    int status = -1;
+    int waited = waitpid(child, &status, 0);
+    if (waited != child || !child_failed(status))
+        err("resident shared page beyond EOF remained accessible");
+    if (munmap(mapping, 2 * PGSIZE) != 0)
+        err("unmap whole-page truncate mapping");
+    close(fd);
+    unlink(path);
 }
 
 void err(char *why)

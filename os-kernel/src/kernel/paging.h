@@ -78,7 +78,8 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end);
 int unmap_page(struct pgdir *pd, struct section *s, u64 va);
 
 /* Registry operations used when a MAP_SHARED page is inherited by fork. */
-int shared_page_hold(Inode *ip, u64 offset, void *page);
+int shared_page_hold(Inode *ip, u64 offset, void *page,
+                     struct pgdir *pd, u64 va);
 void shared_page_read(Inode *ip, u64 offset, void *buf, usize len);
 void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len,
                        usize old_size);

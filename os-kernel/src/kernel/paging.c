@@ -18,6 +18,13 @@
 #include <kernel/sched.h>
 
 #define DATA_ABORT_WNR (1ull << 6)
+struct shared_alias {
+    struct pgdir *pd;
+    u64 va;
+    void *page;
+    struct shared_alias *next;
+};
+
 struct shared_page {
     /* The mapping's File reference keeps this cached Inode alive. Numeric
      * inode numbers are reusable after unlink/reclaim and are not a stable
@@ -27,6 +34,7 @@ struct shared_page {
     void *page;
     u32 refs;
     bool dirty;
+    struct shared_alias *aliases;
     struct shared_page *next;
 };
 
@@ -55,7 +63,8 @@ static volatile u64 vm_file_faults;
 static volatile u64 vm_mappings_live;
 static volatile u64 vm_shared_pages_live;
 
-static int shared_page_get(Inode *ip, u64 offset, void **result);
+static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
+                           void **result);
 static int shared_page_pin(Inode *ip, u64 offset, void **page, bool *dirty);
 int shared_page_sync_inode_locked(Inode *ip, usize limit);
 static int shared_page_writeback_error;
@@ -128,23 +137,44 @@ static struct shared_page *shared_page_find_locked(Inode *ip, u64 offset)
     return NULL;
 }
 
-int shared_page_hold(Inode *ip, u64 offset, void *page)
+int shared_page_hold(Inode *ip, u64 offset, void *page,
+                     struct pgdir *pd, u64 va)
 {
+    unalertable_acquire_sleeplock(&ip->write_lock);
+    struct shared_alias *alias = kalloc(sizeof(*alias));
+    if (alias == NULL) {
+        release_sleeplock(&ip->write_lock);
+        return -ENOMEM;
+    }
+    alias->pd = pd;
+    alias->va = va;
+    alias->page = page;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
     if (sp == NULL || sp->page != page) {
         release_spinlock(&shared_page_lock);
+        kfree(alias);
+        release_sleeplock(&ip->write_lock);
         return -1;
     }
     sp->refs++;
+    alias->next = sp->aliases;
+    sp->aliases = alias;
     release_spinlock(&shared_page_lock);
     if (user_page_dup(page) == NULL) {
         acquire_spinlock(&shared_page_lock);
         ASSERT(sp->refs > 0);
         sp->refs--;
+        struct shared_alias **link = &sp->aliases;
+        while (*link != alias)
+            link = &(*link)->next;
+        *link = alias->next;
         release_spinlock(&shared_page_lock);
+        kfree(alias);
+        release_sleeplock(&ip->write_lock);
         return -1;
     }
+    release_sleeplock(&ip->write_lock);
     return 0;
 }
 
@@ -202,6 +232,7 @@ void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len,
 static void shared_page_drop(Inode *ip, u64 offset)
 {
     struct shared_page *dead = NULL;
+    struct shared_alias *dead_aliases = NULL;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
     if (sp != NULL) {
@@ -212,33 +243,93 @@ static void shared_page_drop(Inode *ip, u64 offset)
                 link = &(*link)->next;
             *link = sp->next;
             dead = sp;
+            dead_aliases = sp->aliases;
+            sp->aliases = NULL;
             __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
         }
     }
     release_spinlock(&shared_page_lock);
     if (dead != NULL)
         user_page_put(dead->page);
+    while (dead_aliases != NULL) {
+        struct shared_alias *next = dead_aliases->next;
+        kfree(dead_aliases);
+        dead_aliases = next;
+    }
     kfree(dead);
 }
 
+static void shared_page_alias_drop(Inode *ip, u64 offset,
+                                   struct pgdir *pd, u64 va)
+{
+    unalertable_acquire_sleeplock(&ip->write_lock);
+    struct shared_page *dead = NULL;
+    struct shared_alias *alias = NULL;
+    acquire_spinlock(&shared_page_lock);
+    struct shared_page *sp = shared_page_find_locked(ip, offset);
+    if (sp != NULL) {
+        struct shared_alias **link = &sp->aliases;
+        while (*link != NULL && ((*link)->pd != pd || (*link)->va != va))
+            link = &(*link)->next;
+        if (*link != NULL) {
+            alias = *link;
+            *link = alias->next;
+            ASSERT(sp->refs > 0);
+            if (--sp->refs == 0) {
+                struct shared_page **page_link = &shared_pages;
+                while (*page_link != sp)
+                    page_link = &(*page_link)->next;
+                *page_link = sp->next;
+                dead = sp;
+                __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+            }
+        }
+    }
+    release_spinlock(&shared_page_lock);
+    kfree(alias);
+    if (dead != NULL) {
+        user_page_put(dead->page);
+        kfree(dead);
+    }
+    release_sleeplock(&ip->write_lock);
+}
+
 /* Return a shared file page with one additional mapping reference. */
-static int shared_page_get(Inode *ip, u64 offset, void **result)
+static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
+                           void **result)
 {
     /* Serialize the cache-miss read through publication against pwrite and
      * truncate. Otherwise an old disk read can be published after an update
      * has already scanned the shared-page registry. */
     unalertable_acquire_sleeplock(&ip->write_lock);
+    struct shared_alias *alias = kalloc(sizeof(*alias));
+    if (alias == NULL) {
+        release_sleeplock(&ip->write_lock);
+        return -1;
+    }
+    alias->pd = pd;
+    alias->va = va;
+    alias->page = NULL;
+    alias->next = NULL;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
     if (sp != NULL) {
         void *page = sp->page;
         sp->refs++;
+        alias->page = page;
+        alias->next = sp->aliases;
+        sp->aliases = alias;
         release_spinlock(&shared_page_lock);
         if (user_page_dup(page) == NULL) {
             acquire_spinlock(&shared_page_lock);
             ASSERT(sp->refs > 0);
             sp->refs--;
+            struct shared_alias **link = &sp->aliases;
+            while (*link != alias)
+                link = &(*link)->next;
+            *link = alias->next;
             release_spinlock(&shared_page_lock);
+            kfree(alias);
             release_sleeplock(&ip->write_lock);
             return -1;
         }
@@ -250,6 +341,7 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
 
     void *page = user_page_alloc(true);
     if (page == NULL) {
+        kfree(alias);
         release_sleeplock(&ip->write_lock);
         return -1;
     }
@@ -257,6 +349,7 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     if (offset >= ip->entry.num_bytes) {
         release_sleeplock(&ip->lock);
         user_page_put(page);
+        kfree(alias);
         release_sleeplock(&ip->write_lock);
         return -1;
     }
@@ -269,12 +362,14 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     struct shared_page *candidate = kalloc(sizeof(*candidate));
     if (candidate == NULL) {
         user_page_put(page);
+        kfree(alias);
         release_sleeplock(&ip->write_lock);
         return -1;
     }
     if (user_page_dup(page) == NULL) {
         user_page_put(page);
         kfree(candidate);
+        kfree(alias);
         release_sleeplock(&ip->write_lock);
         return -1;
     }
@@ -284,6 +379,9 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
         /* Another CPU populated the same file page while we were reading. */
         void *winner = sp->page;
         sp->refs++;
+        alias->page = winner;
+        alias->next = sp->aliases;
+        sp->aliases = alias;
         release_spinlock(&shared_page_lock);
         kfree(candidate);
         user_page_put(page);
@@ -292,7 +390,12 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
             acquire_spinlock(&shared_page_lock);
             ASSERT(sp->refs > 0);
             sp->refs--;
+            struct shared_alias **link = &sp->aliases;
+            while (*link != alias)
+                link = &(*link)->next;
+            *link = alias->next;
             release_spinlock(&shared_page_lock);
+            kfree(alias);
             release_sleeplock(&ip->write_lock);
             return -1;
         }
@@ -306,6 +409,8 @@ static int shared_page_get(Inode *ip, u64 offset, void **result)
     sp->page = page;
     sp->refs = 1;
     sp->dirty = false;
+    sp->aliases = alias;
+    alias->page = page;
     sp->next = shared_pages;
     shared_pages = sp;
     __atomic_add_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
@@ -524,16 +629,67 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
     if (ip == NULL || old_size == new_size)
         return;
     usize boundary = MIN(old_size, new_size);
+    usize revoke_from = (new_size + PAGE_SIZE - 1) & ~(usize)(PAGE_SIZE - 1);
+    struct shared_page *dead_pages = NULL;
+    struct shared_alias *dead_aliases = NULL;
+    bool revoked = false;
     acquire_spinlock(&shared_page_lock);
-    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
-        if (sp->inode != ip)
+    for (struct shared_page *sp = shared_pages; sp != NULL; ) {
+        struct shared_page *next_sp = sp->next;
+        if (sp->inode != ip) {
+            sp = next_sp;
             continue;
-        if (sp->offset + PAGE_SIZE <= boundary)
+        }
+        if (sp->offset + PAGE_SIZE <= boundary) {
+            sp = next_sp;
             continue;
+        }
         usize from = sp->offset < boundary ? boundary - sp->offset : 0;
         memset((u8 *)sp->page + from, 0, PAGE_SIZE - from);
+        if (new_size >= old_size || sp->offset < revoke_from) {
+            sp = next_sp;
+            continue;
+        }
+        struct shared_alias **link = &sp->aliases;
+        while (*link != NULL) {
+            struct shared_alias *alias = *link;
+            PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
+            if (pte != NULL && (*pte & PTE_VALID)) {
+                *pte = 0;
+                revoked = true;
+            }
+            *link = alias->next;
+            alias->next = dead_aliases;
+            dead_aliases = alias;
+            ASSERT(sp->refs > 0);
+            sp->refs--;
+        }
+        if (sp->refs == 0) {
+            struct shared_page **page_link = &shared_pages;
+            while (*page_link != sp)
+                page_link = &(*page_link)->next;
+            *page_link = sp->next;
+            sp->next = dead_pages;
+            dead_pages = sp;
+            __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
+        }
+        sp = next_sp;
     }
     release_spinlock(&shared_page_lock);
+    while (dead_aliases != NULL) {
+        struct shared_alias *next = dead_aliases->next;
+        user_page_put(dead_aliases->page);
+        kfree(dead_aliases);
+        dead_aliases = next;
+    }
+    while (dead_pages != NULL) {
+        struct shared_page *next = dead_pages->next;
+        user_page_put(dead_pages->page);
+        kfree(dead_pages);
+        dead_pages = next;
+    }
+    if (revoked)
+        arch_tlbi_vmalle1is();
 }
 
 static bool section_allows(const struct section *s, unsigned access)
@@ -595,7 +751,8 @@ int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access)
     if (s->flags & ST_FILE) {
         u64 offset = s->offset + (page_va - s->begin);
         if (shared_file) {
-            if (s->fp == NULL || shared_page_get(s->fp->ip, offset, &page) != 0)
+            if (s->fp == NULL ||
+                shared_page_get(s->fp->ip, offset, pd, page_va, &page) != 0)
                 return -1;
         } else {
             if (s->fp == NULL)
@@ -993,7 +1150,7 @@ int unmap_page(struct pgdir *pd, struct section *s, u64 va)
         }
     }
     if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) && s->fp != NULL)
-        shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
+        shared_page_alias_drop(s->fp->ip, s->offset + (va - s->begin), pd, va);
     user_page_put(page);
     *pte = 0;
     return 0;
@@ -1064,10 +1221,10 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end)
             PTEntriesPtr pte = get_pte(pd, va, false);
             if (pte != NULL && (*pte & PTE_VALID)) {
                 void *page = (void *)P2K(PTE_ADDRESS(*pte));
-                if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) &&
-                    s->fp != NULL)
-                    shared_page_drop(s->fp->ip,
-                                     s->offset + (va - s->begin));
+                    if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) &&
+                        s->fp != NULL)
+                    shared_page_alias_drop(s->fp->ip,
+                                           s->offset + (va - s->begin), pd, va);
                 user_page_put(page);
                 *pte = 0;
                 prune_empty_tables(pd, va);
@@ -1101,8 +1258,9 @@ void free_sections(struct pgdir *pd)
                     void *page = (void *)P2K(PTE_ADDRESS(*pte));
                     if ((s->flags & (ST_FILE | ST_SHARED)) ==
                             (ST_FILE | ST_SHARED) && s->fp != NULL)
-                        shared_page_drop(s->fp->ip,
-                                         s->offset + va - s->begin);
+                        shared_page_alias_drop(s->fp->ip,
+                                               s->offset + va - s->begin,
+                                               pd, va);
                     user_page_put(page);
                     *pte = 0;
                 }
@@ -1123,7 +1281,7 @@ static void discard_page(struct pgdir *pd, struct section *s, u64 va)
     void *page = (void *)P2K(PTE_ADDRESS(*pte));
     if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
         s->fp != NULL)
-        shared_page_drop(s->fp->ip, s->offset + (va - s->begin));
+        shared_page_alias_drop(s->fp->ip, s->offset + (va - s->begin), pd, va);
     user_page_put(page);
     *pte = 0;
 }

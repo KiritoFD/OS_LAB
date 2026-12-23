@@ -791,6 +791,51 @@ static int case_fs_shared_truncate_coherence(void)
     return ok ? 0 : 1;
 }
 
+static int case_fs_truncate_whole_page_fault(void)
+{
+    static const char path[] = "mapfault";
+    unsigned char page[TEST_PAGE_SIZE];
+    memset(page, 'P', sizeof(page));
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (fd < 0 || write(fd, page, sizeof(page)) != (ssize_t)sizeof(page) ||
+        write(fd, page, sizeof(page)) != (ssize_t)sizeof(page)) {
+        if (fd >= 0)
+            close(fd);
+        unlink(path);
+        return 1;
+    }
+    unsigned char *mapping = mmap(NULL, 2 * TEST_PAGE_SIZE,
+                                  PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) {
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    volatile unsigned char second = mapping[TEST_PAGE_SIZE];
+    int child = fork();
+    if (child < 0)
+        return 1;
+    if (child == 0) {
+        if (ftruncate(fd, TEST_PAGE_SIZE) != 0)
+            _exit(1);
+        volatile unsigned char value = mapping[TEST_PAGE_SIZE];
+        (void)value;
+        _exit(0);
+    }
+    int status = -1;
+    int ok = waitpid(child, &status, 0) == child &&
+             (WIFSIGNALED(status) ||
+              (WIFEXITED(status) && WEXITSTATUS(status) != 0));
+    if (!ok)
+        ok = ftruncate(fd, TEST_PAGE_SIZE) == 0;
+    (void)second;
+    munmap(mapping, 2 * TEST_PAGE_SIZE);
+    close(fd);
+    unlink(path);
+    return ok ? 0 : 1;
+}
+
 static int case_fs_shared_fsync_inode(void)
 {
     static const char path[] = "shared-fsync";
@@ -1134,6 +1179,7 @@ static const struct test_case cases[] = {
     {"course-exec-exit-status", "course", case_exec_course_programs},
     {"fs-unlink-open", "fs", case_fs_unlink_open},
     {"fs-shared-truncate-coherence", "fs", case_fs_shared_truncate_coherence},
+    {"fs-truncate-whole-page-fault", "fs", case_fs_truncate_whole_page_fault},
     {"fs-shared-fsync-inode", "fs", case_fs_shared_fsync_inode},
     {"fs-shared-fsync-enospc", "fs", case_fs_shared_fsync_enospc},
     {"poll-pipe-ready", "poll", case_poll_pipe_ready},

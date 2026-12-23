@@ -580,7 +580,7 @@ int proc_getppid()
 extern void user_entry_trampoline();
 
 static int copy_page_table(PTEntriesPtr src, PTEntriesPtr dst, int level,
-                           u64 va, struct pgdir *from)
+                           u64 va, struct pgdir *from, struct pgdir *to)
 {
     for (int i = 0; i < N_PTE_PER_TABLE; i++) {
         PTEntry pte = src[i];
@@ -596,7 +596,7 @@ static int copy_page_table(PTEntriesPtr src, PTEntriesPtr dst, int level,
             memset(next, 0, PAGE_SIZE);
             dst[i] = K2P(next) | PTE_TABLE;
             if (copy_page_table((PTEntriesPtr)P2K(PTE_ADDRESS(pte)), next,
-                                level + 1, child_va, from) != 0)
+                                level + 1, child_va, from, to) != 0)
                 return -1;
             continue;
         }
@@ -609,7 +609,8 @@ static int copy_page_table(PTEntriesPtr src, PTEntriesPtr dst, int level,
             /* The permanent zero page has no mutable user reference. */
         } else if (shared_file) {
             if (shared_page_hold(s->fp->ip,
-                                 s->offset + (child_va - s->begin), page) != 0)
+                                 s->offset + (child_va - s->begin), page,
+                                 to, child_va) != 0)
                 return -1;
         } else if (user_page_dup(page) == NULL) {
             return -1;
@@ -634,7 +635,7 @@ static int copy_proc_pages(struct pgdir *from, struct pgdir *to)
         return -1;
     memset(root, 0, PAGE_SIZE);
     to->pt = root;
-    int ret = copy_page_table(from->pt, root, 0, 0, from);
+    int ret = copy_page_table(from->pt, root, 0, 0, from, to);
     arch_tlbi_vmalle1is();
     return ret;
 }

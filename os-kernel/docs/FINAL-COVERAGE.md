@@ -62,7 +62,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D25 | A2 | Full user context/TLS/FP-SIMD isolation or documented equivalent | PASS |
 | D26 | A2/A3 | OOM/ENOSPC/invalid input failure recovery | NOT RUN |
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
-| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | IN PROGRESS: mapped truncate routes, EOF-gap extension coherence, unlink/path recreation isolation and live child mapping pass; inode-slot reuse and post-truncate whole-page fault remain (`head-51e621e-20261223T123522Z/extended-cpu4-guest.log`) |
+| D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | PASS for current source: stable inode identity, unlink/path recreation, truncate routes, EOF-gap coherence, fsync/ENOSPC, and resident whole-page-after-EOF PTE revocation with child fault and parent cleanup (`d28-final-clean-20261223T162604Z/guest.log`) |
 
 ## Bonus groups
 
@@ -97,7 +97,7 @@ requires these records plus the expected case IDs.
 | VM: `vm-anonymous-cow` | anonymous mapping zero-fill, fork isolation and munmap; course `mmaptest` also requires A1 marker for lazy buffers, cross-page preflight, mprotect, DONTNEED, msync, shared-anon fork, guard/NX, hole reuse and fixed mappings | `finaltests vm`; `qtests.py` requires `vm_bonus_test: OK` | PASS: registered cases and bonus marker observed |
 | Proc: `proc-wait-status` | WNOHANG, child exit code, repeated wait/ECHILD | `finaltests proc` | PASS: exact extended guest log |
 | Exec: `exec-argv-env-cloexec`, `exec-failure-preserves-fd` | argv/envp, non-CLOEXEC retention, CLOEXEC close, failed exec preserves old fd | `finaltests exec` | PASS: exact extended guest log |
-| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-shared-fsync-inode`, `fs-shared-fsync-enospc` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; descriptor extension after mapped writes beyond EOF; unlink/path recreation isolation; inode-wide `fsync`; `ENOSPC` from fsync/msync/munmap and retry | `finaltests fs`; `mmaptest` shared-file regression | PASS on exact commit `9ae6b9e`: `docs/logs/head-9ae6b9e-20261223T112402Z/extended-cpu4-guest.log` |
+| FS: `fs-unlink-open`, `fs-truncate-zero-growth`, `fs-shared-truncate-coherence`, `fs-truncate-whole-page-fault`, `fs-shared-fsync-inode`, `fs-shared-fsync-enospc` | open-unlink lifetime; `ftruncate`/`O_TRUNC`/path `truncate`; live alias shrink/regrow; descriptor extension after mapped writes beyond EOF; resident whole-page fault after shrink; unlink/path recreation isolation; inode-wide `fsync`; `ENOSPC` retry | `finaltests fs`; `mmaptest` shared-file regression | PASS on current source: `docs/logs/d28-final-clean-20261223T162604Z/guest.log` |
 | IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS on exact commit `9ae6b9e`: `docs/logs/head-9ae6b9e-20261223T112402Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
