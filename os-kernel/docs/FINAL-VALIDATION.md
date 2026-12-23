@@ -4,7 +4,7 @@ Each release claim below is tied to the exact integration commit and a raw log. 
 
 ## Current release evidence
 
-Current integration HEAD: `928ae2fe6659a13d6dd3df0079a5d670b0765c5a`.
+Current integration HEAD: `053628ad2eae2e03279a8c131ac265131d5dea5e`.
 
 The guest release images in the evidence directory were built at parent
 commit `1e466a3f802776344fbbcd679d7216613530ae3d`; the commits after it close
@@ -28,7 +28,7 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 
 | Gate | Command/profile | Commit | Log | Result |
 |---|---|---|---|---|
-| G00 | source audit + clean build | exact commit, native-WSL configure/libc/image builds; delivery audit | release build logs; `docs/logs/audit-928ae2f.log`; `docs/logs/capacity-1e466a3.log`; `docs/logs/harness-selftest-928ae2f.log` | PASS for current-HEAD audit, capacity, harness negatives and release builds; fresh-clone build exists at ancestor `dcd3094` |
+| G00 | source audit + clean build | exact commit, native-WSL configure/libc/image builds; delivery audit | release build logs; `docs/logs/audit-053628a.log`; `docs/logs/capacity-1e466a3.log`; `docs/logs/harness-selftest-053628a.log` | PASS for current-HEAD audit, capacity, harness negatives and release builds; fresh-clone build exists at ancestor `dcd3094` |
 | G01 | Lab0–Lab6 official serial gates | `bash scripts/verify.sh` | `docs/logs/lab-serial-20261222T222957Z-d52238b/` | PASS: Lab1 3/3, Lab2, Lab3, I/O/MBR, host cache/inode/file-table/file-I/O/bench/crash suites, and final official regression completed with exit 0 |
 | G02 | Final official QEMU suite | `QTEST_EXTENSIONS=0 python3 docs/tools/qtests.py` | `docs/logs/release-20261222T220017Z-1e466a3/official-qtest-*` | PASS |
 | G03 | D01–D28 + extension matrix | extended `qtests.py` registered families | `docs/logs/release-20261222T220017Z-1e466a3/extended-qtest-*` | PARTIAL: all registered families PASS; full D01–D28 matrix is not closed |
@@ -36,10 +36,10 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 | G05 | fault injection/resource/concurrency | host Mock suites plus guest pressure family | `docs/logs/host-fs-20261222T213002Z/` and exact extended qtest log | PARTIAL: pressure, host concurrency and crash-cut Mock evidence PASS; deterministic kernel fault-injection and full concurrency matrix pending |
 | G06 | crash/recovery independent images | host crash cuts plus guest raw-image crash cuts | `docs/logs/final-verify/host-mock-base/cache_crash_test.log` | PARTIAL: host crash cuts PASS; guest crash-cut/restart consistency pending |
 | G07 | 1/2/4 CPU profiles | exact extended qtests at CPU 1/2/4 | `docs/logs/release-20261222T220017Z-1e466a3/extended-cpu*.log` | PASS: exact final-source extended profiles passed at CPU 1, CPU 2 and CPU 4 with the explicit 180-second boot-ready timeout |
-| G08 | 30 Final + 10 image reuse | native-WSL repeat driver | `/tmp/os-lab-release-scale-20261222T230117Z/evidence/`; persistent retry `/tmp/os-lab-reuse-fix-20261222T231813Z/evidence/`; diagnostic `/tmp/os-lab-persistent-diagnostic-928ae2f/` | IN PROGRESS; 30-run series was terminated by its one-hour shell timeout after 18 complete PASS runs; persistent retry had intermittent shell faults and ENOSPC, with shortened-fixture resource diagnosis active |
+| G08 | 30 Final + 10 image reuse | native-WSL repeat driver | `/tmp/os-lab-release-scale-20261222T230117Z/evidence/`; `/tmp/os-lab-reuse-fix-20261222T231813Z/evidence/`; `/tmp/os-lab-persistent-locate-053628a/` | FAIL / IN PROGRESS: first 30-run wrapper timed out after 18 PASS runs; persistent retry failed intermittently. Instrumentation now snapshots block/inode free counts after base and each extension family to locate cumulative leakage |
 | G09 | performance A/B | five alternating baseline/candidate QEMU pairs | `/tmp/os-lab-perf-20261222T230634Z/evidence/` | PARTIAL: five real-QEMU read/write pairs completed, with raw logs at `docs/logs/perf-qemu-ab-5pairs/`; broader FS/VM workloads remain |
 | G10 | 2-hour mixed guest pressure | mixed pressure workload, 7200 seconds | `/tmp/os-lab-pressure-20261222T230227Z/evidence/` | IN PROGRESS; native-WSL guest run active |
-| G11 | fresh clone/release artifact/PDF | bundle clone, full build and official regression | `docs/logs/fresh-clone-20261222T231147Z-dcd3094/`; `docs/logs/audit-928ae2f.log` | PARTIAL: clone build/image/official QEMU PASS at `dcd3094`; current HEAD audit PASS; final report/PDF present |
+| G11 | fresh clone/release artifact/PDF | bundle clone, full build and official regression | `docs/logs/fresh-clone-20261222T231147Z-dcd3094/`; `docs/logs/audit-053628a.log` | PARTIAL: clone build/image/official QEMU PASS at `dcd3094`; current HEAD audit PASS; final report/PDF present |
 
 ## M0 baseline distinction
 

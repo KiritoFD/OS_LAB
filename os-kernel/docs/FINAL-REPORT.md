@@ -2,7 +2,7 @@
 
 ## Source
 
-Integration HEAD: `588bf22adf4dc05afd6da79142e926d5ad8a8f0c`.
+Integration HEAD: `053628ad2eae2e03279a8c131ac265131d5dea5e`.
 
 Guest QEMU artifacts were built at parent `1e466a3f802776344fbbcd679d7216613530ae3d`; subsequent changes are host-verification and test-only fixes, and the serial host gate was rerun from this final source.
 
@@ -19,8 +19,8 @@ fresh native-WSL source snapshots and independent disk images.
 - Host FS verification: cache 23/23, inode 8/8, file I/O, file-table exhaustion
   and concurrency, and 22/22 cache crash cuts passed.
 - Delivery audit, image-capacity scenarios and harness negative tests passed;
-  current-HEAD logs are `audit-928ae2f.log` and
-  `harness-selftest-928ae2f.log`; capacity cases are in
+  current-HEAD logs are `audit-053628a.log` and
+  `harness-selftest-053628a.log`; capacity cases are in
   `capacity-1e466a3.log`.
 - CPU profiles: the exact extended Final passed on four, two and one CPUs. The
   initial two-CPU attempt expired during the built-in disk check at the old
@@ -34,9 +34,10 @@ fresh native-WSL source snapshots and independent disk images.
   and 1263.88M→1208.08M for write. Variation is substantial; this measures only
   the built-in 2 MiB sequential disk check and does not close the full FS/VM
   performance matrix.
-- Repeat evidence: the 30-run CPU-4 series remains active. The first persistent
-  10-run series exposed intermittent shell/page faults and eventual ENOSPC; a
-  shortened fixture was tested and a second persistent retry remains active.
+- Repeat evidence: the 30-run wrapper timed out after 18 consecutive PASS runs.
+  Persistent-image retries exposed intermittent shell faults and eventual
+  ENOSPC; a corrected retry and per-family block/inode snapshots are active to
+  diagnose cumulative resource use.
 
 Raw release evidence is under `docs/logs/release-20261222T220017Z-1e466a3/`;
 host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
@@ -46,5 +47,5 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 The complete D01–D28 matrix, deterministic kernel fault injection and guest
 crash cuts remain open. The 30-run/10-reuse repeat and two-hour mixed pressure
 jobs are in progress; the QEMU A/B is partial. Fresh-clone build and official
-QEMU passed at `dcd3094`; current-HEAD audit passed at `588bf22`. See
+QEMU passed at `dcd3094`; current-HEAD audit passed at `053628a`. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`.
