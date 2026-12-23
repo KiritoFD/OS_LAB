@@ -4,7 +4,7 @@ Each release claim below is tied to the exact integration commit and a raw log. 
 
 ## Current release evidence
 
-Current integration HEAD: `c6a5867d410755955b558d038784a54923e481dc`.
+Current integration HEAD: `ad10fa6fe83f2e547b7eb0449e047ee84be05ff9`.
 
 The guest release images in the evidence directory were built at parent
 commit `1e466a3f802776344fbbcd679d7216613530ae3d`; the commits after it close

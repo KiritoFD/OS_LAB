@@ -2,7 +2,7 @@
 
 ## Source
 
-Integration HEAD: `c6a5867d410755955b558d038784a54923e481dc`.
+Integration HEAD: `ad10fa6fe83f2e547b7eb0449e047ee84be05ff9`.
 
 Guest QEMU artifacts were built at parent `1e466a3f802776344fbbcd679d7216613530ae3d`; subsequent changes are host-verification and test-only fixes, and the serial host gate was rerun from this final source.
 
