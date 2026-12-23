@@ -85,9 +85,9 @@ static int case_exec_preserves_process(void)
 {
     volatile int marker = 0x4731;
     char *argv[] = {"finaltests", NULL};
+    errno = 0;
     if (syscall(SYS_os_fault_inject, OS_FAULT_ALLOC_PAGE, 0) != 0)
         return 1;
-    errno = 0;
     execve("finaltests", argv, NULL);
     return errno == ENOMEM && marker == 0x4731 ? 0 : 1;
 }
