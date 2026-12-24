@@ -37,7 +37,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 |---|---|---|---|
 | D01 | A1 | Lazy user buffer read/write/readv/writev/pipe/exec succeeds | PASS on exact commit `3b869f1`, CPUs 1/2/4: `head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-guest.log` |
 | D02 | A1 | Invalid copyout cannot create an unowned mapping; Exec build path separate | PASS on exact commit `3b869f1`: invalid cross-page copyout leaves sentinel prefix/page count unchanged; Exec success/failure remains covered (`head-3b869f1-final-20261224T053456Z/extended-cpu4-guest.log`) |
-| D03 | A1 | Unified VA/permission/overflow/NX checks | PASS on exact commit `3b869f1`: exact heap break, USER_TOP-crossing buffers/mmap, RO/PROT_NONE buffers, raw length overflow, fd permissions, and NX (`extended-cpu4-guest.log`) |
+| D03 | A1 | Unified VA/permission/overflow/NX checks | PASS on exact commit `e76e118`: exact heap break, USER_TOP-crossing buffers/mmap, RO/PROT_NONE buffers, raw length overflow, fd permissions, NX, RO write fault isolation and `msync` flag/range errors (`head-e76e118-20261224T084349Z/extended-guest.log`) |
 | D04 | A4 | Ctrl-D event consumed; shell resumes | PASS |
 | D05 | A4 | CRLF, ring wrap, full ring and long-line cases | PASS on exact commit `3b869f1`: `head-3b869f1-final-20261224T053456Z/ipc-guest.log` |
 | D06 | A4 | Pipe short read returns available bytes | PASS on exact commit `3b869f1`: buffered-EOF requests five bytes with four buffered and returns four before EOF (`extended-cpu4-guest.log`) |
@@ -69,7 +69,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | Group | Items | Status |
 |---|---|---|
 | BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; full BA evidence matrix pending |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: registered cases PASS; full BB evidence matrix pending |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: registered cases plus exact RO-fault and `msync` edge tests PASS on `e76e118`; quantitative/reboot matrix pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
 ## Gates G00–G11
