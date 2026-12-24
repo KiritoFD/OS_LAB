@@ -17,8 +17,11 @@ while (($#)); do
     esac
 done
 
-case "$PROFILE" in quick|full|stress|release) ;; *)
-    printf 'profile must be quick, full, stress, or release\n' >&2
+case "$PROFILE" in quick|full|release) ;; stress)
+    printf 'stress profile is disabled by user direction; no pressure test was run\n' >&2
+    exit 2
+    ;; *)
+    printf 'profile must be quick, full, or release\n' >&2
     exit 2
     ;;
 esac
@@ -89,12 +92,6 @@ run_qemu_repeat() {
         run_stage "qemu-runs-$runs-cpu$cpus-persistent$persistent" "${cmd[@]}"
 }
 
-run_guest_crash_cuts() {
-    run_stage guest-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
-        --build "$EXTENDED_BUILD" \
-        --output-dir "$EVIDENCE/guest-crash-cuts" --cuts 10 --cpus 1
-}
-
 run_host_checks || exit $?
 
 if [[ "$PROFILE" == quick ]]; then
@@ -112,7 +109,7 @@ if [[ "$PROFILE" == quick ]]; then
             > "$EVIDENCE/qemu-blocked.log"
         exit 2
     fi
-    run_qemu_repeat 1 0 0 "$CPUS"
+    run_qemu_repeat 1 0 "$CPUS"
     exit $?
 fi
 
@@ -125,7 +122,7 @@ if [[ "$PROFILE" == full || "$PROFILE" == release ]]; then
     fi
 fi
 
-if [[ "$PROFILE" == stress || "$PROFILE" == release ]]; then
+if [[ "$PROFILE" == release ]]; then
     host_build="$ROOT/build/verify-host"
     run_stage host-fault-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
         -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
@@ -138,18 +135,16 @@ if [[ "$PROFILE" == stress || "$PROFILE" == release ]]; then
         "$EVIDENCE/host-cache-test.log" "$EVIDENCE/host-inode-test.log" \
         "$EVIDENCE/host-crash-injection.log" || exit $?
     build_extended_image || {
-        printf 'STRESS_PROFILE status=BLOCKED reason=extended-image-build-failed\n'
+        printf 'RELEASE_PROFILE status=BLOCKED reason=extended-image-build-failed\n'
         exit 2
     }
     if [[ ! -f "$EXTENDED_IMAGE" ]]; then
-        printf 'STRESS_PROFILE status=BLOCKED reason=no-bootable-image\n'
+        printf 'RELEASE_PROFILE status=BLOCKED reason=no-bootable-image\n'
         exit 2
     fi
-    if [[ "$PROFILE" == stress ]]; then
-        run_guest_crash_cuts || exit $?
-        printf 'STRESS_PROFILE status=PASS selected-resource-and-WAL-crash-cuts-pressure-disabled\n'
-        exit 0
-    fi
+    run_stage guest-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+        --build "$EXTENDED_BUILD" \
+        --output-dir "$EVIDENCE/guest-crash-cuts" --cuts 10 --cpus 1 || exit $?
     run_qemu_repeat 1 0 1 || exit $?
     run_qemu_repeat 1 0 2 || exit $?
     run_qemu_repeat "$RUNS" 0 4 || exit $?

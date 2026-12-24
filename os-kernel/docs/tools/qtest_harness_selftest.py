@@ -135,9 +135,19 @@ def main():
         family: sorted(cases)
         for family, cases in registry["families"].items()
     }
-    if registry_families != guest_families:
+    disabled_families = set(registry.get("disabled_families", []))
+    if disabled_families & set(qtest_families):
+        raise SystemExit("QEMU driver includes a user-disabled family")
+    if registry_families != {
+        family: cases for family, cases in guest_families.items()
+        if family not in disabled_families
+    }:
         raise SystemExit("guest case registry does not match finaltests source")
-    if {family: sorted(cases) for family, cases in qtest_families.items()} != guest_families:
+    active_guest_families = {
+        family: cases for family, cases in guest_families.items()
+        if family not in disabled_families
+    }
+    if {family: sorted(cases) for family, cases in qtest_families.items()} != active_guest_families:
         raise SystemExit("QEMU driver case requirements do not match guest cases")
     qtests_source = (root / "docs/tools/qtests.py").read_text()
     for program, markers in registry["course_markers"].items():

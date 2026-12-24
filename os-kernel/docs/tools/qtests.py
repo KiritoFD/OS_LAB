@@ -40,10 +40,9 @@ EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
 FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
 PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
 REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
-PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
+if os.environ.get("QTEST_PRESSURE_SECONDS", "0") != "0":
+    raise SystemExit("pressure tests are disabled by user direction")
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
-if PRESSURE_SECONDS != 0:
-    raise SystemExit("pressure tests are disabled by release policy")
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
 OWN_IMAGE = "QTEST_IMAGE" not in os.environ
 if CPUS not in (1, 2, 4):
@@ -81,7 +80,6 @@ FAMILIES = {
     "poll": ("poll-pipe-ready", "poll-pipe-hup", "poll-invalid-fd",
              "ioctl-console-winsize"),
     "tools": ("tools-commands",),
-    "pressure": ("pressure-resources-1000",),
     "oom": ("oom-pipe2-rollback", "oom-fork-rollback",
             "oom-exec-preserves-process", "oom-cache-object-reclaim",
             "oom-shared-page-cleanup"),
@@ -324,8 +322,6 @@ try:
 
     if EXTENSIONS:
         for family in FAMILIES:
-            if family == "pressure":
-                continue
             if family == "oom" and not FAULT_INJECTION:
                 continue
             family_started = time.monotonic()
@@ -339,19 +335,6 @@ try:
         out = send(b"ls\n", 30)
         print("PERSISTENT_ROOT_LIST_BEGIN\n%s\nPERSISTENT_ROOT_LIST_END" %
               out.decode(errors="replace"), flush=True)
-
-    if PRESSURE_SECONDS > 0:
-        deadline = time.monotonic() + PRESSURE_SECONDS
-        segment = 0
-        while time.monotonic() < deadline:
-            started = time.monotonic()
-            run_family("pressure")
-            segment += 1
-            print("PRESSURE_SEGMENT index=%d seconds=%.2f elapsed=%.2f" %
-                  (segment, time.monotonic() - started,
-                   time.monotonic() - (deadline - PRESSURE_SECONDS)), flush=True)
-        print("PRESSURE_COMPLETE segments=%d requested_seconds=%d" %
-              (segment, PRESSURE_SECONDS), flush=True)
 
     # Read through the console inode, then verify Ctrl-D is one-shot: the shell
     # that launched cat remains usable and executes a fresh command.
