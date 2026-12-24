@@ -139,12 +139,13 @@ def main():
         raise SystemExit("guest case registry does not match finaltests source")
     if {family: sorted(cases) for family, cases in qtest_families.items()} != guest_families:
         raise SystemExit("QEMU driver case requirements do not match guest cases")
-    mmap_marker = registry["course_markers"]["mmaptest"][-1]
-    if mmap_marker not in (root / "docs/tools/qtests.py").read_text():
-        raise SystemExit("qtests.py does not require the registered mmaptest marker")
-    usertest_marker = registry["course_markers"]["usertests"][0]
-    if usertest_marker not in (root / "docs/tools/qtests.py").read_text():
-        raise SystemExit("qtests.py does not require the registered usertests marker")
+    qtests_source = (root / "docs/tools/qtests.py").read_text()
+    for program, markers in registry["course_markers"].items():
+        for marker in markers:
+            if marker not in qtests_source:
+                raise SystemExit(
+                    f"qtests.py does not require a registered {program} marker"
+                )
     print("HARNESS_REGISTRY id=guest-qtests-registry result=MATCH")
     print("QTEST_HARNESS_SELFTEST: OK")
     return 0

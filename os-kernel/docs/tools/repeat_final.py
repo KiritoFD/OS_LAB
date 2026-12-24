@@ -69,6 +69,8 @@ def main():
     markers = BASE_MARKERS + (EXTENSION_MARKERS if extension_markers else ())
     if extension_markers and os.environ.get("QTEST_FAULT_INJECTION") == "1":
         markers += ("EXTENSION_OOM: OK",)
+    if extension_markers and os.environ.get("QTEST_PROC_TESTS") == "1":
+        markers += ("PROCTEST: OK",)
 
     failures = []
     persistent_baseline = None
@@ -186,6 +188,7 @@ def main():
         f"qemu_version={qemu_version}\n"
         f"extensions={int(extension_markers)}\n"
         f"fault_injection={int(os.environ.get('QTEST_FAULT_INJECTION') == '1')}\n"
+        f"proc_tests={int(os.environ.get('QTEST_PROC_TESTS') == '1')}\n"
         "persistent_stats_consistent="
         f"{int(bool(persistent_stats_consistent)) if args.persistent else 'none'}\n"
         f"persistent_image_final_sha256={persistent_hash_after}\n",

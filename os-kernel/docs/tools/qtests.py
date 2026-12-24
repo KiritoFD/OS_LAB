@@ -38,6 +38,7 @@ CPUS = int(os.environ.get("QTEST_CPUS", "4"))
 PERSISTENT = os.environ.get("QTEST_PERSISTENT", "0") == "1"
 EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
 FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
+PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
 PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
@@ -217,6 +218,15 @@ def run_family(family):
         if FAULT_INJECTION:
             require(b"vm_split_oom_atomicity: OK" in out,
                     "mmaptest omitted VMA split OOM atomicity case", out)
+    if family == "proc" and PROC_TESTS:
+        probe = send(b"proctest\n", COMMAND_TIMEOUT)
+        require(b"proctest: all tests succeeded" in probe,
+                "process/Exec probe omitted its success marker", probe)
+        status = send(b"echo $?\n", 30)
+        require(re.search(rb"(?:^|\n)0\r?\n", status) is not None,
+                "process/Exec probe exited unsuccessfully", status)
+        out += probe + status
+        print("PROCTEST: OK", flush=True)
     print("EXTENSION_%s: OK" % family.upper(), flush=True)
     return out
 
@@ -361,10 +371,12 @@ try:
         for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
             image_hash.update(chunk)
     print("QTEST_META cpus=%d persistent=%d extensions=%d fault_injection=%d "
+          "proc_tests=%d "
           "boot_timeout=%.0f "
           "image_owned=%d "
           "image=%s image_sha256=%s commit=%s" %
           (CPUS, int(PERSISTENT), int(EXTENSIONS), int(FAULT_INJECTION),
+           int(PROC_TESTS),
            BOOT_TIMEOUT,
            int(OWN_IMAGE), IMAGE,
            image_hash.hexdigest(),

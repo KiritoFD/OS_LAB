@@ -35,7 +35,8 @@
   },
   "course_markers": {
     "usertests": ["RMDIR_RESOURCE_RECOVERY: OK"],
-    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"]
+    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"],
+    "proctest": ["proctest: all tests succeeded"]
   },
   "remaining_open_release_items": [
     "uncovered-allocation-failure-sites",
