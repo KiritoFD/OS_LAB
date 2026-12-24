@@ -131,6 +131,13 @@ def main():
                 (args.output_dir / f"cut-{cut:02d}-command.log").write_bytes(
                     transcript
                 )
+                if b"G06_CRASH_CUT_NOT_REACHED" in transcript:
+                    record["reached"] = False
+                    record["output"] = transcript.decode(errors="replace")
+                    guest.kill()
+                    results.append(record)
+                    cut_image.unlink()
+                    break
                 raise RuntimeError(
                     "crash-cut command did not reach a cut marker: " +
                     transcript.decode(errors="replace")[-4000:]
