@@ -24,7 +24,9 @@ fresh native-WSL source snapshots and independent disk images.
   file, and verified it on a third boot. This is the course block-device model,
   not a physical power-loss guarantee.
 - Delivery audit and harness negative/registry tests pass in the exact-head
-  short evidence. The fresh-clone/PDF release artifact is still pending.
+  short evidence. A real fresh clone at final commit `f8976bf` passed audit,
+  clean build/image and official QEMU; the PDF artifact is SHA-bound in
+  `FINAL-VALIDATION.md`.
 - An exact real-QEMU A/B driver recorded five alternating baseline/candidate
   pairs with raw disk cycles and per-family extension timings. The measured
   workload remains narrower than the full filesystem/VM benchmark matrix.
@@ -39,8 +41,8 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 ## Open release gates
 
 The full Bonus A/B/C edge matrix, complete allocation-site OOM matrix, all
-namespace crash cuts, retained two-hour raw pressure logs, and final PDF SHA
-binding remain open. G08 is closed; G09 remains partial because the A/B
-workload is narrower than the complete filesystem/VM benchmark matrix. See
+namespace crash cuts, and retained two-hour raw pressure logs remain open.
+G08 is closed; G09 remains partial because the A/B workload is narrower than
+the complete filesystem/VM benchmark matrix; G10 is currently running. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`; no G00–G11 completion claim is
 made yet.
