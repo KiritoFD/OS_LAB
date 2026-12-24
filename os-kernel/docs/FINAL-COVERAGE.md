@@ -53,7 +53,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D16 | A1 | Untouched shared-anonymous fork pages share one backing object | PASS |
 | D17 | A1/A3 | 64-bit mmap validation and fd/protection/overflow cases | PASS on exact commit `3b869f1`: length/offset overflow, USER_TOP fixed range, bad fd, flags/alignment, read-only/write-only fd permissions |
 | D18 | A1 | sbrk/VMA collision and break overflow checks | PASS on exact commit `3b869f1`: overflow, underflow, fixed-VMA collision and unchanged break |
-| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `e461ae5`: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, repeated fsync dirty-state clearing, and ENOSPC retry (`docs/logs/fs-e461ae5-20261224T085927Z/guest.log`) |
+| D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `6ec7c9c`: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, repeated fsync dirty-state clearing, shared-file DONTNEED rearm and ENOSPC retry (`docs/logs/vm-6ec7c9c-20261224T170325Z/guest.log`) |
 | D20 | A1 | VMA split OOM does not partially commit | PASS on exact commit `3b869f1`: injected failure on the second reserved split node makes both middle-page `munmap` and `mprotect` return `ENOMEM`; data and permissions remain intact and later split/unmap succeeds (`head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-guest.log`) |
 | D21 | A3 | Transaction/inode/cache lock order under resource load | IN PROGRESS: full-disk indirect-allocation double release fixed; exact commit suite passes shared-writeback ENOSPC retry; deterministic fault-injection/lock-order matrix remains |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | PASS on exact commit `3b869f1`: blocked console reader is killed while an independent writer completes; pipe OFD atomic/shared-offset coverage passes (`head-3b869f1-final-20261224T053456Z/ipc-guest.log`) |
@@ -69,7 +69,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | Group | Items | Status |
 |---|---|---|
 | BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; full BA evidence matrix pending |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: registered cases plus exact RO-fault, `msync` edge and shared dirty-state tests PASS on `e461ae5`; quantitative/reboot matrix pending |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: registered cases plus exact RO-fault, `msync` edge, shared-file DONTNEED alias lifetime and shared-anonymous lifetime tests PASS on `6ec7c9c` (`docs/logs/vm-6ec7c9c-20261224T170325Z/guest.log`); quantitative/reboot matrix pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
 ## Gates G00–G11
