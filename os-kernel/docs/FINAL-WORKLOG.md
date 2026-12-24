@@ -1,5 +1,43 @@
 # LabFinal G00–G11 Worklog
 
+## Exact release verification — December 24, 2026
+
+- The short exact-head matrix reached commit `3b869f1`: official QEMU,
+  CPU1/2/4 extension profiles, `PROCTEST`, deterministic OOM cases, IPC, and
+  the exact Lab1–Lab3 serial gates pass. Host FS/UBSan evidence at
+  `host-3b869f1-20261224T053827Z/` includes cache crash recovery 22/22.
+- Guest crash-cut evidence at
+  `g06-3b869f1-20261224T051008Z/cuts/summary.json` covers ten completed WAL
+  write boundaries. Each same-image reboot recovered an all-old or all-new
+  file, then passed a third-boot post-recovery check. This is explicitly the
+  course block-device model, not hardware power-loss durability.
+- The exact business-tree repeat at `3b869f1` passed 30/30 independent images
+  and 10/10 persistent images. Every persistent run had identical per-family
+  inode/block snapshots (`persistent_stats_consistent=1`). The earlier
+  `PANIC0` was traced to the rmdir leak and fixed by `7827086`; orphan-dirfd/
+  cwd hardening followed in `e0987e1`.
+- G09 now has a real-QEMU A/B driver that records disk cycles, family timings,
+  image hashes and raw logs. Five alternating pairs completed against
+  `bc87998`; G10 retained raw logs and G11 PDF binding remain open.
+
+## Persistent-image resource regression — Dec 24, 2026
+
+- Exact commit `bc87998` passed the independent-image 30-run extension matrix
+  (30/30), but persistent reuse failed in runs 2, 4, 6, 8, 9 and 10. Per-family
+  `df` snapshots showed free inode/block counts falling between boots; later
+  runs hit `PANIC0` or `ENOSPC`. The failure was preserved under
+  `docs/logs/repeat-bc87998-20261223T190528Z/`.
+- Root cause: `unlinkat(..., AT_REMOVEDIR)` reduced a directory's initial link
+  count of two to one. `inode_put()` therefore retained the unreachable
+  directory inode and data block. Commit `7827086` sets the removed directory's
+  link count to zero and adds a guest `fstatfs` assertion that rmdir restores
+  both free-inode and free-block counts.
+- Follow-up review found that a still-open dirfd or cwd could be used to create
+  entries beneath the now-unlinked directory. Commit `e0987e1` rejects path
+  traversal and insertion through zero-link directories and adds dirfd/cwd,
+  `linkat`, and `renameat` recovery regressions. Its clean image is built; the
+  new guest regression and repeat gates are pending exact-head QEMU execution.
+
 ## Release integration update — commit `dcd3094`
 
 - A1 VM, A2 Process/Exec, A3 FS/FD, A4 IPC/Shell and A5 verification changes
