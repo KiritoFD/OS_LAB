@@ -39,6 +39,7 @@ PERSISTENT = os.environ.get("QTEST_PERSISTENT", "0") == "1"
 EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
 FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
 PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
+REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
 PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
@@ -253,8 +254,9 @@ try:
             "usertests reported a failure", out)
     require(b"dup3 test ok" in out,
             "usertests did not verify dup3 descriptor semantics", out)
-    require(b"RMDIR_RESOURCE_RECOVERY: OK" in out,
-            "usertests did not verify unlinked-directory resource recovery", out)
+    if REQUIRE_RMDIR:
+        require(b"RMDIR_RESOURCE_RECOVERY: OK" in out,
+                "usertests did not verify unlinked-directory resource recovery", out)
     print("USERTESTS: OK", flush=True)
     persistent_fs_stats("usertests")
 
