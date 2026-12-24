@@ -67,7 +67,8 @@ EXTENDED_IMAGE="$EXTENDED_BUILD/boot/sd.img"
 build_extended_image() {
     run_stage extended-configure cmake -S "$ROOT" -B "$EXTENDED_BUILD" -G Ninja \
         -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 \
-        -DOS_LAB_EXTENDED_IMAGE=ON || return $?
+        -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON \
+        -DOS_LAB_FAULT_INJECTION=ON || return $?
     run_stage extended-libc cmake --build "$EXTENDED_BUILD" --target libc -j4 || return $?
     run_stage extended-image cmake --build "$EXTENDED_BUILD" --target image -j4 || return $?
 }
@@ -93,7 +94,14 @@ run_qemu_repeat() {
     fi
     OS_BUILD="$EXTENDED_BUILD" QTEST_BASE_IMAGE="$EXTENDED_IMAGE" \
         QTEST_EXTENSIONS=1 VERIFY_COMMIT="$COMMIT" VERIFY_BASE_COMMIT="$BASE_COMMIT" \
+        QTEST_FAULT_INJECTION=1 QTEST_PROC_TESTS=1 \
         run_stage "qemu-runs-$runs-cpu$cpus-persistent$persistent" "${cmd[@]}"
+}
+
+run_guest_crash_cuts() {
+    run_stage guest-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+        --build "$EXTENDED_BUILD" \
+        --output-dir "$EVIDENCE/guest-crash-cuts" --cuts 10 --cpus 1
 }
 
 run_host_checks || exit $?
@@ -148,8 +156,9 @@ if [[ "$PROFILE" == stress || "$PROFILE" == release ]]; then
     fi
     if [[ "$PROFILE" == stress ]]; then
         run_qemu_repeat 1 1 "$DURATION" "$CPUS" || exit $?
-        printf 'STRESS_PROFILE status=BLOCKED reason=guest-crash-cuts-and-allocation-fault-hooks-not-implemented\n'
-        exit 3
+        run_guest_crash_cuts || exit $?
+        printf 'STRESS_PROFILE status=PASS selected-resource-pressure-and-WAL-crash-cuts\n'
+        exit 0
     fi
     run_qemu_repeat 1 0 0 1 || exit $?
     run_qemu_repeat 1 0 0 2 || exit $?
