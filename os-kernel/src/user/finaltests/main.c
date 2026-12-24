@@ -913,13 +913,16 @@ static int case_fs_shared_fsync_inode(void)
     if (write(go[1], "g", 1) != 1)
         ok = 0;
     char signal;
-    struct os_stats_v1 before = {0}, after = {0};
+    struct os_stats_v1 before = {0}, after = {0}, second = {0};
     bool child_ready = read(ready[0], &signal, 1) == 1;
     if (!child_ready ||
         syscall(501, OS_STATS_VERSION, &before, sizeof(before)) != 0 ||
         fsync(fd) != 0 ||
         syscall(501, OS_STATS_VERSION, &after, sizeof(after)) != 0 ||
-        after.log_commits <= before.log_commits)
+        after.log_commits <= before.log_commits ||
+        fsync(fd) != 0 ||
+        syscall(501, OS_STATS_VERSION, &second, sizeof(second)) != 0 ||
+        second.log_commits != after.log_commits)
         ok = 0;
     if (child_ready && write(done[1], "d", 1) != 1)
         ok = 0;

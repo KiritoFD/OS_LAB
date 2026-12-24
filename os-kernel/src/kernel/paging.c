@@ -529,6 +529,15 @@ static int shared_page_mark_dirty(Inode *ip, u64 offset)
     return sp != NULL ? 0 : -1;
 }
 
+static void shared_page_clear_dirty(Inode *ip, u64 offset)
+{
+    acquire_spinlock(&shared_page_lock);
+    struct shared_page *sp = shared_page_find_locked(ip, offset);
+    if (sp != NULL)
+        sp->dirty = false;
+    release_spinlock(&shared_page_lock);
+}
+
 /* The caller holds ip->write_lock. Pinning keeps both the page and registry
  * record alive without holding shared_page_lock across filesystem I/O. */
 static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
@@ -565,6 +574,8 @@ static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
             break;
         done += written;
     }
+    if (result == 0 && dirty)
+        shared_page_clear_dirty(ip, offset);
     user_page_put(page);
     shared_page_drop(ip, offset);
     return result;
