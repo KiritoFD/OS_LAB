@@ -2,7 +2,9 @@
 
 ## Source
 
-Integration HEAD: `3b869f1`.
+Release source SHA is recorded in each exact QEMU/host evidence manifest and
+in the fresh-clone `clone-meta.log`; this report is generated from the
+`final-hardening` release checkout.
 
 Guest QEMU artifacts and logs are bound to immutable exact-commit archives;
 the current short matrix is exact `3b869f1`; release-scale repeat evidence is
