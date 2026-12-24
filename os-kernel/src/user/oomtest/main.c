@@ -210,6 +210,21 @@ int main(void)
 {
     int failures = 0;
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        /* The Exec failpoint runs in the freshly exec'd test process. Forking
+         * a wrapper first would leave its stack COW and consume the page
+         * failpoint before execve reaches its new address space. */
+        if (cases[i].run == case_exec_preserves_process) {
+            int code = cases[i].run();
+            if (code != 0) {
+                printf("GUEST_CASE id=%s result=FAIL code=%d signal=0\n",
+                       cases[i].id, code);
+                failures++;
+            } else {
+                printf("GUEST_CASE id=%s result=PASS\n", cases[i].id);
+            }
+            continue;
+        }
+
         int child = fork();
         if (child < 0) {
             printf("GUEST_CASE id=%s result=FAIL detail=fork\n", cases[i].id);
