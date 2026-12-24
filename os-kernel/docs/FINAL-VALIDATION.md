@@ -39,7 +39,7 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 | G08 | 30 Final + 10 image reuse | native-WSL repeat driver with process probes and stats stability | `docs/logs/repeat-3b869f1-20261224T053522Z/` | PASS on exact business commit `3b869f1`: 30/30 independent images and 10/10 persistent reuse; `persistent_stats_consistent=1` |
 | G09 | performance A/B | five alternating baseline/candidate QEMU pairs | `docs/logs/perf-01a4718-20261224T064546Z/evidence/summary.json` | PARTIAL: five real-QEMU alternating pairs completed. Candidate medians: disk read −5.08%, disk write −0.77%, FS −2.45%, pipe −10.82%, VM −6.11%; pressure workloads are excluded by explicit user direction and broader workloads remain |
 | G10 | mixed guest pressure | not scheduled | none | NOT RUN: all pressure/stress tests were explicitly prohibited and removed from the active plan |
-| G11 | fresh clone/release artifact/PDF | real local clone, full build and official regression | `docs/logs/g11-final-20261224T072502Z/`; `FINAL-REPORT.pdf` SHA `15ac8c86cf54b41e1327e54a22fe100fad99bbea637868ce8e379923b6a3832e` | PASS for fresh clone/audit/build/official QEMU on final commit `f8976bf`; PDF artifact is generated and hashed; source-delivery bundle review remains |
+| G11 | fresh clone/release artifact/PDF | real local clone, full build and official regression | `docs/logs/g11-final-20261224T072502Z/`; `FINAL-REPORT.pdf` SHA `7642f8393a7db6f84527356378ac49aec2069a26beddc9a7735e25a5b36f6a8c` | PASS for fresh clone/audit/build/official QEMU on final commit `f8976bf`; PDF artifact is generated and hashed; source-delivery bundle review remains |
 
 ## M0 baseline distinction
 
