@@ -324,6 +324,11 @@ static void vm_bonus_test(void)
     if (pwrite(fd, "W", 1, 1) != 1 || shared[1] != 'W' ||
         shared_alias[1] != 'W' || fsync(fd) != 0)
         err("descriptor write/fsync did not update shared aliases");
+    shared[2] = 'D';
+    if (madvise(shared_alias, PGSIZE, MADV_DONTNEED) != 0 ||
+        madvise(shared, PGSIZE, MADV_DONTNEED) != 0 ||
+        shared_alias[2] != 'D' || pread(fd, &first, 1, 2) != 1 || first != 'D')
+        err("shared-file DONTNEED lost dirty data across aliases");
     shared[PGSIZE - 1] = 'Z';
     if (ftruncate(fd, 2) != 0 || shared[0] != 'V' || shared[1] != 'W' ||
         shared[2] != 0 || shared[PGSIZE - 1] != 0 ||
@@ -455,7 +460,7 @@ static void vm_bonus_test(void)
     token = 'G';
     if (write(release[1], &token, 1) != 1 ||
         waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
-        WEXITSTATUS(status) != 0)
+        WEXITSTATUS(status) != 0 || anon[13] != 0x6d)
         err("shared-anonymous discard erased the child alias");
     close(ready[0]);
     close(release[1]);
