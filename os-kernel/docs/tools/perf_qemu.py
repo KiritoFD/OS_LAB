@@ -39,7 +39,7 @@ def run_once(build, output, label, run_number, commit, driver):
         "OS_BUILD": str(build),
         "QTEST_EXTENSIONS": "1",
         "QTEST_FAULT_INJECTION": "0",
-        "QTEST_PROC_TESTS": "0",
+        "QTEST_PROC_TESTS": "1",
         "QTEST_REQUIRE_RMDIR": "0" if label == "baseline" else "1",
         "QTEST_BOOT_TIMEOUT": "180",
         "QTEST_COMMAND_TIMEOUT": "180",
