@@ -53,7 +53,7 @@ void cache_crash_cut_arm(int write_ordinal)
     __atomic_store_n(&crash_cut_ordinal, write_ordinal, __ATOMIC_RELEASE);
 }
 
-static void crash_cut_after_write(Block *block)
+static void crash_cut_after_write(usize block_no)
 {
     int target = __atomic_load_n(&crash_cut_ordinal, __ATOMIC_ACQUIRE);
     if (target < 1)
@@ -62,9 +62,14 @@ static void crash_cut_after_write(Block *block)
     if (ordinal != target)
         return;
     printk("G06_CRASH_CUT ordinal=%d block=%llu\n", ordinal,
-           (unsigned long long)block->block_no);
+           (unsigned long long)block_no);
     while (1)
         arch_wfi();
+}
+#else
+static INLINE void crash_cut_after_write(usize block_no)
+{
+    (void)block_no;
 }
 #endif
 
@@ -224,7 +229,7 @@ static INLINE void device_write(Block *block) {
     device->write(block->block_no, block->data);
     __atomic_add_fetch(&block_write_count, 1, __ATOMIC_RELAXED);
 #ifdef OS_LAB_FAULT_INJECTION
-    crash_cut_after_write(block);
+    crash_cut_after_write(block->block_no);
 #endif
 }
 
@@ -557,8 +562,10 @@ static void cache_checkpoint(CacheOp *ctx) {
     release_spinlock(&lock);
 
     /* Redo data must reach stable storage before the header publishes it. */
-    for (usize i = 0; i < n; i++)
+    for (usize i = 0; i < n; i++) {
         device->write(sblock->log_start + 1 + i, records[i]->data);
+        crash_cut_after_write(sblock->log_start + 1 + i);
+    }
 
     LogHeader committed;
     memset(&committed, 0, sizeof(committed));
@@ -566,18 +573,22 @@ static void cache_checkpoint(CacheOp *ctx) {
     for (usize i = 0; i < n; i++)
         committed.block_no[i] = records[i]->block_no;
     device->write(sblock->log_start, (u8 *)&committed);
+    crash_cut_after_write(sblock->log_start);
 
     /* Home writes may be torn by a crash; the published header repairs them.
      * The block device contract guarantees that a completed write remains
      * readable after a simulated crash. The snapshot is immutable while this
      * transaction is committing, so writing it directly preserves the redo
      * protocol without a redundant log read for every block. */
-    for (usize i = 0; i < n; i++)
+    for (usize i = 0; i < n; i++) {
         device->write(records[i]->block_no, records[i]->data);
+        crash_cut_after_write(records[i]->block_no);
+    }
     __atomic_add_fetch(&block_write_count, 2 * n + 2, __ATOMIC_RELAXED);
 
     memset(&committed, 0, sizeof(committed));
     device->write(sblock->log_start, (u8 *)&committed);
+    crash_cut_after_write(sblock->log_start);
 
     acquire_spinlock(&lock);
     __atomic_add_fetch(&log_commit_count, 1, __ATOMIC_RELAXED);
