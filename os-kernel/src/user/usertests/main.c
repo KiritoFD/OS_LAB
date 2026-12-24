@@ -243,9 +243,13 @@ static void unlinked_directory_reference_test(int rootfd)
             (ssize_t)sizeof(signal))
             _exit(4);
         close(resume[0]);
+        char cwd[32];
+        errno = 0;
+        if (getcwd(cwd, sizeof(cwd)) != NULL || errno != ENOENT)
+            _exit(5);
         errno = 0;
         if (open("child", O_CREAT | O_RDWR, 0600) != -1 || errno != ENOENT)
-            _exit(5);
+            _exit(6);
         _exit(0);
     }
     close(ready[1]);
