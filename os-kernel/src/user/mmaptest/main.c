@@ -255,6 +255,26 @@ static void vm_bonus_test(void)
         err("mprotect split and permission restore");
     protected[PGSIZE] = 0xa5;
 
+    char *read_only = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (read_only == MAP_FAILED)
+        err("map read-only write-fault test");
+    read_only[0] = 0x4c;
+    if (mprotect(read_only, PGSIZE, PROT_READ) != 0)
+        err("mprotect PROT_READ");
+    int ro_child = fork();
+    if (ro_child < 0)
+        err("fork read-only write-fault test");
+    if (ro_child == 0) {
+        read_only[0] = 0x52;
+        exit(0);
+    }
+    if (waitpid(ro_child, &status, 0) != ro_child || !child_failed(status) ||
+        read_only[0] != 0x4c)
+        err("PROT_READ write fault did not isolate the offending process");
+    if (munmap(read_only, PGSIZE) != 0)
+        err("unmap read-only write-fault test");
+
     char *private_anon = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
                               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (private_anon == MAP_FAILED)
@@ -289,7 +309,14 @@ static void vm_bonus_test(void)
     if (shared_alias == MAP_FAILED)
         err("map second shared file alias");
     shared[0] = 'V';
-    if (msync(shared, PGSIZE, MS_SYNC) != 0 || lseek(fd, 0, SEEK_SET) != 0)
+    errno = 0;
+    if (msync(shared, PGSIZE, MS_SYNC | MS_ASYNC) != -1 || errno != EINVAL)
+        err("msync rejected neither conflicting flags nor errno");
+    errno = 0;
+    if (msync(shared + 1, PGSIZE, MS_SYNC) != -1 || errno != EINVAL)
+        err("msync accepted unaligned range");
+    if (msync(shared, PGSIZE, MS_ASYNC) != 0 ||
+        msync(shared, PGSIZE, MS_SYNC) != 0 || lseek(fd, 0, SEEK_SET) != 0)
         err("msync shared file");
     char first = 0;
     if (read(fd, &first, 1) != 1 || first != 'V')
