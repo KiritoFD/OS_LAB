@@ -29,8 +29,7 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def run_once(build, output, label, run_number, commit):
-    driver = build.parent / "docs" / "tools" / "qtests.py"
+def run_once(build, output, label, run_number, commit, driver):
     if not driver.is_file():
         raise RuntimeError(f"qtests.py is missing beside build: {driver}")
     guest = output / f"{label}-{run_number:02d}.guest.log"
@@ -40,7 +39,7 @@ def run_once(build, output, label, run_number, commit):
         "OS_BUILD": str(build),
         "QTEST_EXTENSIONS": "1",
         "QTEST_FAULT_INJECTION": "0",
-        "QTEST_PROC_TESTS": "1",
+        "QTEST_PROC_TESTS": "0",
         "QTEST_BOOT_TIMEOUT": "180",
         "QTEST_COMMAND_TIMEOUT": "180",
         "QTEST_GUEST_LOG": str(guest),
@@ -85,11 +84,17 @@ def main():
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--baseline-commit", default="unrecorded")
     parser.add_argument("--candidate-commit", default="unrecorded")
+    parser.add_argument("--driver", type=Path,
+                        help="common qtests.py harness from the candidate tree")
     args = parser.parse_args()
     if args.runs <= 0:
         raise SystemExit("--runs must be positive")
 
     root = Path(__file__).resolve().parents[2]
+    driver = args.driver or (args.candidate_build.parent / "docs" /
+                             "tools" / "qtests.py")
+    if not driver.is_file():
+        raise SystemExit(f"qtests.py harness is missing: {driver}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     records = []
     for run in range(1, args.runs + 1):
@@ -100,7 +105,7 @@ def main():
         for label, build in order:
             commit = getattr(args, f"{label}_commit")
             pair[label] = run_once(
-                build, args.output_dir, label, run, commit
+                build, args.output_dir, label, run, commit, driver
             )
         records.append(pair)
         print(json.dumps(pair, sort_keys=True), flush=True)
