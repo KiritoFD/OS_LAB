@@ -250,6 +250,8 @@ static void unlinked_directory_reference_test(int rootfd)
         errno = 0;
         if (open("child", O_CREAT | O_RDWR, 0600) != -1 || errno != ENOENT)
             _exit(6);
+        if (chdir("/") != 0)
+            _exit(7);
         _exit(0);
     }
     close(ready[1]);
