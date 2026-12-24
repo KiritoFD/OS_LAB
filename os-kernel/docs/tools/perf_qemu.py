@@ -29,7 +29,10 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def run_once(driver, build, output, label, run_number, commit):
+def run_once(build, output, label, run_number, commit):
+    driver = build.parent / "docs" / "tools" / "qtests.py"
+    if not driver.is_file():
+        raise RuntimeError(f"qtests.py is missing beside build: {driver}")
     guest = output / f"{label}-{run_number:02d}.guest.log"
     host = output / f"{label}-{run_number:02d}.host.log"
     env = os.environ.copy()
@@ -87,7 +90,6 @@ def main():
         raise SystemExit("--runs must be positive")
 
     root = Path(__file__).resolve().parents[2]
-    driver = root / "docs" / "tools" / "qtests.py"
     args.output_dir.mkdir(parents=True, exist_ok=True)
     records = []
     for run in range(1, args.runs + 1):
@@ -98,7 +100,7 @@ def main():
         for label, build in order:
             commit = getattr(args, f"{label}_commit")
             pair[label] = run_once(
-                driver, build, args.output_dir, label, run, commit
+                build, args.output_dir, label, run, commit
             )
         records.append(pair)
         print(json.dumps(pair, sort_keys=True), flush=True)

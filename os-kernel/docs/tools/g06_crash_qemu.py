@@ -126,7 +126,7 @@ def main():
         try:
             start = len(guest.output)
             os.write(guest.master, f"crashtest crash-cut {cut}\n".encode())
-            if not guest.pump(120, b"G06_CRASH_CUT", start):
+            if not guest.pump(120, b"G06_CRASH_CUT ordinal=", start):
                 raise RuntimeError("crash-cut command did not reach a cut marker")
             transcript.extend(guest.output[start:])
             match = CUT_MARKER.search(transcript)
