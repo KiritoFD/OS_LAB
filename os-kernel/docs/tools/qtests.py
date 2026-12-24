@@ -322,7 +322,10 @@ try:
         for family in FAMILIES:
             if family == "oom" and not FAULT_INJECTION:
                 continue
+            family_started = time.monotonic()
             run_family(family)
+            print("QTEST_FAMILY_TIME family=%s seconds=%.6f" %
+                  (family, time.monotonic() - family_started), flush=True)
             persistent_fs_stats(family)
     else:
         persistent_fs_stats("official")
