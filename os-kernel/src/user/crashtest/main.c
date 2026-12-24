@@ -44,7 +44,7 @@ static int crash_recover_command(void)
 
     char after[2048];
     memset(after, 'P', sizeof(after));
-    fd = open("g06-after-recovery", O_CREAT | O_TRUNC | O_RDWR, 0600);
+    fd = open("g06-after", O_CREAT | O_TRUNC | O_RDWR, 0600);
     printf("G06_STAGE open=%d errno=%d\n", fd, errno);
     if (fd < 0 || write(fd, after, sizeof(after)) != sizeof(after) ||
         fsync(fd) != 0 || lseek(fd, 0, SEEK_SET) != 0 ||
@@ -62,7 +62,7 @@ static int crash_recover_command(void)
 static int crash_postcheck_command(void)
 {
     char data[2048];
-    int fd = open("g06-after-recovery", O_RDONLY);
+    int fd = open("g06-after", O_RDONLY);
     if (fd < 0 || read(fd, data, sizeof(data)) != sizeof(data))
         return 1;
     close(fd);
