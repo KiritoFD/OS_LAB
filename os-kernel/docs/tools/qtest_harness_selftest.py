@@ -142,6 +142,9 @@ def main():
     mmap_marker = registry["course_markers"]["mmaptest"][-1]
     if mmap_marker not in (root / "docs/tools/qtests.py").read_text():
         raise SystemExit("qtests.py does not require the registered mmaptest marker")
+    usertest_marker = registry["course_markers"]["usertests"][0]
+    if usertest_marker not in (root / "docs/tools/qtests.py").read_text():
+        raise SystemExit("qtests.py does not require the registered usertests marker")
     print("HARNESS_REGISTRY id=guest-qtests-registry result=MATCH")
     print("QTEST_HARNESS_SELFTEST: OK")
     return 0

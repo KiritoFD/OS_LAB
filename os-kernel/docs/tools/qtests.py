@@ -243,6 +243,8 @@ try:
             "usertests reported a failure", out)
     require(b"dup3 test ok" in out,
             "usertests did not verify dup3 descriptor semantics", out)
+    require(b"RMDIR_RESOURCE_RECOVERY: OK" in out,
+            "usertests did not verify unlinked-directory resource recovery", out)
     print("USERTESTS: OK", flush=True)
     persistent_fs_stats("usertests")
 

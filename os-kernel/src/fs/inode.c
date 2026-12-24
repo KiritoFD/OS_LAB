@@ -758,9 +758,14 @@ static Inode* namex(Inode* base,
     if (ip == NULL)
         return NULL;
     inodes.lock(ip);
+    if (ip->entry.num_links == 0) {
+        inodes.unlock(ip);
+        inodes.put(ctx, ip);
+        return NULL;
+    }
 
     while ((path = skipelem(path, namebuf)) != 0) {
-        if (ip->entry.type != INODE_DIRECTORY) {
+        if (ip->entry.type != INODE_DIRECTORY || ip->entry.num_links == 0) {
             inodes.unlock(ip);
             inodes.put(ctx, ip);
             return NULL;

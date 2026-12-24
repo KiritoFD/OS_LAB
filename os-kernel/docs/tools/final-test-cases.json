@@ -34,10 +34,11 @@
     "oom": ["oom-pipe2-rollback", "oom-fork-rollback", "oom-exec-preserves-process", "oom-cache-object-reclaim", "oom-shared-page-cleanup"]
   },
   "course_markers": {
+    "usertests": ["RMDIR_RESOURCE_RECOVERY: OK"],
     "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"]
   },
-  "blocked_without_kernel_owner_implementation": [
-    "fault-injection-allocation-sites",
+  "remaining_open_release_items": [
+    "uncovered-allocation-failure-sites",
     "guest-crash-cut-recovery",
     "long-pressure-resource-counter-snapshots",
     "guest-performance-ab"

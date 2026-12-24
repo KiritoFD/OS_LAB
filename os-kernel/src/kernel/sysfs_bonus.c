@@ -962,6 +962,13 @@ static Inode *create_at(Inode *base, const char *path, short type, short major,
     }
 
     /* nameiparent_at() returns dp with its sleeplock already held. */
+    if (dp->entry.num_links == 0) {
+        if (error != NULL)
+            *error = -ENOENT;
+        inodes.unlock(dp);
+        inodes.put(ctx, dp);
+        return NULL;
+    }
     usize found = inodes.lookup(dp, name, NULL);
     if (found != 0) {
         Inode *ip = inodes.get(found);

@@ -170,6 +170,106 @@ static void require(int condition, const char *message)
     }
 }
 
+static void unlinked_directory_reference_test(int rootfd)
+{
+    const char *source = "ba-orphan-src";
+    struct statfs before, held, after;
+    int source_fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
+    require(source_fd >= 0 && close(source_fd) == 0,
+            "prepare source for orphan dirfd operations");
+    require(fstatfs(rootfd, &before) == 0, "snapshot before orphan dirfd test");
+    require(mkdir("ba-orphan-fd", 0700) == 0, "create orphan dirfd test");
+    int dirfd = open("ba-orphan-fd", O_RDONLY | O_DIRECTORY);
+    require(dirfd >= 0 &&
+            unlinkat(AT_FDCWD, "ba-orphan-fd", AT_REMOVEDIR) == 0,
+            "unlink directory held by dirfd");
+    require(fstatfs(rootfd, &held) == 0, "snapshot held orphan dirfd");
+
+    errno = 0;
+    require(openat(dirfd, "child", O_CREAT | O_RDWR, 0600) == -1 &&
+            errno == ENOENT, "openat cannot create below unlinked directory");
+    errno = 0;
+    require(mkdirat(dirfd, "sub", 0700) == -1 && errno == ENOENT,
+            "mkdirat cannot resurrect unlinked directory");
+    errno = 0;
+    require(linkat(AT_FDCWD, source, dirfd, "link", 0) == -1 && errno == ENOENT,
+            "linkat cannot insert into unlinked directory");
+    errno = 0;
+    require(renameat(AT_FDCWD, source, dirfd, "moved") == -1 &&
+            errno == ENOENT, "renameat cannot insert into unlinked directory");
+    struct stat st;
+    errno = 0;
+    require(fstatat(dirfd, "child", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no child");
+    errno = 0;
+    require(fstatat(dirfd, "link", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no hard link");
+    errno = 0;
+    require(fstatat(dirfd, "moved", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no renamed entry");
+    require(fstatat(AT_FDCWD, source, &st, 0) == 0,
+            "failed orphan rename preserved source");
+    errno = 0;
+    require(fstatat(dirfd, "link", &(struct stat){0}, 0) == -1 &&
+            errno == ENOENT && fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == held.f_bfree && after.f_ffree == held.f_ffree,
+            "failed orphan dirfd operations allocated no resources");
+    require(close(dirfd) == 0 && unlink(source) == 0,
+            "release orphan dirfd and source file");
+    require(fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == before.f_bfree && after.f_ffree == before.f_ffree,
+            "closing orphan dirfd reclaims its directory inode and block");
+
+    require(fstatfs(rootfd, &before) == 0 &&
+            mkdir("ba-orphan-cwd", 0700) == 0,
+            "prepare orphan cwd test");
+    int ready[2], resume[2];
+    require(pipe2(ready, 0) == 0 && pipe2(resume, 0) == 0,
+            "create orphan cwd synchronization pipes");
+    int child = fork();
+    require(child >= 0, "fork orphan cwd test");
+    if (child == 0) {
+        close(ready[0]);
+        close(resume[1]);
+        int changed = chdir("ba-orphan-cwd");
+        if (write(ready[1], &changed, sizeof(changed)) !=
+            (ssize_t)sizeof(changed))
+            _exit(2);
+        close(ready[1]);
+        if (changed != 0)
+            _exit(3);
+        char signal;
+        if (read(resume[0], &signal, sizeof(signal)) !=
+            (ssize_t)sizeof(signal))
+            _exit(4);
+        close(resume[0]);
+        errno = 0;
+        if (open("child", O_CREAT | O_RDWR, 0600) != -1 || errno != ENOENT)
+            _exit(5);
+        _exit(0);
+    }
+    close(ready[1]);
+    close(resume[0]);
+    int changed = -1;
+    require(read(ready[0], &changed, sizeof(changed)) ==
+            (ssize_t)sizeof(changed) &&
+            changed == 0, "child changed into directory before rmdir");
+    close(ready[0]);
+    require(unlinkat(AT_FDCWD, "ba-orphan-cwd", AT_REMOVEDIR) == 0,
+            "unlink directory held as child cwd");
+    char signal = 'R';
+    require(write(resume[1], &signal, sizeof(signal)) == (ssize_t)sizeof(signal),
+            "resume orphan cwd test");
+    close(resume[1]);
+    int status = 0;
+    require(waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+            WEXITSTATUS(status) == 0, "orphan cwd rejects relative creation");
+    require(fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == before.f_bfree && after.f_ffree == before.f_ffree,
+            "exit from orphan cwd reclaims its directory inode and block");
+    printf("RMDIR_RESOURCE_RECOVERY: OK\n");
+}
+
 void fdtest(void)
 {
     int dirfd, fd, dupfd, replacefd, dup3fd;
@@ -312,6 +412,7 @@ static void filesystem_bonus_test(void)
             dirs_after.f_ffree == dirs_before.f_ffree &&
             dirs_after.f_bfree == dirs_before.f_bfree,
             "rmdir reclaims its inode and directory block");
+    unlinked_directory_reference_test(rootfd);
     require(close(rootfd) == 0, "close filesystem accounting descriptor");
 
     int fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
