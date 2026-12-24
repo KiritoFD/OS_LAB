@@ -39,7 +39,7 @@ if(OS_LAB_PROC_TESTS)
     list(APPEND user_files proctest execprobe estate)
 endif()
 if(OS_LAB_FAULT_INJECTION)
-    list(APPEND user_files oomtest)
+    list(APPEND user_files oomtest crashtest)
 endif()
 
 foreach(file ${user_files})

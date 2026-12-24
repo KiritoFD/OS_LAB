@@ -125,7 +125,7 @@ def main():
         guest = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
             start = len(guest.output)
-            os.write(guest.master, f"finaltests crash-cut {cut}\n".encode())
+            os.write(guest.master, f"crashtest crash-cut {cut}\n".encode())
             if not guest.pump(120, b"G06_CRASH_CUT", start):
                 raise RuntimeError("crash-cut command did not reach a cut marker")
             transcript.extend(guest.output[start:])
@@ -147,7 +147,7 @@ def main():
 
         recovery = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            out = recovery.send(b"finaltests crash-recover\n", b"G06_POST_RECOVERY: OK", 120)
+            out = recovery.send(b"crashtest crash-recover\n", b"G06_POST_RECOVERY: OK", 120)
             out += recovery.send(b"echo $?\n", b"$ ", 30)
             check_safe(out)
             record["recovery"] = out.decode(errors="replace")
@@ -156,7 +156,7 @@ def main():
 
         post = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            out = post.send(b"finaltests crash-postcheck\n", b"G06_POSTCHECK: OK", 90)
+            out = post.send(b"crashtest crash-postcheck\n", b"G06_POSTCHECK: OK", 90)
             out += post.send(b"echo $?\n", b"$ ", 30)
             check_safe(out)
             record["postcheck"] = out.decode(errors="replace")

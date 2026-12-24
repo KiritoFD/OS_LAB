@@ -27,7 +27,7 @@ if(OS_LAB_PROC_TESTS)
     list(APPEND bin_list proctest execprobe estate)
 endif()
 if(OS_LAB_FAULT_INJECTION)
-    list(APPEND bin_list oomtest)
+    list(APPEND bin_list oomtest crashtest)
 endif()
 
 add_custom_target(user_bin
