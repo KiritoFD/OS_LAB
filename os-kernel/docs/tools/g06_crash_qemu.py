@@ -141,6 +141,7 @@ def main():
             record["ordinal"] = int(match.group(1))
             record["block"] = int(match.group(2))
             guest.kill()
+            subprocess.run(["sync", "-f", str(cut_image)], check=True)
         except Exception:
             guest.kill()
             raise
