@@ -531,11 +531,23 @@ static int shared_page_mark_dirty(Inode *ip, u64 offset)
 
 static void shared_page_clear_dirty(Inode *ip, u64 offset)
 {
+    bool tlb_flush = false;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
-    if (sp != NULL)
+    if (sp != NULL) {
         sp->dirty = false;
+        for (struct shared_alias *alias = sp->aliases; alias != NULL;
+             alias = alias->next) {
+            PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
+            if (pte != NULL && (*pte & PTE_VALID) && !(*pte & PTE_RO)) {
+                *pte |= PTE_RO;
+                tlb_flush = true;
+            }
+        }
+    }
     release_spinlock(&shared_page_lock);
+    if (tlb_flush)
+        arch_tlbi_vmalle1is();
 }
 
 /* The caller holds ip->write_lock. Pinning keeps both the page and registry
