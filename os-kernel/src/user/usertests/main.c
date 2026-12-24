@@ -174,10 +174,10 @@ static void unlinked_directory_reference_test(int rootfd)
 {
     const char *source = "ba-orphan-src";
     struct statfs before, held, after;
+    require(fstatfs(rootfd, &before) == 0, "snapshot before orphan dirfd test");
     int source_fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
     require(source_fd >= 0 && close(source_fd) == 0,
             "prepare source for orphan dirfd operations");
-    require(fstatfs(rootfd, &before) == 0, "snapshot before orphan dirfd test");
     require(mkdir("ba-orphan-fd", 0700) == 0, "create orphan dirfd test");
     int dirfd = open("ba-orphan-fd", O_RDONLY | O_DIRECTORY);
     require(dirfd >= 0 &&
@@ -255,14 +255,15 @@ static void unlinked_directory_reference_test(int rootfd)
             (ssize_t)sizeof(changed) &&
             changed == 0, "child changed into directory before rmdir");
     close(ready[0]);
-    require(unlinkat(AT_FDCWD, "ba-orphan-cwd", AT_REMOVEDIR) == 0,
-            "unlink directory held as child cwd");
+    int removed = unlinkat(AT_FDCWD, "ba-orphan-cwd", AT_REMOVEDIR);
     char signal = 'R';
-    require(write(resume[1], &signal, sizeof(signal)) == (ssize_t)sizeof(signal),
-            "resume orphan cwd test");
+    ssize_t resumed = write(resume[1], &signal, sizeof(signal));
     close(resume[1]);
     int status = 0;
-    require(waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+    int waited = waitpid(child, &status, 0);
+    require(removed == 0, "unlink directory held as child cwd");
+    require(resumed == (ssize_t)sizeof(signal), "resume orphan cwd test");
+    require(waited == child && WIFEXITED(status) &&
             WEXITSTATUS(status) == 0, "orphan cwd rejects relative creation");
     require(fstatfs(rootfd, &after) == 0 &&
             after.f_bfree == before.f_bfree && after.f_ffree == before.f_ffree,
