@@ -4,8 +4,10 @@ import os
 import pty
 import re
 import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tty
 
@@ -14,6 +16,16 @@ BUILD = os.environ.get("OS_BUILD", os.path.join(ROOT, "build"))
 QEMU = os.environ.get("QEMU_SYSTEM_AARCH64", "qemu-system-aarch64")
 TIMEOUT = float(os.environ.get("IPC_QTEST_TIMEOUT", "60"))
 GUEST_LOG = os.environ.get("IPC_QTEST_GUEST_LOG")
+IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
+OWN_IMAGE = "QTEST_IMAGE" not in os.environ
+if not os.path.isabs(IMAGE):
+    IMAGE = os.path.join(ROOT, IMAGE)
+if OWN_IMAGE:
+    fd, private_image = tempfile.mkstemp(prefix="ipc-qtest-", suffix=".img",
+                                         dir=BUILD)
+    os.close(fd)
+    shutil.copyfile(IMAGE, private_image)
+    IMAGE = private_image
 
 master, slave = pty.openpty()
 tty.setraw(master)
@@ -21,7 +33,7 @@ proc = subprocess.Popen(
     [QEMU, "-machine", "virt,gic-version=3", "-cpu", "cortex-a72", "-smp", "4",
      "-m", "4096", "-display", "none", "-monitor", "none", "-serial", "stdio",
      "-global", "virtio-mmio.force-legacy=false", "-drive",
-     "file=boot/sd.img,if=none,format=raw,id=d0", "-device",
+     "file=" + IMAGE.replace("\\", "/") + ",if=none,format=raw,id=d0", "-device",
      "virtio-blk-device,drive=d0,bus=virtio-mmio-bus.0", "-kernel", "src/kernel8.elf"],
     cwd=BUILD, stdin=slave, stdout=slave, stderr=subprocess.PIPE, close_fds=True)
 os.close(slave)
@@ -199,5 +211,7 @@ finally:
         proc.kill()
         _, stderr = proc.communicate()
     os.close(master)
+    if OWN_IMAGE and os.path.exists(IMAGE):
+        os.unlink(IMAGE)
     if stderr:
         print("QEMU STDERR:", stderr.decode(errors="replace"), file=sys.stderr)

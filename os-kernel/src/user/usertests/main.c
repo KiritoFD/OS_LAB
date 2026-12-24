@@ -293,6 +293,7 @@ static void filesystem_bonus_test(void)
 {
     struct stat st;
     struct statfs fs_before, fs_after;
+    struct statfs dirs_before, dirs_after;
     char buffer[32] = {0};
     const char *source = "ba-src";
     const char *linked = "ba-link";
@@ -300,6 +301,18 @@ static void filesystem_bonus_test(void)
     unlink(source);
     unlink(linked);
     unlink(renamed);
+
+    int rootfd = open("/", O_RDONLY | O_DIRECTORY);
+    require(rootfd >= 0 && fstatfs(rootfd, &dirs_before) == 0,
+            "snapshot filesystem before rmdir");
+    require(mkdir("ba-rmdir", 0700) == 0 &&
+            unlinkat(AT_FDCWD, "ba-rmdir", AT_REMOVEDIR) == 0,
+            "remove empty directory");
+    require(fstatfs(rootfd, &dirs_after) == 0 &&
+            dirs_after.f_ffree == dirs_before.f_ffree &&
+            dirs_after.f_bfree == dirs_before.f_bfree,
+            "rmdir reclaims its inode and directory block");
+    require(close(rootfd) == 0, "close filesystem accounting descriptor");
 
     int fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
     require(fd >= 0, "BA create source");

@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import os
 from pathlib import Path
+import re
 import signal
 import shutil
 import subprocess
@@ -23,6 +24,10 @@ EXTENSION_MARKERS = (
     "EXTENSION_VM: OK", "EXTENSION_PROC: OK", "EXTENSION_EXEC: OK",
     "EXTENSION_COURSE: OK", "EXTENSION_FS: OK", "EXTENSION_POLL: OK",
     "EXTENSION_TOOLS: OK", "EXTENSION_PRESSURE: OK",
+)
+PERSISTENT_FS_STATS = re.compile(
+    rb"PERSISTENT_FS_STATS stage=(\S+) blocks_total=(\d+) blocks_free=(\d+) "
+    rb"inodes_total=(\d+) inodes_free=(\d+)"
 )
 
 
@@ -66,6 +71,8 @@ def main():
         markers += ("EXTENSION_OOM: OK",)
 
     failures = []
+    persistent_baseline = None
+    persistent_stats_consistent = None
     with (build / "qemu.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         persistent_image = None
@@ -135,6 +142,27 @@ def main():
             log_path.write_bytes(metadata + output)
             missing = [marker for marker in markers
                        if marker.encode() not in metadata + output]
+            if args.persistent and run >= 2:
+                stats = {
+                    stage.decode(): tuple(int(value) for value in values)
+                    for stage, *values in PERSISTENT_FS_STATS.findall(output)
+                }
+                if run == 2:
+                    persistent_baseline = stats
+                    persistent_stats_consistent = bool(stats)
+                    if not persistent_stats_consistent:
+                        missing.append("persistent-filesystem-stats-missing")
+                else:
+                    matches = persistent_baseline is not None and \
+                        stats == persistent_baseline
+                    persistent_stats_consistent = bool(
+                        persistent_stats_consistent and matches
+                    )
+                    if not matches:
+                        missing.append("persistent-filesystem-stats-stable")
+                print(f"PERSISTENT_STATS_CHECK run={run:02d} "
+                      f"consistent={int(bool(persistent_stats_consistent))} "
+                      f"stages={len(stats)}", flush=True)
             ok = rc == 0 and not missing
             print(f"run={run:02d} rc={rc} seconds={elapsed:.2f} "
                   f"ok={int(ok)} missing={','.join(missing) or '-'}", flush=True)
@@ -158,6 +186,8 @@ def main():
         f"qemu_version={qemu_version}\n"
         f"extensions={int(extension_markers)}\n"
         f"fault_injection={int(os.environ.get('QTEST_FAULT_INJECTION') == '1')}\n"
+        "persistent_stats_consistent="
+        f"{int(bool(persistent_stats_consistent)) if args.persistent else 'none'}\n"
         f"persistent_image_final_sha256={persistent_hash_after}\n",
         encoding="utf-8",
     )

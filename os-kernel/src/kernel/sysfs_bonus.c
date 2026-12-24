@@ -902,11 +902,13 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
     inodes.remove(&ctx, dp, index);
     if (ip->entry.type == INODE_DIRECTORY) {
         dp->entry.num_links--;
+        ip->entry.num_links = 0;
         inodes.sync(&ctx, dp, true);
+    } else {
+        ip->entry.num_links--;
     }
     inodes.unlock(dp);
     inodes.put(&ctx, dp);
-    ip->entry.num_links--;
     inodes.sync(&ctx, ip, true);
     inodes.unlock(ip);
     inodes.put(&ctx, ip);
