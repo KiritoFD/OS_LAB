@@ -270,6 +270,10 @@ typedef struct {
     void (*free_many)(OpContext *ctx, const usize *block_nos, usize count);
 } BlockCache;
 
+#ifdef OS_LAB_FAULT_INJECTION
+void cache_crash_cut_arm(int write_ordinal);
+#endif
+
 /**
     @brief the global block cache instance.
  */

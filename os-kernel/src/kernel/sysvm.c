@@ -7,6 +7,7 @@
 #include <common/list.h>
 #include <common/string.h>
 #include <fs/file.h>
+#include <fs/cache.h>
 #include <fs/inode.h>
 #include <kernel/mem.h>
 #include <kernel/paging.h>
@@ -221,9 +222,16 @@ define_syscall(madvise, void *addr, size_t length, int advice)
 #ifdef OS_LAB_FAULT_INJECTION
 define_syscall(os_fault_inject, int kind, int successful_allocations)
 {
-    if ((kind != OS_FAULT_ALLOC_OBJECT && kind != OS_FAULT_ALLOC_PAGE) ||
+    if ((kind != OS_FAULT_ALLOC_OBJECT && kind != OS_FAULT_ALLOC_PAGE &&
+         kind != OS_FAULT_CACHE_CRASH_CUT) ||
         successful_allocations < -1)
         return -EINVAL;
+    if (kind == OS_FAULT_CACHE_CRASH_CUT) {
+        if (successful_allocations < 1)
+            return -EINVAL;
+        cache_crash_cut_arm(successful_allocations);
+        return 0;
+    }
     kalloc_fail_after(kind, successful_allocations);
     return 0;
 }

@@ -43,6 +43,31 @@ static u64 block_write_count;
 static u64 log_commit_count;
 static u64 free_blocks_count;
 
+#ifdef OS_LAB_FAULT_INJECTION
+static int crash_cut_ordinal = -1;
+static int crash_cut_writes;
+
+void cache_crash_cut_arm(int write_ordinal)
+{
+    __atomic_store_n(&crash_cut_writes, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&crash_cut_ordinal, write_ordinal, __ATOMIC_RELEASE);
+}
+
+static void crash_cut_after_write(Block *block)
+{
+    int target = __atomic_load_n(&crash_cut_ordinal, __ATOMIC_ACQUIRE);
+    if (target < 1)
+        return;
+    int ordinal = __atomic_add_fetch(&crash_cut_writes, 1, __ATOMIC_RELAXED);
+    if (ordinal != target)
+        return;
+    printk("G06_CRASH_CUT ordinal=%d block=%llu\n", ordinal,
+           (unsigned long long)block->block_no);
+    while (1)
+        arch_wfi();
+}
+#endif
+
 static void allocation_hint_lower(usize block_no) {
     usize hint = __atomic_load_n(&alloc_hint, __ATOMIC_RELAXED);
     while (block_no < hint) {
@@ -198,6 +223,9 @@ static INLINE void device_read(Block *block) {
 static INLINE void device_write(Block *block) {
     device->write(block->block_no, block->data);
     __atomic_add_fetch(&block_write_count, 1, __ATOMIC_RELAXED);
+#ifdef OS_LAB_FAULT_INJECTION
+    crash_cut_after_write(block);
+#endif
 }
 
 static usize log_capacity(void) {
