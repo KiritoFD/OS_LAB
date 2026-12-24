@@ -10,7 +10,7 @@ separate official and 4096-block extended images. The exact logs are under
 
 - official QEMU: all base Final markers PASS;
 - extended QEMU: all base markers, ABI/FD/path/I/O/pipe/VM/proc/Exec/course/FS/
-  poll/tools/pressure families PASS;
+  poll/tools families PASS; pressure testing is excluded by explicit user direction;
 - process/Exec probe: PASS, including Lab2 20/20;
 - every guest marker was emitted by the guest runner and checked by the host
   protocol. These results cover the registered matrix below, not the separate
@@ -55,7 +55,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | D18 | A1 | sbrk/VMA collision and break overflow checks | PASS on exact commit `3b869f1`: overflow, underflow, fixed-VMA collision and unchanged break |
 | D19 | A1/A3 | Shared file writeback/EOF/error behavior | PASS on exact commit `3b869f1`, CPUs 1/2/4: mapped truncate routes, EOF-gap extension coherence, inode-wide fsync, and ENOSPC retry |
 | D20 | A1 | VMA split OOM does not partially commit | PASS on exact commit `3b869f1`: injected failure on the second reserved split node makes both middle-page `munmap` and `mprotect` return `ENOMEM`; data and permissions remain intact and later split/unmap succeeds (`head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-guest.log`) |
-| D21 | A3 | Transaction/inode/cache lock order under pressure | IN PROGRESS: full-disk indirect-allocation double release fixed; exact commit suite passes shared-writeback ENOSPC retry and pressure; deterministic fault-injection/lock-order matrix remains |
+| D21 | A3 | Transaction/inode/cache lock order under resource load | IN PROGRESS: full-disk indirect-allocation double release fixed; exact commit suite passes shared-writeback ENOSPC retry; deterministic fault-injection/lock-order matrix remains |
 | D22 | A3/A4 | Device waits and pipe OFD offset behavior are safe | PASS on exact commit `3b869f1`: blocked console reader is killed while an independent writer completes; pipe OFD atomic/shared-offset coverage passes (`head-3b869f1-final-20261224T053456Z/ipc-guest.log`) |
 | D23 | A5 | Harness rejects echo-only/failure/timeout/panic cases | PASS |
 | D24 | A5 | Independent/reused image policies and hashes are verified | IN PROGRESS |
@@ -76,7 +76,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | G00/G02 and registered G03/G04/G07 now have exact `9ae6b9e` evidence; G01 exact-head serial, complete G05/G06/G08/G09/G10/G11 remain open. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | G00/G01/G02/G06/G07/G08/G11 have current evidence; G03/G04/G05/G09 remain partial; G10 pressure testing is explicitly excluded from the active plan. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 
@@ -101,7 +101,7 @@ requires these records plus the expected case IDs.
 | IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS on exact commit `3b869f1`: `docs/logs/head-3b869f1-final-20261224T053456Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
-| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure` | PASS: exact extended guest log |
+| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | retained test family | NOT RUN: pressure testing is prohibited and removed from the active plan |
 | Fault injection: `vm_split_oom_atomicity`; `oom-pipe2-rollback`, `oom-fork-rollback`, `oom-exec-preserves-process`, `oom-cache-object-reclaim`, `oom-shared-page-cleanup` | Fail the second VMA split-node allocation; fail object/page allocation at pipe2, fork, Exec and shared-file fault sites; verify errno, surviving mappings/process state, FD counts, cache reclaim and retry | `mmaptest` and test-only `oomtest`; build with `OS_LAB_FAULT_INJECTION=ON`, run with `QTEST_FAULT_INJECTION=1` | PASS on exact commit `3b869f1`, CPUs 1/2/4: `docs/logs/head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-guest.log` |
 | Crash recovery: `G06_CRASH_CUT` ordinals 1–10 | Kill QEMU after each completed WAL data/header/home write on an independent raw image; reboot the same image; require a whole OLD/NEW 2 KiB file, a durable post-recovery write, and a third-boot check | Test-only `crashtest`, cache checkpoint hook and `g06_crash_qemu.py`; course block-device model, no hardware power-loss claim | PASS on exact commit `3b869f1`: 10 valid cuts and third-boot checks in `docs/logs/g06-3b869f1-20261224T051008Z/cuts/`; cut 11 correctly reports no further checkpoint write. Rename/create/truncate/link/unlink crash matrix remains open |
 | Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; release image logs | Host scenarios PASS; exact official and extended release images built and booted |
@@ -110,7 +110,7 @@ requires these records plus the expected case IDs.
 The upstream snapshots and exact byte hashes are produced by
 `docs/tools/compare_upstream.py`; current extensions remain separate from the
 frozen blobs. Guest crash hooks, broad deterministic allocation failure
-injection and long-pressure counter snapshots remain open; they are not
+injection and pressure counter snapshots remain open; pressure testing is not
 represented as passing test cases. The versioned stats and process-info
 syscalls have implementations and registered guest coverage, but their full
 error/resource matrix remains incomplete. Exact host Mock verification at the

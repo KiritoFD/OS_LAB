@@ -41,7 +41,7 @@
   "remaining_open_release_items": [
     "uncovered-allocation-failure-sites",
     "guest-crash-cut-recovery",
-    "long-pressure-resource-counter-snapshots",
+    "pressure-tests-disabled-by-user-direction",
     "guest-performance-ab"
   ]
 }

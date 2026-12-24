@@ -42,6 +42,8 @@ PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
 REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
 PRESSURE_SECONDS = int(os.environ.get("QTEST_PRESSURE_SECONDS", "0"))
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
+if PRESSURE_SECONDS != 0:
+    raise SystemExit("pressure tests are disabled by release policy")
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
 OWN_IMAGE = "QTEST_IMAGE" not in os.environ
 if CPUS not in (1, 2, 4):
@@ -322,6 +324,8 @@ try:
 
     if EXTENSIONS:
         for family in FAMILIES:
+            if family == "pressure":
+                continue
             if family == "oom" and not FAULT_INJECTION:
                 continue
             family_started = time.monotonic()

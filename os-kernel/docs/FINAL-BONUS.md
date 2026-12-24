@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-Current exact guest evidence is tied to release commit `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426` in `docs/logs/release-20261222T220017Z-1e466a3/`. The registered extension families, including the tool aliases and 1000-iteration pressure case, all passed on the extended image. The complete rubric-level BA/BB/BC matrices, crash cuts and long-pressure requirements remain separate open gates.
+Current exact guest evidence is tied to the current release evidence listed in `FINAL-VALIDATION.md`. Registered functional extension families and tool aliases have passed; the pressure family is retained but excluded from active verification by user direction. Complete rubric-level BA/BB/BC matrices and namespace crash cuts remain open.
 
 ## Bonus A — Unix filesystem
 

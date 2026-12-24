@@ -6,7 +6,6 @@ PROFILE=quick
 CPUS=4
 RUNS=30
 REUSE_RUNS=10
-DURATION=7200
 
 while (($#)); do
     case "$1" in
@@ -14,7 +13,6 @@ while (($#)); do
     --cpus) CPUS="$2"; shift 2 ;;
     --runs) RUNS="$2"; shift 2 ;;
     --reuse-runs) REUSE_RUNS="$2"; shift 2 ;;
-    --duration-seconds) DURATION="$2"; shift 2 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
@@ -76,21 +74,14 @@ build_extended_image() {
 run_qemu_repeat() {
     local runs="$1"
     local persistent="$2"
-    local duration="$3"
-    local cpus="$4"
+    local cpus="$3"
     local output="$EVIDENCE/qemu-runs-$runs-cpu$cpus-persistent$persistent"
     local timeout=360
     local cmd=(python3 "$ROOT/docs/tools/repeat_final.py" --runs "$runs"
         --cpus "$cpus" --output-dir "$output")
-    if ((duration + 300 > timeout)); then
-        timeout=$((duration + 300))
-    fi
     cmd+=(--timeout "$timeout")
     if [[ "$persistent" == 1 ]]; then
         cmd+=(--persistent)
-    fi
-    if ((duration > 0)); then
-        cmd+=(--duration-seconds "$duration")
     fi
     OS_BUILD="$EXTENDED_BUILD" QTEST_BASE_IMAGE="$EXTENDED_IMAGE" \
         QTEST_EXTENSIONS=1 VERIFY_COMMIT="$COMMIT" VERIFY_BASE_COMMIT="$BASE_COMMIT" \
@@ -155,16 +146,14 @@ if [[ "$PROFILE" == stress || "$PROFILE" == release ]]; then
         exit 2
     fi
     if [[ "$PROFILE" == stress ]]; then
-        run_qemu_repeat 1 1 "$DURATION" "$CPUS" || exit $?
         run_guest_crash_cuts || exit $?
-        printf 'STRESS_PROFILE status=PASS selected-resource-pressure-and-WAL-crash-cuts\n'
+        printf 'STRESS_PROFILE status=PASS selected-resource-and-WAL-crash-cuts-pressure-disabled\n'
         exit 0
     fi
-    run_qemu_repeat 1 0 0 1 || exit $?
-    run_qemu_repeat 1 0 0 2 || exit $?
-    run_qemu_repeat "$RUNS" 0 0 4 || exit $?
-    run_qemu_repeat "$REUSE_RUNS" 1 0 4 || exit $?
-    run_qemu_repeat 1 1 "$DURATION" 4 || exit $?
+    run_qemu_repeat 1 0 1 || exit $?
+    run_qemu_repeat 1 0 2 || exit $?
+    run_qemu_repeat "$RUNS" 0 4 || exit $?
+    run_qemu_repeat "$REUSE_RUNS" 1 4 || exit $?
     printf 'RELEASE_PROFILE status=BLOCKED reason=full-D-matrix-Bonus-implementation-and-performance-AB-incomplete\n'
     exit 3
 fi

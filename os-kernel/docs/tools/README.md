@@ -69,9 +69,8 @@ python3 docs/tools/repeat_final.py --runs 30 --cpus 4
 
 正式 Windows/WSL release 流程使用
 `./scripts/verify-final-wsl.ps1 -Profile release`; 它构建扩展 image、运行
-1/2/4 CPU 子集、30 轮独立 image、10 轮私有 image persistence 和 2 小时
-pressure。当前 profile 仍由实际 kernel build 和 G01/G02 结果控制，不跳过
-失败门禁。
+1/2/4 CPU 子集、30 轮独立 image 和 10 轮私有 image persistence。压力测试
+由当前发布计划明确禁用，不会被 profile 自动触发；其余失败门禁仍不可跳过。
 
 生成报告 PDF：
 

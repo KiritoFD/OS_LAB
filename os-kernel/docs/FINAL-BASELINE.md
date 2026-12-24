@@ -76,7 +76,7 @@ after compiling the AArch64 `finaltests` binary; see
 | CPU profiles | QEMU drivers hard-code `-smp 4` | Common 1/2/4 CPU profile option and recorded metadata |
 | Extension families | No registered FD/Exec/Proc/VM/Pipe/FS/Console/Poll/Bonus family runner | Guest `finaltests` families and host profile drivers |
 | Fault/resource/crash | Existing host Mock crash tests only; no unified profile or independent image driver | Profiled resource/fault/crash drivers with honest blocked results |
-| Long pressure | No two-hour mixed guest driver | Bounded long-pressure driver with segment logs and post-check |
+| Long pressure | Explicitly excluded from active verification by user direction | No pressure driver is run |
 | Negative harness tests | None | Deterministic transcript and process/timeout negative self-tests |
 | Coverage/evidence | `FINAL-COVERAGE.md` and `FINAL-VALIDATION.md` are placeholders | Machine-readable case registry, evidence metadata and generated status tables |
 

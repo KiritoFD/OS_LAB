@@ -18,7 +18,7 @@ MEASUREMENT = re.compile(
 FAMILY_TIME = re.compile(
     rb"QTEST_FAMILY_TIME family=(\S+) seconds=([0-9]+\.[0-9]+)"
 )
-FAMILIES = ("course", "fs", "io", "pipe", "proc", "pressure", "vm")
+FAMILIES = ("course", "fs", "io", "pipe", "proc", "vm")
 
 
 def sha256(path):

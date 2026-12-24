@@ -45,7 +45,8 @@
 - The exact native-WSL release run built separate official and extended images.
   Official QEMU passed all base Final markers. Extended QEMU passed all base
   markers plus ABI, FD, path, positional-I/O, pipe, VM, process, Exec, course,
-  FS, poll, tool-alias and 1000-iteration pressure families.
+  FS, poll and tool-alias families; pressure families are retained in source
+  only and excluded from active verification by user direction.
 - The independent process/Exec runner passed and Lab2 passed 20/20 on the same
   release source. Raw evidence is under
   `docs/logs/release-20261222T220017Z-1e466a3/`.
@@ -91,7 +92,8 @@
 - Remaining blocked items: kernel process compile fix (owner), full VM bonus
   integration marker, guest fault-injection hooks, guest crash cuts,
   `os_stats`/`os_proc_info` implementation tests, QEMU performance A/B and
-  all real guest/long-pressure tests.
+  all real guest/long-pressure tests; active pressure execution is prohibited
+  by the user and has been removed from the plan.
 - M1 Lab2 rerun completed against a fresh copy of the retained original
   integration source and a new image: QEMU remained alive, produced no serial
   progress for 300.096 s after `proc 2 exit`, and did not print `proc_test PASS`.

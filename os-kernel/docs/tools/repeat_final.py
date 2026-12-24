@@ -23,7 +23,7 @@ EXTENSION_MARKERS = (
     "EXTENSION_IO: OK", "EXTENSION_PIPE: OK",
     "EXTENSION_VM: OK", "EXTENSION_PROC: OK", "EXTENSION_EXEC: OK",
     "EXTENSION_COURSE: OK", "EXTENSION_FS: OK", "EXTENSION_POLL: OK",
-    "EXTENSION_TOOLS: OK", "EXTENSION_PRESSURE: OK",
+    "EXTENSION_TOOLS: OK",
 )
 PERSISTENT_FS_STATS = re.compile(
     rb"PERSISTENT_FS_STATS stage=(\S+) blocks_total=(\d+) blocks_free=(\d+) "
@@ -48,8 +48,6 @@ def parse_args():
     parser.add_argument("--cpus", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--persistent", action="store_true",
                         help="reuse one private copy of the image across runs")
-    parser.add_argument("--duration-seconds", type=int, default=0,
-                        help="run the guest mixed pressure family for this long")
     return parser.parse_args()
 
 
@@ -106,7 +104,6 @@ def main():
                 environment["QTEST_PERSISTENT"] = "1" if args.persistent else "0"
                 environment["QTEST_PERSISTENT_RUN"] = str(run)
                 environment["QTEST_GUEST_LOG"] = str(guest_path.resolve())
-                environment["QTEST_PRESSURE_SECONDS"] = str(args.duration_seconds)
                 proc = subprocess.Popen(
                     [sys.executable, "docs/tools/qtests.py"],
                     cwd=ROOT,
