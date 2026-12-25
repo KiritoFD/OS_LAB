@@ -17,10 +17,7 @@ while (($#)); do
     esac
 done
 
-case "$PROFILE" in quick|full|release) ;; stress)
-    printf 'stress profile is disabled by user direction; no pressure test was run\n' >&2
-    exit 2
-    ;; *)
+case "$PROFILE" in quick|full|release|stress) ;; *)
     printf 'profile must be quick, full, or release\n' >&2
     exit 2
     ;;
@@ -110,6 +107,14 @@ if [[ "$PROFILE" == quick ]]; then
         exit 2
     fi
     run_qemu_repeat 1 0 "$CPUS"
+    exit $?
+fi
+
+if [[ "$PROFILE" == stress ]]; then
+    build_extended_image || exit $?
+    run_stage mixed-pressure python3 "$ROOT/scripts/pressure_qemu.py" \
+        --build "$EXTENDED_BUILD" --seconds "${PRESSURE_SECONDS:-7200}" \
+        --cpus "$CPUS" --output "$EVIDENCE/mixed-pressure.log"
     exit $?
 fi
 

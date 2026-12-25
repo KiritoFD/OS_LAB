@@ -39,7 +39,7 @@
     "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK", "vm_page_allocation_experiment: OK", "MSYNC_REBOOT: OK"],
     "proctest": ["proctest: all tests succeeded"]
   },
-  "disabled_families": ["pressure"],
+  "disabled_families": [],
   "remaining_open_release_items": [
     "uncovered-allocation-failure-sites",
     "guest-crash-cut-recovery",

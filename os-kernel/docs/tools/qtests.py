@@ -40,8 +40,6 @@ EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
 FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
 PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
 REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
-if os.environ.get("QTEST_PRESSURE_SECONDS", "0") != "0":
-    raise SystemExit("pressure tests are disabled by user direction")
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
 OWN_IMAGE = "QTEST_IMAGE" not in os.environ
