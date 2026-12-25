@@ -145,6 +145,14 @@ if [[ "$PROFILE" == release ]]; then
     run_stage guest-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
         --build "$EXTENDED_BUILD" \
         --output-dir "$EVIDENCE/guest-crash-cuts" --cuts 10 --cpus 1 || exit $?
+    run_stage guest-rename-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+        --build "$EXTENDED_BUILD" \
+        --output-dir "$EVIDENCE/guest-rename-crash-cuts" \
+        --operation rename --cuts 20 --cpus 1 || exit $?
+    run_stage guest-rename-file-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+        --build "$EXTENDED_BUILD" \
+        --output-dir "$EVIDENCE/guest-rename-file-crash-cuts" \
+        --operation rename-file --cuts 20 --cpus 1 || exit $?
     run_qemu_repeat 1 0 1 || exit $?
     run_qemu_repeat 1 0 2 || exit $?
     run_qemu_repeat "$RUNS" 0 4 || exit $?

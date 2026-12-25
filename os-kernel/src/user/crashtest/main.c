@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 static int crash_cut_command(int cut)
@@ -73,6 +74,151 @@ static int crash_postcheck_command(void)
     return 0;
 }
 
+static int write_file(const char *path, char value)
+{
+    char data[2048];
+    memset(data, value, sizeof(data));
+    int fd = open(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+    if (fd < 0)
+        return 1;
+    int ok = write(fd, data, sizeof(data)) == sizeof(data) && fsync(fd) == 0;
+    if (close(fd) != 0)
+        ok = 0;
+    return ok ? 0 : 1;
+}
+
+static int file_is(const char *path, char value)
+{
+    char data[2048];
+    int fd = open(path, O_RDONLY);
+    if (fd < 0)
+        return 0;
+    struct stat st;
+    int ok = fstat(fd, &st) == 0 && st.st_size == sizeof(data) &&
+             read(fd, data, sizeof(data)) == sizeof(data);
+    if (close(fd) != 0)
+        ok = 0;
+    for (size_t i = 0; ok && i < sizeof(data); i++)
+        ok = data[i] == value;
+    return ok;
+}
+
+static int rename_crash_cut_command(int cut)
+{
+    if (mkdir("g06-src", 0700) != 0 || mkdir("g06-dst", 0700) != 0 ||
+        mkdir("g06-src/sub", 0700) != 0 ||
+        write_file("g06-src/sub/item", 'S') != 0)
+        return 1;
+    if (syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+        return 1;
+    int result = renameat(AT_FDCWD, "g06-src/sub", AT_FDCWD, "g06-dst/sub");
+    printf("G06_RENAME_CUT_NOT_REACHED cut=%d result=%d errno=%d\n",
+           cut, result, errno);
+    return 2;
+}
+
+static int rename_file_crash_cut_command(int cut)
+{
+    if (mkdir("g06-src", 0700) != 0 || mkdir("g06-dst", 0700) != 0 ||
+        write_file("g06-src/item", 'S') != 0 ||
+        write_file("g06-dst/item", 'D') != 0 ||
+        linkat(AT_FDCWD, "g06-dst/item", AT_FDCWD, "g06-dst/alias", 0) != 0)
+        return 1;
+    if (syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+        return 1;
+    int result = renameat(AT_FDCWD, "g06-src/item", AT_FDCWD, "g06-dst/item");
+    printf("G06_RENAME_CUT_NOT_REACHED cut=%d result=%d errno=%d\n",
+           cut, result, errno);
+    return 2;
+}
+
+static int directory_move_is(const char *directory, const char *parent,
+                             unsigned parent_links)
+{
+    struct stat moved, target_parent, dotdot;
+    char dotdot_path[40], item_path[48];
+    snprintf(dotdot_path, sizeof(dotdot_path), "%s/..", directory);
+    snprintf(item_path, sizeof(item_path), "%s/item", directory);
+    return stat(directory, &moved) == 0 && S_ISDIR(moved.st_mode) &&
+           moved.st_nlink == 2 &&
+           stat(parent, &target_parent) == 0 &&
+           target_parent.st_nlink == parent_links &&
+           stat(dotdot_path, &dotdot) == 0 &&
+           dotdot.st_ino == target_parent.st_ino && file_is(item_path, 'S');
+}
+
+static int rename_crash_recover_command(void)
+{
+    struct stat source_parent, destination_parent, dotdot;
+    if (stat("g06-src", &source_parent) != 0 ||
+        stat("g06-dst", &destination_parent) != 0)
+        return 1;
+
+    if (directory_move_is("g06-src/sub", "g06-src", 3) &&
+        destination_parent.st_nlink == 2 &&
+        stat("g06-dst/sub", &dotdot) == -1 && errno == ENOENT) {
+        if (stat("g06-src/sub/..", &dotdot) != 0 ||
+            dotdot.st_ino != source_parent.st_ino)
+            return 1;
+        printf("G06_RENAME_RECOVER state=OLD\n");
+    } else {
+        errno = 0;
+        int source = open("g06-src/sub", O_RDONLY | O_DIRECTORY);
+        if (source >= 0 || errno != ENOENT || source_parent.st_nlink != 2 ||
+            !directory_move_is("g06-dst/sub", "g06-dst", 3) ||
+            stat("g06-dst/sub/..", &dotdot) != 0 ||
+            dotdot.st_ino != destination_parent.st_ino)
+            return 1;
+        printf("G06_RENAME_RECOVER state=NEW\n");
+    }
+
+    if (write_file("g06-after", 'P') != 0 || !file_is("g06-after", 'P'))
+        return 1;
+    printf("G06_RENAME_POST_RECOVERY: OK\n");
+    return 0;
+}
+
+static int rename_file_crash_recover_command(void)
+{
+    struct stat source, destination, alias, source_parent, destination_parent;
+    if (stat("g06-src", &source_parent) != 0 ||
+        stat("g06-dst", &destination_parent) != 0 ||
+        source_parent.st_nlink != 2 || destination_parent.st_nlink != 2)
+        return 1;
+
+    if (stat("g06-src/item", &source) == 0) {
+        if (stat("g06-dst/item", &destination) != 0 ||
+            stat("g06-dst/alias", &alias) != 0 ||
+            source.st_nlink != 1 || destination.st_nlink != 2 ||
+            alias.st_ino != destination.st_ino ||
+            !file_is("g06-src/item", 'S') || !file_is("g06-dst/item", 'D') ||
+            !file_is("g06-dst/alias", 'D'))
+            return 1;
+        printf("G06_RENAME_RECOVER state=OLD\n");
+    } else {
+        if (errno != ENOENT || stat("g06-dst/item", &destination) != 0 ||
+            stat("g06-dst/alias", &alias) != 0 ||
+            destination.st_nlink != 1 || alias.st_nlink != 1 ||
+            destination.st_ino == alias.st_ino ||
+            !file_is("g06-dst/item", 'S') || !file_is("g06-dst/alias", 'D'))
+            return 1;
+        printf("G06_RENAME_RECOVER state=NEW\n");
+    }
+
+    if (write_file("g06-after", 'P') != 0 || !file_is("g06-after", 'P'))
+        return 1;
+    printf("G06_RENAME_POST_RECOVERY: OK\n");
+    return 0;
+}
+
+static int rename_crash_postcheck_command(void)
+{
+    if (!file_is("g06-after", 'P'))
+        return 1;
+    printf("G06_RENAME_POSTCHECK: OK\n");
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -82,6 +228,16 @@ int main(int argc, char **argv)
         return crash_recover_command();
     if (argc == 2 && strcmp(argv[1], "crash-postcheck") == 0)
         return crash_postcheck_command();
-    fprintf(stderr, "usage: crashtest crash-cut N|crash-recover|crash-postcheck\n");
+    if (argc == 3 && strcmp(argv[1], "rename-cut") == 0)
+        return rename_crash_cut_command(atoi(argv[2]));
+    if (argc == 3 && strcmp(argv[1], "rename-file-cut") == 0)
+        return rename_file_crash_cut_command(atoi(argv[2]));
+    if (argc == 2 && strcmp(argv[1], "rename-recover") == 0)
+        return rename_crash_recover_command();
+    if (argc == 2 && strcmp(argv[1], "rename-file-recover") == 0)
+        return rename_file_crash_recover_command();
+    if (argc == 2 && strcmp(argv[1], "rename-postcheck") == 0)
+        return rename_crash_postcheck_command();
+    fprintf(stderr, "usage: crashtest crash-cut N|crash-recover|crash-postcheck|rename-cut N|rename-recover|rename-postcheck|rename-file-cut N|rename-file-recover\n");
     return 2;
 }

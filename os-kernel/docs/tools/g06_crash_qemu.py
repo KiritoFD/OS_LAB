@@ -16,7 +16,13 @@ import tty
 from pathlib import Path
 
 
-CUT_MARKER = re.compile(rb"G06_CRASH_CUT ordinal=(\d+) block=(\d+)")
+CUT_MARKER = re.compile(rb"G06_(?:RENAME_)?CRASH_CUT ordinal=(\d+) block=(\d+)")
+RENAME_STATE = re.compile(r"G06_RENAME_RECOVER state=(OLD|NEW)")
+ROOT = Path(__file__).resolve().parents[2]
+OP_MAX_NUM_BLOCKS = int(re.search(
+    r"(?m)^#define OP_MAX_NUM_BLOCKS (\d+)$",
+    (ROOT / "src/fs/cache.h").read_text(encoding="utf-8"),
+).group(1))
 
 
 def sha256(path):
@@ -51,23 +57,39 @@ class Guest:
         self.output = bytearray()
 
     def pump(self, seconds, marker=None, offset=0):
+        def found_marker():
+            if marker is None:
+                return True
+            markers = marker if isinstance(marker, tuple) else (marker,)
+            return any(item in self.output[offset:] for item in markers)
+
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
-            if marker is not None and marker in self.output[offset:]:
+            if found_marker():
                 return True
             if self.proc.poll() is not None:
                 self.drain(0.1)
-                return marker is None or marker in self.output[offset:]
+                return found_marker()
             ready, _, _ = select.select([self.master], [], [], 0.1)
             if ready:
                 data = os.read(self.master, 65536)
                 if not data:
-                    return marker is None or marker in self.output
+                    return found_marker()
                 self.output.extend(data)
-        return marker is None or marker in self.output[offset:]
+        return found_marker()
 
     def drain(self, seconds):
-        self.pump(seconds)
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if self.proc.poll() is not None:
+                break
+            ready, _, _ = select.select([self.master], [], [], 0.05)
+            if not ready:
+                continue
+            data = os.read(self.master, 65536)
+            if not data:
+                break
+            self.output.extend(data)
 
     def send(self, command, marker=b"$ ", timeout=90):
         start = len(self.output)
@@ -106,6 +128,8 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--cuts", type=int, default=12)
     parser.add_argument("--cpus", type=int, choices=(1, 2, 4), default=1)
+    parser.add_argument("--operation", choices=("write", "rename", "rename-file"),
+                        default="write")
     parser.add_argument("--qemu", default=os.environ.get(
         "QEMU_SYSTEM_AARCH64", "qemu-system-aarch64"))
     args = parser.parse_args()
@@ -120,30 +144,61 @@ def main():
     for cut in range(1, args.cuts + 1):
         cut_image = args.output_dir / f"cut-{cut:02d}.img"
         shutil.copyfile(image, cut_image)
-        transcript = bytearray()
-        record = {"cut": cut, "image_sha256_before": sha256(cut_image)}
+        record = {"cut": cut, "operation": args.operation,
+                  "image_sha256_before": sha256(cut_image)}
         guest = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
             start = len(guest.output)
-            os.write(guest.master, f"crashtest crash-cut {cut}\n".encode())
-            if not guest.pump(120, b"G06_CRASH_CUT ordinal=", start):
-                transcript = bytes(guest.output[start:])
+            rename = args.operation.startswith("rename")
+            cut_command = "rename-file-cut" if args.operation == "rename-file" else "rename-cut"
+            # The cache checkpoint hook emits a generic WAL marker; the
+            # operation-specific command and NOT_REACHED marker are tracked
+            # separately below.
+            marker = b"G06_CRASH_CUT ordinal="
+            not_reached = (b"G06_RENAME_CUT_NOT_REACHED" if rename
+                           else b"G06_CRASH_CUT_NOT_REACHED")
+            command = f"crashtest {cut_command if rename else 'crash-cut'} {cut}\n"
+            os.write(guest.master, command.encode())
+            event_seen = guest.pump(120, (marker, not_reached), start)
+            transcript = bytes(guest.output[start:])
+            if not event_seen:
                 (args.output_dir / f"cut-{cut:02d}-command.log").write_bytes(
                     transcript
                 )
-                if b"G06_CRASH_CUT_NOT_REACHED" in transcript:
-                    record["reached"] = False
-                    record["output"] = transcript.decode(errors="replace")
-                    guest.kill()
-                    results.append(record)
-                    cut_image.unlink()
-                    break
                 raise RuntimeError(
                     "crash-cut command did not reach a cut marker: " +
                     transcript.decode(errors="replace")[-4000:]
                 )
+            if not_reached in transcript:
+                if not guest.pump(5, b"$ ", start):
+                    transcript = bytes(guest.output[start:])
+                    (args.output_dir / f"cut-{cut:02d}-command.log").write_bytes(
+                        transcript
+                    )
+                    raise RuntimeError("completed crash-cut command did not return to the shell")
+                transcript = bytes(guest.output[start:])
+                (args.output_dir / f"cut-{cut:02d}-command.log").write_bytes(
+                    transcript
+                )
+                pattern = (rb"G06_RENAME_CUT_NOT_REACHED cut=(\d+) result=(-?\d+)"
+                           if rename else
+                           rb"G06_CRASH_CUT_NOT_REACHED cut=(\d+) written=(-?\d+)")
+                match = re.search(pattern, transcript)
+                expected_value = 0 if rename else 2048
+                if (match is None or int(match.group(1)) != cut or
+                        int(match.group(2)) != expected_value):
+                    raise RuntimeError(
+                        "operation did not finish successfully after the last WAL cut: " +
+                        transcript.decode(errors="replace")[-2000:]
+                    )
+                record["reached"] = False
+                record["output"] = transcript.decode(errors="replace")
+                guest.kill()
+                results.append(record)
+                cut_image.unlink()
+                break
             guest.drain(0.5)
-            transcript.extend(guest.output[start:])
+            transcript = bytes(guest.output[start:])
             match = CUT_MARKER.search(transcript)
             if match is None:
                 record["reached"] = False
@@ -155,6 +210,10 @@ def main():
             record["reached"] = True
             record["ordinal"] = int(match.group(1))
             record["block"] = int(match.group(2))
+            if record["ordinal"] != cut:
+                raise RuntimeError(
+                    f"requested WAL cut {cut}, observed ordinal {record['ordinal']}"
+                )
             guest.kill()
             subprocess.run(["sync", "-f", str(cut_image)], check=True)
         except Exception:
@@ -163,7 +222,24 @@ def main():
 
         recovery = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            out = recovery.send(b"crashtest crash-recover\n", b"G06_POST_RECOVERY: OK", 120)
+            if args.operation == "rename-file":
+                recovery_command = b"crashtest rename-file-recover\n"
+            elif rename:
+                recovery_command = b"crashtest rename-recover\n"
+            else:
+                recovery_command = b"crashtest crash-recover\n"
+            recovery_marker = (b"G06_RENAME_POST_RECOVERY: OK" if rename
+                               else b"G06_POST_RECOVERY: OK")
+            try:
+                out = recovery.send(recovery_command, recovery_marker, 120)
+            except Exception as exc:
+                (args.output_dir / f"cut-{cut:02d}-recovery-fail.log").write_bytes(
+                    recovery.output
+                )
+                raise RuntimeError(
+                    f"recovery failed at {args.operation} cut {cut}: {exc}\n" +
+                    recovery.output[-4000:].decode(errors="replace")
+                ) from exc
             out += recovery.send(b"echo $?\n", b"$ ", 30)
             check_safe(out)
             record["recovery"] = out.decode(errors="replace")
@@ -172,7 +248,20 @@ def main():
 
         post = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            out = post.send(b"crashtest crash-postcheck\n", b"G06_POSTCHECK: OK", 90)
+            post_command = (b"crashtest rename-postcheck\n" if rename
+                            else b"crashtest crash-postcheck\n")
+            post_marker = (b"G06_RENAME_POSTCHECK: OK" if rename
+                           else b"G06_POSTCHECK: OK")
+            try:
+                out = post.send(post_command, post_marker, 90)
+            except Exception as exc:
+                (args.output_dir / f"cut-{cut:02d}-postcheck-fail.log").write_bytes(
+                    post.output
+                )
+                raise RuntimeError(
+                    f"postcheck failed at {args.operation} cut {cut}: {exc}\n" +
+                    post.output[-4000:].decode(errors="replace")
+                ) from exc
             out += post.send(b"echo $?\n", b"$ ", 30)
             check_safe(out)
             record["postcheck"] = out.decode(errors="replace")
@@ -185,11 +274,62 @@ def main():
         cut_image.unlink()
 
     (args.output_dir / "summary.json").write_text(
-        json.dumps({"cuts": results, "cpus": args.cpus}, indent=2) + "\n",
+        json.dumps({"operation": args.operation, "cuts": results,
+                    "cpus": args.cpus}, indent=2) + "\n",
         encoding="utf-8",
     )
     reached = [record for record in results if record.get("reached")]
-    print(f"G06_CRASH_CUTS: PASS reached={len(reached)}")
+    rename = args.operation.startswith("rename")
+    marker_name = "G06_RENAME_CRASH_CUTS" if rename else "G06_CRASH_CUTS"
+    if rename:
+        not_reached = [record for record in results if not record.get("reached")]
+        if (len(not_reached) != 1 or
+                not_reached[0]["cut"] != len(reached) + 1 or
+                [record["ordinal"] for record in reached] !=
+                list(range(1, len(reached) + 1))):
+            raise RuntimeError("rename crash-cut ordinal sequence is incomplete")
+        write_count = len(reached)
+        if write_count < 4 or (write_count - 2) % 2 != 0:
+            raise RuntimeError(f"rename WAL write count is not a checkpoint sequence: {write_count}")
+        distinct = (write_count - 2) // 2
+        by_ordinal = {record["ordinal"]: record["block"] for record in reached}
+        log_blocks = [by_ordinal[i] for i in range(1, distinct + 1)]
+        commit_header = by_ordinal[distinct + 1]
+        home_blocks = [by_ordinal[i] for i in range(distinct + 2,
+                                                    2 * distinct + 2)]
+        clean_header = by_ordinal[2 * distinct + 2]
+        if (len(set(log_blocks)) != distinct or
+                len(set(home_blocks)) != distinct or
+                set(log_blocks) & set(home_blocks) or
+                commit_header in set(log_blocks) | set(home_blocks) or
+                clean_header != commit_header):
+            raise RuntimeError("rename WAL block sequence did not match redo/checkpoint layout")
+        if distinct > OP_MAX_NUM_BLOCKS:
+            raise RuntimeError(
+                f"rename transaction exceeds OP_MAX_NUM_BLOCKS: {distinct}"
+            )
+        for record in reached:
+            match = RENAME_STATE.search(record["recovery"])
+            expected = "OLD" if record["ordinal"] <= distinct else "NEW"
+            if match is None or match.group(1) != expected:
+                raise RuntimeError(
+                    f"rename cut {record['ordinal']} recovered {match.group(1) if match else 'NO_STATE'}, expected {expected}"
+                )
+        budget = {
+            "operation": args.operation,
+            "cut_writes_reached": write_count,
+            "distinct_home_blocks": distinct,
+            "op_max_num_blocks": OP_MAX_NUM_BLOCKS,
+            "commit_header_block": commit_header,
+            "clean_header_block": clean_header,
+        }
+        (args.output_dir / "rename-budget.json").write_text(
+            json.dumps(budget, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"{marker_name}: PASS reached={len(reached)} atomic_states=OLD/NEW "
+              f"distinct_home_blocks={distinct} budget={OP_MAX_NUM_BLOCKS}")
+        return
+    print(f"{marker_name}: PASS reached={len(reached)}")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@
     "layout": {
       "os_stats_v1_size": 280,
       "os_stats_v2_size": 288,
+      "os_stats_v2_physical_page_allocations_offset": 280,
       "os_proc_info_v1_size": 32,
       "assertion": "src/user/finaltests/main.c"
     },
