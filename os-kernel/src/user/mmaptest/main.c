@@ -27,6 +27,8 @@ static void syscall_output_cow_test(void);
 static void vm_bonus_test(void);
 static void shared_truncate_whole_page_fault_test(void);
 static void vm_page_allocation_experiment(void);
+static int msync_reboot_prepare(void);
+static int msync_reboot_check(void);
 void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
@@ -85,6 +87,10 @@ static void *lab_sbrk(intptr_t delta)
 
 int main(int argc, char *argv[])
 {
+    if (argc == 2 && strcmp(argv[1], "--msync-reboot-prepare") == 0)
+        return msync_reboot_prepare();
+    if (argc == 2 && strcmp(argv[1], "--msync-reboot-check") == 0)
+        return msync_reboot_check();
     mmap_test();
     fork_test();
     shared_mmap_test();
@@ -94,6 +100,71 @@ int main(int argc, char *argv[])
     vm_page_allocation_experiment();
     printf("mmaptest: all tests succeeded\n");
     exit(0);
+}
+
+static int msync_reboot_prepare(void)
+{
+    static const char path[] = "vm-msync";
+    unsigned char zeros[PGSIZE] = {0};
+    unlink(path);
+    int fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0600);
+    if (fd < 0) {
+        printf("MSYNC_PREPARE_FAIL:open errno=%d\n", errno);
+        return 1;
+    }
+    ssize_t written = write(fd, zeros, sizeof(zeros));
+    if (written != sizeof(zeros)) {
+        printf("MSYNC_PREPARE_FAIL:write n=%ld errno=%d\n",
+               (long)written, errno);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    char *mapping = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
+                         MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) {
+        write(1, "MSYNC_PREPARE_FAIL:mmap\n",
+              sizeof("MSYNC_PREPARE_FAIL:mmap\n") - 1);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    memcpy(mapping, "MSYNC-REBOOT-PERSISTED", 22);
+    if (msync(mapping, PGSIZE, MS_SYNC) != 0) {
+        write(1, "MSYNC_PREPARE_FAIL:msync\n",
+              sizeof("MSYNC_PREPARE_FAIL:msync\n") - 1);
+        munmap(mapping, PGSIZE);
+        close(fd);
+        unlink(path);
+        return 1;
+    }
+    write(1, "MSYNC_PREPARE: OK\n", 18);
+    /* The host kills QEMU here, before munmap/exit can perform any writeback. */
+    char signal;
+    (void)read(0, &signal, 1);
+    return 1;
+}
+
+static int msync_reboot_check(void)
+{
+    static const char path[] = "vm-msync";
+    char data[22] = {0};
+    int fd = open(path, O_RDONLY);
+    if (fd < 0 || read(fd, data, sizeof(data)) != sizeof(data) ||
+        memcmp(data, "MSYNC-REBOOT-PERSISTED", sizeof(data)) != 0) {
+        write(1, "MSYNC_CHECK_FAIL:read\n", sizeof("MSYNC_CHECK_FAIL:read\n") - 1);
+        if (fd >= 0)
+            close(fd);
+        return 1;
+    }
+    close(fd);
+    if (unlink(path) != 0) {
+        write(1, "MSYNC_CHECK_FAIL:unlink\n",
+              sizeof("MSYNC_CHECK_FAIL:unlink\n") - 1);
+        return 1;
+    }
+    write(1, "MSYNC_CHECK: OK\n", 16);
+    return 0;
 }
 
 static void vm_bonus_test(void)

@@ -35,7 +35,7 @@
   },
   "course_markers": {
     "usertests": ["RMDIR_RESOURCE_RECOVERY: OK"],
-    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK", "vm_page_allocation_experiment: OK"],
+    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK", "vm_page_allocation_experiment: OK", "MSYNC_REBOOT: OK"],
     "proctest": ["proctest: all tests succeeded"]
   },
   "disabled_families": ["pressure"],

@@ -243,7 +243,76 @@ def persistent_fs_stats(stage):
     require(snapshot is not None, "persistent image stats snapshot missing", out)
     print("PERSISTENT_FS_STATS stage=%s blocks_total=%s blocks_free=%s "
           "inodes_total=%s inodes_free=%s" %
-          (stage, *(int(value) for value in snapshot.groups())), flush=True)
+           (stage, *(int(value) for value in snapshot.groups())), flush=True)
+
+
+def msync_reboot():
+    """Persist a MAP_SHARED page with msync, kill before exit writeback, reboot."""
+    source = IMAGE
+
+    def run_once(image, command, stops, timeout=90):
+        local_master, local_slave = pty.openpty()
+        tty.setraw(local_master)
+        args = [QEMU, "-machine", "virt,gic-version=3", "-cpu", "cortex-a72",
+                "-smp", str(CPUS), "-m", "4096", "-display", "none",
+                "-monitor", "none", "-serial", "stdio",
+                "-global", "virtio-mmio.force-legacy=false",
+                "-drive", "file=" + image.replace("\\", "/") +
+                ",if=none,format=raw,id=d0",
+                "-device", "virtio-blk-device,drive=d0,bus=virtio-mmio-bus.0",
+                "-kernel", "src/kernel8.elf"]
+        child = subprocess.Popen(args, cwd=BUILD, stdin=local_slave,
+                                 stdout=local_slave, stderr=subprocess.PIPE,
+                                 close_fds=True)
+        os.close(local_slave)
+        data = bytearray()
+        try:
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline and b"$ " not in data:
+                ready, _, _ = select.select([local_master], [], [], 0.1)
+                if ready:
+                    chunk = os.read(local_master, 4096)
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+            require(b"init: environment verified" in data and b"$ " in data,
+                    "msync reboot QEMU did not reach shell", bytes(data))
+            command_start = len(data)
+            os.write(local_master, command)
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline and not any(
+                    marker in data[command_start:] for marker in stops):
+                ready, _, _ = select.select([local_master], [], [], 0.1)
+                if ready:
+                    chunk = os.read(local_master, 4096)
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+            command_output = bytes(data[command_start:])
+            require(any(marker in command_output for marker in stops),
+                    "msync reboot command marker missing", command_output)
+            return command_output
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.communicate(timeout=5)
+            os.close(local_master)
+
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+        image = os.path.join(tmp, "msync-reboot.img")
+        shutil.copyfile(source, image)
+        prepare = run_once(
+            image, b"mmaptest --msync-reboot-prepare\n",
+            (b"MSYNC_PREPARE: OK", b"MSYNC_PREPARE_FAIL:"))
+        require(b"MSYNC_PREPARE: OK" in prepare,
+                "msync prepare failed before the host power cut", prepare)
+        print("MSYNC_REBOOT_STAGE stage=prepare result=PASS", flush=True)
+        check = run_once(image, b"mmaptest --msync-reboot-check\n",
+                         (b"MSYNC_CHECK: OK", b"MSYNC_CHECK_FAIL:"))
+        require(b"MSYNC_CHECK: OK" in check,
+                "msync data did not survive reboot", check)
+        print("MSYNC_REBOOT_STAGE stage=reboot-check result=PASS", flush=True)
+    print("MSYNC_REBOOT: OK", flush=True)
 
 
 try:
@@ -380,6 +449,7 @@ try:
     if GUEST_LOG:
         with open(GUEST_LOG, "wb") as guest_log:
             guest_log.write(buf)
+    MAIN_QTESTS_OK = True
 except Exception as exc:
     if GUEST_LOG:
         with open(GUEST_LOG, "wb") as guest_log:
@@ -397,6 +467,13 @@ finally:
         proc.kill()
         _, stderr = proc.communicate()
     os.close(master)
+    msync_failed = False
+    if globals().get("MAIN_QTESTS_OK", False):
+        try:
+            msync_reboot()
+        except Exception as exc:
+            msync_failed = True
+            print("QTESTS: FAIL: msync reboot", exc, file=sys.stderr)
     fatal = fatal_lines(stderr) if stderr else []
     if OWN_IMAGE and os.path.exists(IMAGE):
         os.unlink(IMAGE)
@@ -405,3 +482,5 @@ finally:
         if fatal:
             print("QTESTS: FAIL: fatal QEMU stderr", file=sys.stderr)
             sys.exit(1)
+    if msync_failed:
+        sys.exit(1)
