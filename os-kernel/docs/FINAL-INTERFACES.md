@@ -70,11 +70,37 @@ Any change to `sysfile.c`, `proc.h`, `paging.h`, `file.h`, `sem.h`, `syscallno.h
   against the extended image. A4/main should preserve this conditional when
   registering guest tools or changing the shell image list. `OS_EXTENDED_IMAGE=ON` is a compatibility alias for the same extended profile.
 
+## Bonus B mapping and statistics contract
+
+- AArch64 `msync` accepts exactly `MS_SYNC` or `MS_ASYNC`; the current
+  implementation performs synchronous writeback for either flag. It validates
+  page-aligned ranges fully covered by VMAs and synchronizes resident shared-file
+  aliases in the requested address range. Anonymous/private mappings have no
+  persistent backing and require no writeback. Failed writeback returns its
+  error and leaves retryable dirty state. Each inode page writeback transaction
+  is bounded to four 512-byte data blocks; a dedicated worst-case distinct-block
+  budget proof/test remains open.
+- `os_stats_v1` remains the 280-byte version-1 ABI. `os_stats_v2` is 288 bytes,
+  preserves the entire v1 structure as its prefix, and appends
+  `physical_page_allocations`. The counter is a cumulative number of successful
+  physical-frame allocations since boot, including recycled frames and slab
+  backing pages. A V2 snapshot carries version 2 and the V2 size in the prefix.
+- The `mmaptest` VM experiment reserves 64 MiB (16,384 pages) lazily, samples
+  V2 stats before/after a small number of touches and after fork/COW, then
+  unmaps the range and verifies free-page recovery. Current exact candidate
+  result is 0 allocations untouched, 4 for sparse touches, and 13 over the
+  fork/COW workload; this is an experiment result, not a general upper bound.
+- The dedicated `MSYNC_REBOOT` host test uses a private raw image. The first
+  guest writes a shared mapping and returns from `msync(MS_SYNC)`, then blocks;
+  the host kills QEMU before `munmap`/process exit. A second QEMU boot reads and
+  verifies the bytes, then removes the fixture. This proves persistence under
+  the course redo-log/block-device model, not hardware cache flush semantics.
+
 ## Bonus C ABI allocation (frozen by main agent)
 
 - Use the standard AArch64 syscall numbers already exposed by musl for `getppid` (173), `kill` (129), and `nanosleep` (101); do not redefine their numbers. `kill(pid, sig)` supports only signal 0, SIGTERM and SIGKILL; unsupported signals return `-EINVAL`.
 - Reserve custom syscall 501 as `os_stats(version, out, out_size)` and 502 as `os_proc_info(pid, out)`. Keep existing `pstat=500` unchanged. Unsupported version/undersized output returns an error; syscall output always validates/faults in user memory before use.
-- Shared `common/os_stats.h` defines the version-1 fixed-width stats and process-info structures, documented units, and `vm_stats_fill`, `proc_stats_fill`, `fs_stats_fill`, `ipc_stats_fill`, and `virtio_stats_fill` contribution hooks. Owners only modify their own fields; main-agent review is required before changing field layout.
-- Field ownership: A1 fills physical page total/free and VM fault/VMA/shared-page counters; A2 fills process gauges/fork-exit/context-switch counters; A3 fills FD/inode/block/cache/log counters; A4 fills pipe/console/UART counters and coordinated VirtIO request counters.
+- Shared `common/os_stats.h` keeps the 280-byte version-1 fixed-width snapshot and adds a compatible 288-byte version-2 snapshot with the complete v1 structure as its prefix. V2 appends `physical_page_allocations`, the cumulative count of successful physical-frame allocations since boot, including reused frames and slab backing pages but excluding failed requests. The 32-byte process-info structure remains separately versioned.
+- Field ownership: A1 fills physical page total/free, V2 physical allocations, and VM fault/VMA/shared-page counters; A2 fills process gauges/fork-exit/context-switch counters; A3 fills FD/inode/block/cache/log counters; A4 fills pipe/console/UART counters and coordinated VirtIO request counters.
 - `os_proc_info` returns one bounded snapshot by PID, not a raw kernel pointer. It copies scalar PID/PPID/state data while holding scheduler protection, releases that lock, then copies to user memory. Missing PID returns `-ESRCH`.
 - Stats/proc snapshot APIs must not return pointers into kernel tables or leave output partially initialized on a version/size error.

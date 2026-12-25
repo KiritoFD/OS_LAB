@@ -6,8 +6,8 @@
 
 - `verify_all.sh`：完整串行门禁。依次运行 Lab1 三次、Lab2、Lab3、干净 Mock 构建下的 Lab5 `cache_test`、Lab6 `inode_test`、目录块扫描与名称固定槽语义测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、inode 写入同步合并测试、普通文件大块 I/O 测试、文件表空闲栈正确性与并发测试、inode 清理批量释放测试、间接块映射保留测试、缓存事务对象池测试、缓存崩溃注入、缓存所有权交接压力测试和性能基准，最后重建镜像并执行 Final QEMU 回归。
 - `lab_gates.py`：运行指定 Lab 的 QEMU 门禁，解析原始输出并保存日志。
-- `qtests.py`：Final 集成回归。等待 shell 提示符，验证 Exec 环境字符串，再运行 `usertests`、`mmaptest`、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。
-- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查四个成功标记；用于验证间歇性竞态修复，不能与交互 QEMU 并行运行。
+- `qtests.py`：Final 集成回归。等待 shell 提示符，验证 Exec 环境字符串，再运行 `usertests`、`mmaptest`、注册扩展 families、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。主 guest 结束后，另外复制私有 raw image 执行 `mmaptest --msync-reboot-prepare`，host 在 `msync(MS_SYNC)` 返回后强制停止 QEMU，再启动同一份镜像执行 `--msync-reboot-check`；只有检查持久字节成功才输出 `MSYNC_REBOOT: OK`。
+- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查 8 个基础 marker 和 12 个扩展 family marker；每轮也要求 `MSYNC_REBOOT: OK`。用于验证间歇性竞态修复，不能与交互 QEMU 并行运行。
 - `compare_upstream.py`：用固定 upstream Final commit/blob SHA 比较原始 `usertests`、`mmaptest` 和构建注册；快照位于 `docs/tools/upstream/final/`。
 - `qtest_protocol.py` / `qtest_harness_selftest.py`：共享的 guest case/status/fatal-output 协议及 echo-only、marker 缺失、失败状态、超时、异常 QEMU 错误负例。
 - `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。

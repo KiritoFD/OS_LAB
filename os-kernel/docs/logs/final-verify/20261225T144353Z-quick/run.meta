@@ -1,0 +1,23 @@
+PROFILE=quick
+COMMIT=a49e258
+BASE_COMMIT=4f92a54
+CPUS=4
+DATE_UTC=20261225T144353Z
+STAGE_START name=delivery-audit command=python3 /tmp/os-lab-final-exact-a49e258/os-kernel/scripts/audit.py 
+STAGE_RESULT name=delivery-audit status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/delivery-audit.log
+STAGE_START name=upstream-compare command=python3 /tmp/os-lab-final-exact-a49e258/os-kernel/docs/tools/compare_upstream.py 
+STAGE_RESULT name=upstream-compare status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/upstream-compare.log
+STAGE_START name=harness-negative command=python3 /tmp/os-lab-final-exact-a49e258/os-kernel/docs/tools/qtest_harness_selftest.py 
+STAGE_RESULT name=harness-negative status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/harness-negative.log
+STAGE_START name=image-capacity command=python3 /tmp/os-lab-final-exact-a49e258/os-kernel/docs/tools/image_capacity_test.py 
+STAGE_RESULT name=image-capacity status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/image-capacity.log
+STAGE_START name=coverage-registry command=python3 -m json.tool /tmp/os-lab-final-exact-a49e258/os-kernel/docs/tools/final-test-cases.json 
+STAGE_RESULT name=coverage-registry status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/coverage-registry.log
+STAGE_START name=extended-configure command=cmake -S /tmp/os-lab-final-exact-a49e258/os-kernel -B /tmp/os-lab-final-exact-a49e258/os-kernel/build/final-extended -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON -DOS_LAB_FAULT_INJECTION=ON 
+STAGE_RESULT name=extended-configure status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/extended-configure.log
+STAGE_START name=extended-libc command=cmake --build /tmp/os-lab-final-exact-a49e258/os-kernel/build/final-extended --target libc -j4 
+STAGE_RESULT name=extended-libc status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/extended-libc.log
+STAGE_START name=extended-image command=cmake --build /tmp/os-lab-final-exact-a49e258/os-kernel/build/final-extended --target image -j4 
+STAGE_RESULT name=extended-image status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/extended-image.log
+STAGE_START name=qemu-runs-1-cpu4-persistent0 command=python3 /tmp/os-lab-final-exact-a49e258/os-kernel/docs/tools/repeat_final.py --runs 1 --cpus 4 --output-dir /tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/qemu-runs-1-cpu4-persistent0 --timeout 360 
+STAGE_RESULT name=qemu-runs-1-cpu4-persistent0 status=PASS log=/tmp/os-lab-final-exact-a49e258/os-kernel/docs/logs/final-verify/20261225T144353Z-quick/qemu-runs-1-cpu4-persistent0.log

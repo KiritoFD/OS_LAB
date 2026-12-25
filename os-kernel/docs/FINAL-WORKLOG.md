@@ -224,3 +224,26 @@ Bonus C syscall ownership is fixed: standard AArch64 numbers 173/129/101 for `ge
 | M3 Bonus A/B/C | IN PROGRESS | registered BA/BB/BC guest families pass; full rubric evidence matrix remains open |
 | M4 reliability/performance | IN PROGRESS | host/guest pressure evidence exists; fault injection, crash cuts, A/B and long pressure remain |
 | M5 release G00–G11 | IN PROGRESS | exact release builds and G02 pass; serial Lab gates and G03/G05–G11 remain |
+
+## Isolated VM/BB7/BB2 candidate — Dec 25, 2026
+
+- The clean `final/vm-release` worktree is based on `d7ecc53`; source-equivalent
+  VM guest runtime proof existed at `e4be379`. Main `d300e0d` remained dirty and
+  was not merged or overwritten.
+- Commit `4f92a54` adds `os_stats_v2` while preserving the 280-byte V1 prefix.
+  `physical_page_allocations` counts successful physical frame allocations,
+  including frame reuse. The registered guest experiment reserves 64 MiB,
+  touches three sparse pages, forks and triggers COW; measured deltas are 0
+  allocations for untouched reserve, 4 for sparse touches, and 13 for the
+  fork/COW workload. Exact candidate evidence is at
+  `docs/logs/final-verify/20261225T144353Z-quick/`.
+- Commit `a49e258` adds `MSYNC_REBOOT`: a private image is prepared by a guest
+  that calls `msync(MS_SYNC)` then blocks; host termination happens before
+  `munmap`/exit; the same image is rebooted and the persisted bytes are read
+  and checked. Exact candidate `a49e258` passed the entire quick host/extended
+  build/four-CPU QEMU sequence; both msync stages and the aggregate marker pass
+  in `docs/logs/final-verify/20261225T144353Z-quick/`.
+- BB remains `PARTIAL`: the worst-case shared writeback distinct-block budget,
+  broader rubric cases, and release-scale verification remain open. `MSYNC`
+  now has reboot persistence evidence but no physical hardware cache-flush
+  guarantee is claimed.

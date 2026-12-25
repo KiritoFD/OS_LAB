@@ -1,0 +1,114 @@
+{
+    "schema": 1,
+    "upstream_final": "1715f9b9df06add448bc58c4ab37def818a3d296",
+    "abi": {
+        "header": "src/common/os_stats.h",
+        "layout": {
+            "os_stats_v1_size": 280,
+            "os_stats_v2_size": 288,
+            "os_proc_info_v1_size": 32,
+            "assertion": "src/user/finaltests/main.c"
+        },
+        "syscalls": {
+            "getppid": 173,
+            "kill": 129,
+            "nanosleep": 101,
+            "os_stats": 501,
+            "os_proc_info": 502,
+            "pstat_preserved": 500
+        }
+    },
+    "families": {
+        "abi": [
+            "abi-layout",
+            "stats-proc-snapshot"
+        ],
+        "fd": [
+            "fd-dup-offset",
+            "fd-flags-closed",
+            "fd-limit-recovery",
+            "fd-append-shared-status",
+            "fd-ofd-shared-flags",
+            "fd-exhaustion-rollback"
+        ],
+        "path": [
+            "path-dirfd",
+            "path-dot-parent"
+        ],
+        "io": [
+            "io-zero-length",
+            "io-pread-pwrite-offset",
+            "io-lazy-vector-pipe"
+        ],
+        "pipe": [
+            "pipe-nonblock-empty",
+            "pipe-nonblock-full",
+            "pipe-small-nonblock-atomic",
+            "pipe-epipe",
+            "pipe-buffered-eof",
+            "pipe-invalid-flags",
+            "pipe-atomic-small"
+        ],
+        "vm": [
+            "vm-anonymous-cow"
+        ],
+        "proc": [
+            "proc-wait-status"
+        ],
+        "exec": [
+            "exec-argv-env-cloexec",
+            "exec-failure-preserves-fd"
+        ],
+        "course": [
+            "course-exec-exit-status"
+        ],
+        "fs": [
+            "fs-unlink-open",
+            "fs-truncate-zero-growth",
+            "fs-shared-truncate-coherence",
+            "fs-truncate-whole-page-fault",
+            "fs-shared-fsync-inode",
+            "fs-shared-fsync-enospc"
+        ],
+        "poll": [
+            "poll-pipe-ready",
+            "poll-pipe-hup",
+            "poll-invalid-fd",
+            "ioctl-console-winsize"
+        ],
+        "tools": [
+            "tools-commands"
+        ],
+        "oom": [
+            "oom-pipe2-rollback",
+            "oom-fork-rollback",
+            "oom-exec-preserves-process",
+            "oom-cache-object-reclaim",
+            "oom-shared-page-cleanup"
+        ]
+    },
+    "course_markers": {
+        "usertests": [
+            "RMDIR_RESOURCE_RECOVERY: OK"
+        ],
+        "mmaptest": [
+            "mmaptest: all tests succeeded",
+            "vm_bonus_test: OK",
+            "vm_memory_boundary_checks: OK",
+            "vm_page_allocation_experiment: OK",
+            "MSYNC_REBOOT: OK"
+        ],
+        "proctest": [
+            "proctest: all tests succeeded"
+        ]
+    },
+    "disabled_families": [
+        "pressure"
+    ],
+    "remaining_open_release_items": [
+        "uncovered-allocation-failure-sites",
+        "guest-crash-cut-recovery",
+        "pressure-tests-disabled-by-user-direction",
+        "guest-performance-ab"
+    ]
+}

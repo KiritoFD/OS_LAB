@@ -10,6 +10,21 @@ Guest QEMU artifacts and logs are bound to immutable exact-commit archives;
 the current short matrix is exact `3b869f1`; release-scale repeat evidence is
 complete for the business tree.
 
+### Isolated VM candidate update — 2026-12-25
+
+The separate `final/vm-release` worktree now has BB7 V2 physical-page
+allocation statistics and a dedicated `msync` persistence regression. Exact
+candidate `a49e258` passed the host quick stages, extended image build and
+four-CPU extended QEMU (`QTEST_EXIT=0`). Its guest measured a 64 MiB lazy
+reservation as 16,384 pages with zero untouched physical allocations, four
+allocations for sparse touches, and 13 physical-frame allocations during the
+fork/COW workload. The same run performed `msync(MS_SYNC)`, stopped QEMU before
+unmap/exit, rebooted the same private image, and printed
+`MSYNC_REBOOT_STAGE ... result=PASS` for both prepare and reboot-check followed
+by `MSYNC_REBOOT: OK`. Raw evidence is in
+`docs/logs/final-verify/20261225T144353Z-quick/`. This is candidate evidence,
+not a claim that the whole release tree or every BB rubric case has passed.
+
 The original dirty main worktree was preserved separately. Release builds use
 fresh native-WSL source snapshots and independent disk images.
 
@@ -40,9 +55,10 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 
 ## Open release gates
 
-The full Bonus A/B/C edge matrix, complete allocation-site OOM matrix, and all
-namespace crash cuts remain open. G10 pressure testing is explicitly excluded
-from the active plan; no pressure test will be run or claimed.
+The full Bonus A/B/C edge matrix, complete allocation-site OOM matrix, worst-case
+shared-writeback budget evidence, and all namespace crash cuts remain open.
+G10 pressure testing is explicitly excluded from the active plan; no pressure
+test will be run or claimed.
 G08 is closed; G09 remains partial because the A/B workload is narrower than
 the complete filesystem/VM benchmark matrix. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`; no G00–G11 completion claim is
