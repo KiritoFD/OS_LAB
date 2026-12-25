@@ -10,11 +10,13 @@ BA1 `pread64/pwrite64`; BA2 `ftruncate/truncate`; BA3 `fsync/fdatasync`; BA4 `ge
 
 A3 source/test record: `docs/A3-FSFD-IMPLEMENTATION.md`. Guest BA assertions are in `src/user/usertests/main.c`; host inode/cache/file-I/O/file-table regressions are under `src/fs/bench/`.
 
+Static rename transaction accounting gives a seven-distinct-home-block upper bound. Cross-directory insertion at an indirect-map boundary uses three directory-content blocks, two parent inode-table blocks, one indirect-mapping block, and one bitmap block. Cross-directory replacement of an empty directory uses three directory-content blocks, three inode-table blocks, and one bitmap block. `OP_MAX_NUM_BLOCKS=10`; both the 1000- and 4096-filesystem-block layouts use one bitmap block. This source-level budget is separate from crash-recovery evidence and does not close untested rename boundary cases.
+
 | Item | Evidence | Status |
 |---|---|---|
 | BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` and course markers | PASS for registered QEMU case set |
 | BA3 | fsync/fdatasync regular-file behavior and synchronous commit path; VM shared-map flush/truncate hook pending | IN PROGRESS |
-| BA6 crash injection | Single-transaction rename; all-WAL-write-point crash harness pending | NOT RUN |
+| BA6 crash injection | Exact candidate `5bffd4d`; `docs/logs/ba6-rename-crash-20261226-final/{rename,rename-file}/summary.json` and `rename-budget.json` | IN PROGRESS: every WAL write cut passed for cross-directory directory move (10 writes, 4 distinct home blocks) and regular-file replacement with a retained hard link (8 writes, 3 distinct home blocks); each cut recovered OLD/NEW and passed a third-boot postcheck. Indirect-boundary and empty-directory-overwrite crash cases remain open |
 | BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases |
 
 ## Bonus B — VM mapping

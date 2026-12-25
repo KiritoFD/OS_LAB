@@ -13,7 +13,7 @@
 - `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。
 - `image_capacity_test.py`：用真实 host `mkfs` 覆盖官方镜像可容纳、官方镜像超额拒绝、单文件上限及扩展镜像可容纳；每次 image generation 也运行容量预检。
 - `verify_mock_evidence.py`：为 stress/release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
-- `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；这两种 rename shape 不替代 create/truncate/link/unlink 全命名空间 crash matrix。
+- `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；这两种 rename shape 不替代间接目录边界/空目录覆盖切点或 create/truncate/link/unlink 全命名空间 crash matrix。
 - `scripts/verify-final.sh --profile quick|full|stress|release`：分层验证入口。Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
 - `md2pdf.py`：把 Markdown 报告转换为分页 PDF；需要在具备 WeasyPrint 及其系统依赖的 WSL 环境中运行。

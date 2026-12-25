@@ -68,7 +68,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; full BA evidence matrix pending |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; BA6 now has all-WAL-write-point guest cuts for cross-directory directory move and regular-file overwrite on `5bffd4d`; indirect-boundary/empty-directory overwrite and full BA evidence matrix remain pending |
 | BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `a49e258` run `docs/logs/final-verify/20261225T144353Z-quick/` passes VM markers, V2 stats, the `msync`-only reboot check and allocation experiment; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. Worst-case shared-writeback budget evidence and remaining rubric cases are pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
@@ -76,7 +76,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | G00/G01/G02/G06/G07/G08/G11 have current evidence; G03/G04/G05/G09 remain partial; G10 pressure testing is explicitly excluded from the active plan. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | G00/G01/G02/G06/G07/G08/G11 have evidence; G03/G04/G05/G09 remain partial; G10 pressure testing is explicitly excluded from the active plan. The latest G06 rename cut evidence is candidate `5bffd4d`; see `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

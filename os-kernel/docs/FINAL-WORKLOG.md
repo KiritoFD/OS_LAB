@@ -1,5 +1,13 @@
 # LabFinal G00–G11 Worklog
 
+## BA6 rename crash-cut evidence — December 26, 2026
+
+- Candidate commit `5bffd4d4f536547d129e3934f999c92aa34c74ca` adds a private-image guest crash driver for two cross-directory rename shapes. The exact source hashes and build/run logs are in `docs/logs/ba6-rename-crash-20261226-final/`.
+- Directory move reached all 10 WAL writes over four distinct home blocks; regular-file replacement with a retained old-target hard link reached all 8 writes over three distinct home blocks. Every cut recovered the complete OLD state before log-header publication or NEW state after publication, then accepted a post-recovery write and verified it after a third boot.
+- The driver also re-ran the existing writeback WAL cuts (10/10). Static source accounting bounds the rename transaction at seven distinct home blocks under `OP_MAX_NUM_BLOCKS=10`; that bound is not a guest test at the indirect-directory or empty-directory-overwrite boundaries.
+- G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
+- The student report and PDF include the new BA6 evidence; `docs/24300240055-final.pdf` SHA-256 is `6C060950B4D38579ECB2D5455BEB5F78EB5398996AE568E46B5694F443483038`.
+
 ## Exact release verification — December 24, 2026
 
 - The short exact-head matrix reached commit `3b869f1`: official QEMU,
