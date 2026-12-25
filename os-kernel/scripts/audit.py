@@ -59,6 +59,7 @@ REQUIRED = [
     "docs/tools/upstream/final/boot/CMakeLists.txt",
     "docs/tools/upstream/manifest.json", "docs/FINAL-TEST-PRESERVATION.md",
     "src/user/finaltests/main.c", "scripts/verify-final.sh",
+    "scripts/pressure_qemu.py",
     "docs/logs/final-baseline-c977f51.log",
     "docs/logs/final-baseline-build-c977f51.log",
     "docs/logs/final-verify/image-capacity-tests.log",
@@ -222,7 +223,8 @@ for name in REQUIRED:
 executable_required = [
     "scripts/setup-wsl.sh", "scripts/build.sh", "scripts/run.sh",
     "scripts/verify.sh", "docs/tools/verify_all.sh", "docs/tools/repeat_final.py",
-    "scripts/verify-final.sh", "docs/tools/compare_upstream.py",
+    "scripts/verify-final.sh", "scripts/pressure_qemu.py",
+    "docs/tools/compare_upstream.py",
     "docs/tools/qtest_harness_selftest.py", "docs/tools/image_capacity_test.py",
     "docs/tools/verify_mock_evidence.py",
     "scripts/inode_index_ab.sh", "scripts/inode_alloc_scan_ab.sh",

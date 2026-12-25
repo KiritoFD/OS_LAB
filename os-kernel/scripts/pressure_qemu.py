@@ -5,6 +5,8 @@ The workload deliberately uses the real guest tools and test binaries.  It
 never shares the release image: a private copy is made before QEMU starts.
 """
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import pty
@@ -13,8 +15,16 @@ import select
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import tty
+
+TOOLS = Path(__file__).resolve().parents[1] / "docs/tools"
+sys.path.insert(0, str(TOOLS))
+from qtest_protocol import require_guest_success
+
+FAMILIES = json.loads((TOOLS / "final-test-cases.json").read_text())["families"]
+DF_STATS = re.compile(rb"blocks: (\d+) total, (\d+) free.*inodes: (\d+) total, (\d+) free", re.S)
 
 
 def main():
@@ -33,6 +43,12 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     image = args.output.with_suffix(".img")
     shutil.copyfile(source_image, image)
+    image_hash = hashlib.sha256(image.read_bytes()).hexdigest()
+    args.output.write_text(
+        f"COMMIT={os.environ.get('VERIFY_COMMIT', 'unrecorded')}\n"
+        f"CPUS={args.cpus}\nSECONDS={args.seconds}\nIMAGE_SHA256={image_hash}\n",
+        encoding="utf-8",
+    )
 
     master, slave = pty.openpty()
     tty.setraw(master)
@@ -52,9 +68,14 @@ def main():
     os.close(slave)
     output = bytearray()
 
-    def read_until(marker, timeout):
+    def save():
+        args.output.write_bytes(output)
+
+    def read_until(marker, timeout, offset=0):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if marker in output[offset:]:
+                return True
             if proc.poll() is not None:
                 return False
             ready, _, _ = select.select([master], [], [], 0.1)
@@ -64,19 +85,32 @@ def main():
             if not data:
                 return False
             output.extend(data)
-            if marker in output:
+            save()
+            if marker in output[offset:]:
                 return True
         return False
 
     def run_guest(command_text):
         start = len(output)
         os.write(master, command_text.encode() + b"\n")
-        if not read_until(b"$ ", 180):
+        if not read_until(b"$ ", 180, start):
             raise RuntimeError(f"timeout or guest exit after {command_text}")
         chunk = bytes(output[start:])
         if re.search(rb"(?i)panic|kernel page fault|QTESTS: FAIL|GUEST_CASE .*FAIL",
                      chunk):
             raise RuntimeError(f"guest failure after {command_text}: {chunk[-2000:]!r}")
+        if command_text.startswith("finaltests "):
+            family = command_text.split(" ", 1)[1]
+            require_guest_success(chunk, program="finaltests", family=family,
+                                  required_cases=FAMILIES[family])
+        elif command_text == "usertests":
+            if b"usertests: all tests succeeded" not in chunk:
+                raise RuntimeError(f"usertests failed: {chunk[-2000:]!r}")
+        elif command_text == "mmaptest":
+            if b"mmaptest: all tests succeeded" not in chunk:
+                raise RuntimeError(f"mmaptest failed: {chunk[-2000:]!r}")
+        output.extend(f"\nPRESSURE_COMMAND={command_text} RESULT=PASS\n".encode())
+        save()
         return chunk
 
     try:
@@ -95,9 +129,18 @@ def main():
                 if time.monotonic() - started >= args.seconds:
                     break
             rounds += 1
+            if rounds % 10 == 0:
+                output.extend(f"PRESSURE_CHECKPOINT rounds={rounds} elapsed={int(time.monotonic() - started)}\n".encode())
+                save()
         run_guest("usertests")
         run_guest("mmaptest")
+        stats = run_guest("df")
+        match = DF_STATS.search(stats)
+        if match is None:
+            raise RuntimeError(f"guest filesystem stats missing: {stats[-2000:]!r}")
+        output.extend(b"PRESSURE_FINAL_FS_STATS=" + b" ".join(match.groups()) + b"\n")
         output.extend(f"PRESSURE_ROUNDS={rounds}\nPRESSURE_SECONDS={int(time.monotonic() - started)}\n".encode())
+        save()
     finally:
         if proc.poll() is None:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -105,7 +148,7 @@ def main():
         os.close(master)
         if stderr:
             output.extend(b"\nQEMU_STDERR:\n" + stderr)
-        args.output.write_bytes(output)
+        save()
         image.unlink(missing_ok=True)
 
 
