@@ -925,9 +925,8 @@ int vm_prepare_user_range(struct pgdir *pd, u64 va, usize len,
     return 0;
 }
 
-void vm_stats_fill(struct os_stats_v1 *stats)
+static void vm_stats_fill_faults(struct os_stats_v1 *stats)
 {
-    physical_page_stats(&stats->page_total, &stats->page_free);
     stats->vm_translation_faults =
         __atomic_load_n(&vm_translation_faults, __ATOMIC_RELAXED);
     stats->vm_permission_faults =
@@ -940,6 +939,19 @@ void vm_stats_fill(struct os_stats_v1 *stats)
         __atomic_load_n(&vm_mappings_live, __ATOMIC_RELAXED);
     stats->vm_shared_pages_live =
         __atomic_load_n(&vm_shared_pages_live, __ATOMIC_RELAXED);
+}
+
+void vm_stats_fill(struct os_stats_v1 *stats)
+{
+    physical_page_stats(&stats->page_total, &stats->page_free, NULL);
+    vm_stats_fill_faults(stats);
+}
+
+void vm_stats_fill_v2(struct os_stats_v2 *stats)
+{
+    physical_page_stats(&stats->v1.page_total, &stats->v1.page_free,
+                        &stats->physical_page_allocations);
+    vm_stats_fill_faults(&stats->v1);
 }
 
 static void section_hold_backing(struct section *s)

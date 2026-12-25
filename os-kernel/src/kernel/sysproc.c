@@ -111,24 +111,45 @@ define_syscall(clock_nanosleep, int clockid, int flags,
 
 define_syscall(pstat) { return (u64)left_page_cnt(); }
 
-define_syscall(os_stats, u32 version, struct os_stats_v1 *out, usize size)
+define_syscall(os_stats, u32 version, void *out, usize size)
 {
-    if (version != OS_STATS_VERSION || size < sizeof(struct os_stats_v1))
-        return -EINVAL;
-    if (out == NULL || !user_writeable(out, sizeof(struct os_stats_v1)))
-        return -EFAULT;
-
-    struct os_stats_v1 snapshot;
-    memset(&snapshot, 0, sizeof(snapshot));
-    snapshot.version = OS_STATS_VERSION;
-    snapshot.size = sizeof(snapshot);
-    proc_stats_fill(&snapshot);
-    vm_stats_fill(&snapshot);
-    fs_stats_fill(&snapshot);
-    ipc_stats_fill(&snapshot);
-    virtio_stats_fill(&snapshot);
-    return copyout(&thisproc()->pgdir, out, &snapshot, sizeof(snapshot)) == 0
-               ? 0 : -EFAULT;
+    if (version == OS_STATS_VERSION) {
+        if (size < sizeof(struct os_stats_v1))
+            return -EINVAL;
+        if (out == NULL || !user_writeable(out, sizeof(struct os_stats_v1)))
+            return -EFAULT;
+        struct os_stats_v1 snapshot = {
+            .version = OS_STATS_VERSION,
+            .size = sizeof(snapshot),
+        };
+        proc_stats_fill(&snapshot);
+        vm_stats_fill(&snapshot);
+        fs_stats_fill(&snapshot);
+        ipc_stats_fill(&snapshot);
+        virtio_stats_fill(&snapshot);
+        return copyout(&thisproc()->pgdir, out, &snapshot, sizeof(snapshot)) == 0
+                   ? 0 : -EFAULT;
+    }
+    if (version == OS_STATS_VERSION_2) {
+        if (size < sizeof(struct os_stats_v2))
+            return -EINVAL;
+        if (out == NULL || !user_writeable(out, sizeof(struct os_stats_v2)))
+            return -EFAULT;
+        struct os_stats_v2 snapshot = {
+            .v1 = {
+                .version = OS_STATS_VERSION_2,
+                .size = sizeof(snapshot),
+            },
+        };
+        proc_stats_fill(&snapshot.v1);
+        vm_stats_fill_v2(&snapshot);
+        fs_stats_fill(&snapshot.v1);
+        ipc_stats_fill(&snapshot.v1);
+        virtio_stats_fill(&snapshot.v1);
+        return copyout(&thisproc()->pgdir, out, &snapshot, sizeof(snapshot)) == 0
+                   ? 0 : -EFAULT;
+    }
+    return -EINVAL;
 }
 
 define_syscall(os_proc_info, int pid, struct os_proc_info_v1 *out)

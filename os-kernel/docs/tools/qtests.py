@@ -216,6 +216,8 @@ def run_family(family):
                 "course mmaptest omitted vm_bonus_test marker", out)
         require(b"vm_memory_boundary_checks: OK" in out,
                 "course mmaptest omitted VM range/permission boundary checks", out)
+        require(b"vm_page_allocation_experiment: OK" in out,
+                "course mmaptest omitted physical-page allocation experiment", out)
         if FAULT_INJECTION:
             require(b"vm_split_oom_atomicity: OK" in out,
                     "mmaptest omitted VMA split OOM atomicity case", out)

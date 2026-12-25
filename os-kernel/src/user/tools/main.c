@@ -108,23 +108,30 @@ static int tool_free(void)
 
 static int tool_vmstat(void)
 {
-    struct os_stats_v1 s;
-    if (get_stats(&s) != 0)
+    struct os_stats_v2 s = {0};
+    if (syscall(SYS_OS_STATS, OS_STATS_VERSION_2, &s, sizeof(s)) < 0) {
+        perror("os_stats");
         return 1;
+    }
+    const struct os_stats_v1 *v1 = &s.v1;
+    printf("pages: total=%llu free=%llu allocated-since-boot=%llu\n",
+           (unsigned long long)v1->page_total,
+           (unsigned long long)v1->page_free,
+           (unsigned long long)s.physical_page_allocations);
     printf("page faults: translation=%llu permission=%llu cow=%llu zero=%llu file=%llu\n",
-           (unsigned long long)s.vm_translation_faults,
-           (unsigned long long)s.vm_permission_faults,
-           (unsigned long long)s.vm_cow_faults,
-           (unsigned long long)s.vm_zero_page_faults,
-           (unsigned long long)s.vm_file_faults);
+           (unsigned long long)v1->vm_translation_faults,
+           (unsigned long long)v1->vm_permission_faults,
+           (unsigned long long)v1->vm_cow_faults,
+           (unsigned long long)v1->vm_zero_page_faults,
+           (unsigned long long)v1->vm_file_faults);
     printf("mappings: %llu live, %llu shared pages\n",
-           (unsigned long long)s.vm_mappings_live,
-           (unsigned long long)s.vm_shared_pages_live);
+           (unsigned long long)v1->vm_mappings_live,
+           (unsigned long long)v1->vm_shared_pages_live);
     printf("processes: %llu live, %llu zombie, %llu forks, %llu exits\n",
-           (unsigned long long)s.processes_live,
-           (unsigned long long)s.processes_zombie,
-           (unsigned long long)s.process_forks,
-           (unsigned long long)s.process_exits);
+           (unsigned long long)v1->processes_live,
+           (unsigned long long)v1->processes_zombie,
+           (unsigned long long)v1->process_forks,
+           (unsigned long long)v1->process_exits);
     return 0;
 }
 

@@ -26,6 +26,7 @@ void heap_test();
 static void syscall_output_cow_test(void);
 static void vm_bonus_test(void);
 static void shared_truncate_whole_page_fault_test(void);
+static void vm_page_allocation_experiment(void);
 void err(char *why);
 char buf[BSIZE];
 static int private_cow_global;
@@ -90,6 +91,7 @@ int main(int argc, char *argv[])
     syscall_output_cow_test();
     heap_test();
     vm_bonus_test();
+    vm_page_allocation_experiment();
     printf("mmaptest: all tests succeeded\n");
     exit(0);
 }
@@ -543,10 +545,12 @@ static void vm_bonus_test(void)
     if (reuse_addr == MAP_FAILED)
         err("map page-table reuse warmup");
     reuse_addr[0] = 1;
+    struct os_stats_v2 reuse_stats = {0};
     if (munmap(reuse_addr, PGSIZE) != 0 ||
-        syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0)
+        syscall(501, OS_STATS_VERSION_2, &reuse_stats, sizeof(reuse_stats)) != 0)
         err("warm repeated mmap/unmap accounting");
-    u64 free_before_reuse = stats.page_free;
+    u64 free_before_reuse = reuse_stats.v1.page_free;
+    u64 allocations_before_reuse = reuse_stats.physical_page_allocations;
     for (int i = 0; i < 10000; i++) {
         char *mapping = mmap(NULL, PGSIZE, PROT_READ | PROT_WRITE,
                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -556,15 +560,73 @@ static void vm_bonus_test(void)
         if (munmap(mapping, PGSIZE) != 0)
             err("10000-cycle mmap VMA/page-table reuse");
     }
-    if (syscall(501, OS_STATS_VERSION, &stats, sizeof(stats)) != 0 ||
-        stats.page_free != free_before_reuse)
-        err("repeated mmap/unmap leaked physical page tables");
+    if (syscall(501, OS_STATS_VERSION_2, &reuse_stats, sizeof(reuse_stats)) != 0 ||
+        reuse_stats.v1.page_free != free_before_reuse ||
+        reuse_stats.physical_page_allocations < allocations_before_reuse + 10000)
+        err("repeated mmap/unmap resource accounting mismatch");
     close(fd);
     unlink(path);
     unlink("mmap.vm-copy");
     shared_truncate_whole_page_fault_test();
     printf("vm_memory_boundary_checks: OK\n");
     printf("vm_bonus_test: OK\n");
+}
+
+static void vm_page_allocation_experiment(void)
+{
+    enum { LARGE_MAPPING_SIZE = 64 * 1024 * 1024 };
+    struct os_stats_v2 stats = {0};
+    if (syscall(501, OS_STATS_VERSION_2, &stats, sizeof(stats)) != 0)
+        err("snapshot before lazy 64 MiB reservation");
+    u64 allocations_before_map = stats.physical_page_allocations;
+    u64 free_before_map = stats.v1.page_free;
+
+    char *large = mmap(NULL, LARGE_MAPPING_SIZE, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (large == MAP_FAILED ||
+        syscall(501, OS_STATS_VERSION_2, &stats, sizeof(stats)) != 0)
+        err("reserve lazy 64 MiB mapping");
+    u64 map_allocations = stats.physical_page_allocations - allocations_before_map;
+    if (map_allocations > 2 || free_before_map - stats.v1.page_free > 2)
+        err("untouched 64 MiB mapping allocated proportional physical pages");
+
+    large[0] = 'A';
+    large[31 * PGSIZE] = 'S';
+    large[LARGE_MAPPING_SIZE - 1] = 'Z';
+    if (syscall(501, OS_STATS_VERSION_2, &stats, sizeof(stats)) != 0)
+        err("snapshot after sparse touches");
+    u64 touch_allocations = stats.physical_page_allocations -
+                            allocations_before_map - map_allocations;
+    if (touch_allocations > 12 || large[0] != 'A' ||
+        large[31 * PGSIZE] != 'S' || large[LARGE_MAPPING_SIZE - 1] != 'Z')
+        err("sparse 64 MiB touch allocation/data result");
+
+    u64 allocations_before_fork = stats.physical_page_allocations;
+    int child = fork();
+    if (child < 0)
+        err("fork sparse 64 MiB COW experiment");
+    if (child == 0) {
+        large[31 * PGSIZE] = 'C';
+        exit(0);
+    }
+    int status;
+    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0 || large[31 * PGSIZE] != 'S' ||
+        syscall(501, OS_STATS_VERSION_2, &stats, sizeof(stats)) != 0 ||
+        stats.physical_page_allocations <= allocations_before_fork)
+        err("fork COW did not allocate an isolated physical page");
+    u64 cow_allocations = stats.physical_page_allocations -
+                          allocations_before_fork;
+
+    if (munmap(large, LARGE_MAPPING_SIZE) != 0 ||
+        syscall(501, OS_STATS_VERSION_2, &stats, sizeof(stats)) != 0 ||
+        stats.v1.page_free < free_before_map - 2)
+        err("release sparse 64 MiB mapping pages");
+    printf("vm_page_allocation_experiment: OK reserve=%u pages untouched_alloc=%llu sparse_touch_alloc=%llu fork_cow_workload_alloc=%llu\n",
+           LARGE_MAPPING_SIZE / PGSIZE,
+           (unsigned long long)map_allocations,
+           (unsigned long long)touch_allocations,
+           (unsigned long long)cow_allocations);
 }
 
 static void shared_truncate_whole_page_fault_test(void)

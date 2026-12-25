@@ -21,7 +21,15 @@ A3 source/test record: `docs/A3-FSFD-IMPLEMENTATION.md`. Guest BA assertions are
 
 BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-process hole allocator; BB5 shared file dirty/coherence; BB6 `madvise(MADV_DONTNEED)`; BB7 VM/fault/page statistics; BB8 guard/NX/permission behavior.
 
-Current registered VM evidence: `VM_BONUS: OK` and `EXTENSION_VM: OK` in the exact extended guest log. This is a registered-suite PASS, not a claim that every rubric experiment in BB1–BB8 has been independently repeated.
+Current exact-candidate evidence: `VM_BONUS: OK`, `EXTENSION_VM: OK`, and `vm_page_allocation_experiment: OK` in `docs/logs/final-verify/20261225T134322Z-quick/qemu-runs-1-cpu4-persistent0/run-01.{log,guest.log}`. The QEMU metadata binds the image to `d7ecc53f73c8f9bcb1a98f34b815062ef3e7a93b`; the run used 4 CPUs, fault injection and process probes. This is a registered/quantitative subset, not a claim that every rubric experiment in BB1–BB8 has been independently repeated.
+
+Outstanding BB acceptance evidence confirmed against `spec.md`:
+
+- The candidate adds versioned `os_stats_v2` (288-byte V1-prefix ABI) with `physical_page_allocations`, counting successful physical-frame allocations since boot, while preserving the 280-byte V1 snapshot. The current VM guest experiment measures a 64 MiB lazy reservation, sparse touches and fork/COW: `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=4 fork_cow_workload_alloc=13`.
+- BB2 has same-boot `msync(MS_SYNC/MS_ASYNC)` behavior and boundary/flag checks. There is no dedicated raw-image test that calls `msync`, halts before `munmap`/exit, reboots, and validates the persisted bytes.
+- BB5 writeback is chunked to at most four data blocks per transaction, with current `OP_MAX_NUM_BLOCKS=10`. A dedicated worst-case distinct-block accounting test across bitmap/inode/indirect boundaries remains pending.
+
+Accordingly BB1–BB8 remain `PARTIAL` until the `msync` reboot persistence check and worst-case writeback budget evidence have current evidence on the release commit.
 
 ## Bonus C — observability and tools
 

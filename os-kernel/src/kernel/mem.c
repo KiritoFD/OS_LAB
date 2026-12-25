@@ -53,6 +53,7 @@ static u32 user_page_refs[NPAGE];
 static SpinLock page_lock;
 static void *page_free_list;    /* head of the reclaimed frames */
 static u64 page_free_list_count;
+static u64 page_allocations;
 static u64 page_first_page;      /* first frame managed by this allocator */
 static u64 page_first_unused;   /* first frame never handed out (physical) */
 
@@ -94,6 +95,7 @@ void kinit()
 
     page_free_list = NULL;
     page_free_list_count = 0;
+    page_allocations = 0;
     page_first_page = round_up((u64)K2P((u64)end), PAGE_SIZE);
     page_first_unused = page_first_page;
 }
@@ -115,6 +117,8 @@ void *kalloc_page()
         p = (void *)P2K(page_first_unused);
         page_first_unused += PAGE_SIZE;
     }
+    if (p)
+        page_allocations++;
     release_spinlock(&page_lock);
 
     if (!p)
@@ -237,12 +241,14 @@ u64 left_page_cnt()
 /* Snapshot the frames managed by the allocator, including reclaimed frames.
  * Keep both values under page_lock so an allocation/free cannot be counted in
  * neither or both sides of the snapshot. */
-void physical_page_stats(u64 *total, u64 *free)
+void physical_page_stats(u64 *total, u64 *free, u64 *allocations)
 {
     acquire_spinlock(&page_lock);
     *total = (PHYSTOP - page_first_page) / PAGE_SIZE;
     *free = page_free_list_count +
             (PHYSTOP - page_first_unused) / PAGE_SIZE;
+    if (allocations)
+        *allocations = page_allocations;
     release_spinlock(&page_lock);
 }
 

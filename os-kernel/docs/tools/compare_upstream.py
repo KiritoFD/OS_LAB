@@ -46,7 +46,10 @@ def compare(path: str) -> bool:
     current = current_path.read_bytes()
     same = normalized(upstream) == normalized(current)
     expected = MANIFEST_DATA["files"].get(path)
-    snapshot_ok = expected == digest(upstream)
+    # The frozen manifest hashes Git blob bytes. Windows worktrees may check
+    # out the same text with CRLF, so hash the same canonical bytes used by the
+    # equality comparison instead of the platform-specific working-tree form.
+    snapshot_ok = expected == digest(normalized(upstream))
     SNAPSHOT_INVALID |= not snapshot_ok
     print(
         f"COMPARE path={path} normalized_same={int(same)} "

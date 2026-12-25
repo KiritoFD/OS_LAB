@@ -5,6 +5,7 @@
     "header": "src/common/os_stats.h",
     "layout": {
       "os_stats_v1_size": 280,
+      "os_stats_v2_size": 288,
       "os_proc_info_v1_size": 32,
       "assertion": "src/user/finaltests/main.c"
     },
@@ -34,7 +35,7 @@
   },
   "course_markers": {
     "usertests": ["RMDIR_RESOURCE_RECOVERY: OK"],
-    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK"],
+    "mmaptest": ["mmaptest: all tests succeeded", "vm_bonus_test: OK", "vm_memory_boundary_checks: OK", "vm_page_allocation_experiment: OK"],
     "proctest": ["proctest: all tests succeeded"]
   },
   "disabled_families": ["pressure"],

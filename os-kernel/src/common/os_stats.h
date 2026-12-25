@@ -3,6 +3,7 @@
 #include <common/defines.h>
 
 #define OS_STATS_VERSION 1
+#define OS_STATS_VERSION_2 2
 
 /* Versioned, fixed-width guest/kernel snapshot. All counters are cumulative
  * since boot unless their name is a *_live gauge. Byte counters count bytes;
@@ -50,6 +51,14 @@ struct os_stats_v1 {
     u64 virtio_write_requests;
 };
 
+/* V2 preserves the exact V1 prefix and appends the cumulative physical-frame
+ * allocation count. The count includes recycled frames and slab backing pages
+ * and excludes allocation failures. */
+struct os_stats_v2 {
+    struct os_stats_v1 v1;
+    u64 physical_page_allocations;
+};
+
 #define OS_PROC_INFO_VERSION 1
 
 enum os_proc_state_v1 {
@@ -73,6 +82,7 @@ struct os_proc_info_v1 {
 
 /* Subsystem fill hooks only modify their own fields in a zeroed v1 snapshot. */
 void vm_stats_fill(struct os_stats_v1 *stats);
+void vm_stats_fill_v2(struct os_stats_v2 *stats);
 void proc_stats_fill(struct os_stats_v1 *stats);
 void fs_stats_fill(struct os_stats_v1 *stats);
 void ipc_stats_fill(struct os_stats_v1 *stats);

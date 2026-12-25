@@ -18,6 +18,9 @@
 #define TEST_PAGE_SIZE 4096
 
 _Static_assert(sizeof(struct os_stats_v1) == 280, "os_stats_v1 ABI size");
+_Static_assert(sizeof(struct os_stats_v2) == 288, "os_stats_v2 ABI size");
+_Static_assert(offsetof(struct os_stats_v2, physical_page_allocations) == 280,
+               "os_stats_v2 allocation counter offset");
 _Static_assert(offsetof(struct os_stats_v1, page_total) == 8,
                "os_stats_v1 counters offset");
 _Static_assert(offsetof(struct os_stats_v1, virtio_write_requests) == 272,
@@ -323,6 +326,13 @@ static int case_stats_proc_snapshot(void)
         first.inodes_total == 0 || second.context_switches < first.context_switches)
         return 1;
 
+    struct os_stats_v2 v2 = {0};
+    if (syscall(501, OS_STATS_VERSION_2, &v2, sizeof(v2)) != 0 ||
+        v2.v1.version != OS_STATS_VERSION_2 || v2.v1.size != sizeof(v2) ||
+        v2.physical_page_allocations == 0 ||
+        v2.physical_page_allocations < v2.v1.page_total - v2.v1.page_free)
+        return 1;
+
     errno = 0;
     if (syscall(501, OS_STATS_VERSION + 1, &second, sizeof(second)) != -1 ||
         errno != EINVAL)
@@ -331,6 +341,11 @@ static int case_stats_proc_snapshot(void)
     if (syscall(501, OS_STATS_VERSION, &second, sizeof(second) - 1) != -1 ||
         errno != EINVAL)
         return 1;
+    errno = 0;
+    if (syscall(501, OS_STATS_VERSION_2, &v2, sizeof(v2) - 1) != -1 ||
+        errno != EINVAL)
+        return 1;
+    errno = 0;
     errno = 0;
     if (syscall(501, OS_STATS_VERSION, (void *)0x20000000ull,
                 sizeof(second)) != -1 || errno != EFAULT)
