@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-Current exact guest evidence is tied to the current release evidence listed in `FINAL-VALIDATION.md`. Registered functional extension families and tool aliases have passed; the pressure family is retained but excluded from active verification by user direction. Complete rubric-level BA/BB/BC matrices and namespace crash cuts remain open.
+Current exact guest evidence is tied to the current release evidence listed in `FINAL-VALIDATION.md`. Registered functional extension families, pressure lifecycle tests and tool aliases are active in the current release profile. Complete rubric-level BA/BB/BC matrices and namespace crash cuts remain open.
 
 ## Bonus A — Unix filesystem
 

@@ -78,6 +78,7 @@ FAMILIES = {
     "poll": ("poll-pipe-ready", "poll-pipe-hup", "poll-invalid-fd",
              "ioctl-console-winsize"),
     "tools": ("tools-commands",),
+    "pressure": ("pressure-resources-1000",),
     "oom": ("oom-pipe2-rollback", "oom-fork-rollback",
             "oom-exec-preserves-process", "oom-cache-object-reclaim",
             "oom-shared-page-cleanup"),

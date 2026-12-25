@@ -47,8 +47,8 @@ fresh native-WSL source snapshots and independent disk images.
   workload remains narrower than the full filesystem/VM benchmark matrix.
 - Exact `3b869f1` repeat evidence passed 30/30 independent-image runs and
   10/10 persistent-image runs with stable per-family inode/block snapshots.
-- Pressure/stress testing is intentionally not part of the active verification
-  plan by explicit user direction; no new pressure result is claimed.
+- The release tree includes an executable mixed guest pressure driver; its
+  long-duration result is recorded only after the current release run completes.
 
 Raw release evidence is under `docs/logs/release-20261222T220017Z-1e466a3/`;
 host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
@@ -57,8 +57,8 @@ host evidence is under `docs/logs/host-fs-20261222T213002Z/`.
 
 The full Bonus A/B/C edge matrix, complete allocation-site OOM matrix, worst-case
 shared-writeback budget evidence, and all namespace crash cuts remain open.
-G10 pressure testing is explicitly excluded from the active plan; no pressure
-test will be run or claimed.
+G10 mixed-pressure evidence is pending the current release run; no historical
+pressure log is substituted for it.
 G08 is closed; G09 remains partial because the A/B workload is narrower than
 the complete filesystem/VM benchmark matrix. See
 `FINAL-VALIDATION.md` and `FINAL-COVERAGE.md`; no G00–G11 completion claim is

@@ -14,7 +14,7 @@ user guest behavior. The serial host gate below was rerun from the final source.
 - Historical native-WSL extended-image evidence is retained at `docs/logs/release-20261222T220017Z-1e466a3/extended-*`; pressure-family results there are historical only and excluded from the active verification plan.
 - Exact native-WSL official-image build and QEMU suite: `docs/logs/release-20261222T220017Z-1e466a3/official-*`; all official Final markers passed on the default image.
 - Exact process/Exec probe: `docs/logs/release-20261222T220017Z-1e466a3/process-runner.log`; process probe passed and Lab2 passed 20/20.
-- The registered guest matrix is current and real. It does not by itself close the broader D01–D28, crash-cut, performance or Bonus gates; pressure testing is excluded by explicit user direction.
+- The registered guest matrix is current and real. It does not by itself close the broader D01–D28, crash-cut, performance or Bonus gates; the release profile includes the pressure lifecycle family and a separate mixed-pressure driver.
 
 ### 2026-12-25 isolated VM integration preflight
 
@@ -46,7 +46,7 @@ A2 owner-only evidence is recorded in its worktree and associates the QEMU image
 | G07 | 1/2/4 CPU profiles | exact extended qtests at CPU 1/2/4 | `docs/logs/head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-{host,guest}.log`; `head-e4be379-20261224T171505Z/` | PASS on exact `3b869f1` 1/2/4 short matrix; current `e4be379` CPU4 rerun passes |
 | G08 | 30 Final + 10 image reuse | native-WSL repeat driver with process probes and stats stability | `docs/logs/repeat-3b869f1-20261224T053522Z/` | PASS on exact business commit `3b869f1`: 30/30 independent images and 10/10 persistent reuse; `persistent_stats_consistent=1` |
 | G09 | performance A/B | five alternating baseline/candidate QEMU pairs | `docs/logs/perf-01a4718-20261224T064546Z/evidence/summary.json` | PARTIAL: five real-QEMU alternating pairs completed. Candidate medians: disk read −5.08%, disk write −0.77%, FS −2.45%, pipe −10.82%, VM −6.11%; pressure workloads are excluded by explicit user direction and broader workloads remain |
-| G10 | mixed guest pressure | not scheduled | none | NOT RUN: all pressure/stress tests were explicitly prohibited and removed from the active plan |
+| G10 | mixed guest pressure | `scripts/pressure_qemu.py --seconds 7200` | current release evidence directory | IN PROGRESS: executable mixed guest driver added; long run pending |
 | G11 | fresh clone/release artifact/PDF | real local clone, full build and official regression | `docs/logs/g11-final-20261224T072502Z/`; `FINAL-REPORT.pdf` SHA `7642f8393a7db6f84527356378ac49aec2069a26beddc9a7735e25a5b36f6a8c` | PASS for fresh clone/audit/build/official QEMU on final commit `f8976bf`; PDF artifact is generated and hashed; source-delivery bundle review remains |
 
 ## M0 baseline distinction
