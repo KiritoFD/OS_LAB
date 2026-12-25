@@ -69,7 +69,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 | Group | Items | Status |
 |---|---|---|
 | BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; full BA evidence matrix pending |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `d7ecc53` run `docs/logs/final-verify/20261225T134322Z-quick/` passes VM markers and `os_stats_v2`; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. `msync`-specific reboot persistence and worst-case shared-writeback budget evidence remain pending |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `4f92a54` run `docs/logs/final-verify/20261225T134734Z-quick/` passes VM markers and `os_stats_v2`; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. `msync`-specific reboot persistence and worst-case shared-writeback budget evidence remain pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
 ## Gates G00–G11

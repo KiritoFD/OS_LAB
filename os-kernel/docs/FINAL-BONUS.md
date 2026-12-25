@@ -21,7 +21,7 @@ A3 source/test record: `docs/A3-FSFD-IMPLEMENTATION.md`. Guest BA assertions are
 
 BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-process hole allocator; BB5 shared file dirty/coherence; BB6 `madvise(MADV_DONTNEED)`; BB7 VM/fault/page statistics; BB8 guard/NX/permission behavior.
 
-Current exact-candidate evidence: `VM_BONUS: OK`, `EXTENSION_VM: OK`, and `vm_page_allocation_experiment: OK` in `docs/logs/final-verify/20261225T134322Z-quick/qemu-runs-1-cpu4-persistent0/run-01.{log,guest.log}`. The QEMU metadata binds the image to `d7ecc53f73c8f9bcb1a98f34b815062ef3e7a93b`; the run used 4 CPUs, fault injection and process probes. This is a registered/quantitative subset, not a claim that every rubric experiment in BB1–BB8 has been independently repeated.
+Current exact-candidate evidence: `VM_BONUS: OK`, `EXTENSION_VM: OK`, and `vm_page_allocation_experiment: OK` in `docs/logs/final-verify/20261225T134734Z-quick/qemu-runs-1-cpu4-persistent0/run-01.{log,guest.log}`. The QEMU metadata binds the image to commit `4f92a54`; the run used 4 CPUs, fault injection and process probes. This is a registered/quantitative subset, not a claim that every rubric experiment in BB1–BB8 has been independently repeated.
 
 Outstanding BB acceptance evidence confirmed against `spec.md`:
 
