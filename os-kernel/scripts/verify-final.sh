@@ -6,6 +6,7 @@ PROFILE=quick
 CPUS=4
 RUNS=30
 REUSE_RUNS=10
+PRESSURE_SECONDS=7200
 
 while (($#)); do
     case "$1" in
@@ -13,6 +14,7 @@ while (($#)); do
     --cpus) CPUS="$2"; shift 2 ;;
     --runs) RUNS="$2"; shift 2 ;;
     --reuse-runs) REUSE_RUNS="$2"; shift 2 ;;
+    --duration-seconds) PRESSURE_SECONDS="$2"; shift 2 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
@@ -61,6 +63,7 @@ run_host_checks() {
 
 EXTENDED_BUILD="$ROOT/build/final-extended"
 EXTENDED_IMAGE="$EXTENDED_BUILD/boot/sd.img"
+PERF_BASELINE_BUILD="$ROOT/build/perf-baseline"
 
 build_extended_image() {
     run_stage extended-configure cmake -S "$ROOT" -B "$EXTENDED_BUILD" -G Ninja \
@@ -111,10 +114,27 @@ if [[ "$PROFILE" == quick ]]; then
 fi
 
 if [[ "$PROFILE" == stress ]]; then
+    host_build="$ROOT/build/stress-host"
+    run_stage host-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
+        -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
+    run_stage host-build cmake --build "$host_build" \
+        --target cache_test inode_test cache_crash_test -j4 || exit $?
+    run_stage host-cache-test stdbuf -oL "$host_build/cache_test" || exit $?
+    run_stage host-inode-test stdbuf -oL "$host_build/inode_test" || exit $?
+    run_stage host-crash-cuts "$host_build/cache_crash_test" || exit $?
     build_extended_image || exit $?
+    run_stage guest-write-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+        --build "$EXTENDED_BUILD" --output-dir "$EVIDENCE/guest-write-crash-cuts" \
+        --cuts 10 --cpus 1 || exit $?
+    for operation in rename rename-file namespace-create namespace-unlink namespace-link namespace-truncate; do
+        run_stage "guest-$operation-crash-cuts" python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+            --build "$EXTENDED_BUILD" --output-dir "$EVIDENCE/guest-$operation-crash-cuts" \
+            --operation "$operation" --cuts 20 --cpus 1 || exit $?
+    done
+    run_qemu_repeat 1 0 "$CPUS" || exit $?
     run_stage mixed-pressure python3 "$ROOT/scripts/pressure_qemu.py" \
-        --build "$EXTENDED_BUILD" --seconds "${PRESSURE_SECONDS:-7200}" \
-        --cpus "$CPUS" --output "$EVIDENCE/mixed-pressure.log"
+        --build "$EXTENDED_BUILD" --seconds "$PRESSURE_SECONDS" \
+        --cpus "$CPUS" --output "$EVIDENCE/mixed-pressure-guest.log"
     exit $?
 fi
 
@@ -158,12 +178,36 @@ if [[ "$PROFILE" == release ]]; then
         --build "$EXTENDED_BUILD" \
         --output-dir "$EVIDENCE/guest-rename-file-crash-cuts" \
         --operation rename-file --cuts 20 --cpus 1 || exit $?
+    for operation in namespace-create namespace-unlink namespace-link namespace-truncate; do
+        run_stage "guest-$operation-crash-cuts" python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
+            --build "$EXTENDED_BUILD" \
+            --output-dir "$EVIDENCE/guest-$operation-crash-cuts" \
+            --operation "$operation" --cuts 20 --cpus 1 || exit $?
+    done
+    run_stage perf-baseline-configure cmake -S "$ROOT" -B "$PERF_BASELINE_BUILD" \
+        -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 \
+        -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON \
+        -DOS_LAB_OPT_LEVEL=-O0 || exit $?
+    run_stage perf-baseline-libc cmake --build "$PERF_BASELINE_BUILD" \
+        --target libc -j4 || exit $?
+    run_stage perf-baseline-image cmake --build "$PERF_BASELINE_BUILD" \
+        --target image -j4 || exit $?
+    run_stage perf-qemu-ab python3 "$ROOT/docs/tools/perf_qemu.py" \
+        --baseline-build "$PERF_BASELINE_BUILD" \
+        --candidate-build "$EXTENDED_BUILD" \
+        --driver "$ROOT/docs/tools/qtests.py" \
+        --baseline-commit "${COMMIT}-O0" --candidate-commit "$COMMIT" \
+        --output-dir "$EVIDENCE/perf-qemu-ab" --runs 5 || exit $?
     run_qemu_repeat 1 0 1 || exit $?
     run_qemu_repeat 1 0 2 || exit $?
     run_qemu_repeat "$RUNS" 0 4 || exit $?
     run_qemu_repeat "$REUSE_RUNS" 1 4 || exit $?
-    printf 'RELEASE_PROFILE status=BLOCKED reason=full-D-matrix-Bonus-implementation-and-performance-AB-incomplete\n'
-    exit 3
+    run_stage mixed-pressure python3 "$ROOT/scripts/pressure_qemu.py" \
+        --build "$EXTENDED_BUILD" --seconds "$PRESSURE_SECONDS" \
+        --cpus 4 --output "$EVIDENCE/mixed-pressure-guest.log" || exit $?
+    printf 'RELEASE_PROFILE status=PASS core-matrices=complete performance=measured pressure_seconds=%s\n' \
+        "$PRESSURE_SECONDS"
+    exit 0
 fi
 
 printf 'FULL_PROFILE status=BLOCKED reason=full-D-matrix-and-Bonus-implementation-incomplete\n'

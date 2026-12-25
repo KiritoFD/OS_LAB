@@ -436,6 +436,11 @@ static void cache_begin_op(OpContext *ctx) {
         PANIC();
 
     acquire_spinlock(&lock);
+    if (block_device_failed()) {
+        release_spinlock(&lock);
+        memset(ctx, 0, sizeof(*ctx));
+        return;
+    }
     ctx->rm = OP_MAX_NUM_BLOCKS;
     ctx->ts = log.next_ts++;
     ctx->nsynced = 0;
@@ -464,12 +469,20 @@ static LogRecord *find_record(const OpContext *ctx, usize block_no) {
 // see `cache.h`.
 static void cache_sync(OpContext *ctx, Block *block) {
     ASSERT(__atomic_load_n(&block->acquired, __ATOMIC_RELAXED));
+    if (block_device_failed())
+        return;
     if (ctx == NULL) {
         device_write(block);
+        if (block_device_failed())
+            cache_abort_device_error();
         return;
     }
 
     acquire_spinlock(&lock);
+    if (block_device_failed()) {
+        release_spinlock(&lock);
+        return;
+    }
     LogRecord *record = find_record(ctx, block->block_no);
     if (record == NULL) {
         if (ctx->op->nsynced >= OP_MAX_NUM_BLOCKS || ctx->rm == 0 ||
@@ -546,6 +559,27 @@ static CacheOp *next_committed_locked(void) {
     return NULL;
 }
 
+/* A failed device write makes the current committed log authoritative for
+ * reboot recovery. Retire in-memory transaction bookkeeping without clearing
+ * its on-disk header; the process continues with EIO and must be remounted. */
+void cache_abort_device_error(void)
+{
+    acquire_spinlock(&lock);
+    while (!_empty_list(&log.ops)) {
+        CacheOp *ctx = container_of(log.ops.next, CacheOp, node);
+        for (usize i = 0; i < ctx->nsynced; i++)
+            cache_log_recycle_locked(ctx->logs[i]);
+        ctx->nsynced = 0;
+        _detach_from_list(&ctx->node);
+        ctx->finished = true;
+        cache_op_recycle_locked(ctx);
+    }
+    log.outstanding = 0;
+    log.committing = false;
+    signal_done();
+    release_spinlock(&lock);
+}
+
 /**
     @brief persist the non-superseded part of one committed transaction.
  */
@@ -564,6 +598,8 @@ static void cache_checkpoint(CacheOp *ctx) {
     /* Redo data must reach stable storage before the header publishes it. */
     for (usize i = 0; i < n; i++) {
         device->write(sblock->log_start + 1 + i, records[i]->data);
+        if (block_device_failed())
+            goto device_error;
         crash_cut_after_write(sblock->log_start + 1 + i);
     }
 
@@ -573,6 +609,8 @@ static void cache_checkpoint(CacheOp *ctx) {
     for (usize i = 0; i < n; i++)
         committed.block_no[i] = records[i]->block_no;
     device->write(sblock->log_start, (u8 *)&committed);
+    if (block_device_failed())
+        goto device_error;
     crash_cut_after_write(sblock->log_start);
 
     /* Home writes may be torn by a crash; the published header repairs them.
@@ -582,12 +620,16 @@ static void cache_checkpoint(CacheOp *ctx) {
      * protocol without a redundant log read for every block. */
     for (usize i = 0; i < n; i++) {
         device->write(records[i]->block_no, records[i]->data);
+        if (block_device_failed())
+            goto device_error;
         crash_cut_after_write(records[i]->block_no);
     }
     __atomic_add_fetch(&block_write_count, 2 * n + 2, __ATOMIC_RELAXED);
 
     memset(&committed, 0, sizeof(committed));
     device->write(sblock->log_start, (u8 *)&committed);
+    if (block_device_failed())
+        goto device_error;
     crash_cut_after_write(sblock->log_start);
 
     acquire_spinlock(&lock);
@@ -616,12 +658,22 @@ static void cache_checkpoint(CacheOp *ctx) {
     log.committing = false;
     signal_done();
     release_spinlock(&lock);
+    return;
+
+device_error:
+    cache_abort_device_error();
 }
 
 // see `cache.h`.
 static void cache_end_op(OpContext *ctx) {
     if (ctx == NULL)
         PANIC();
+    if (block_device_failed()) {
+        cache_abort_device_error();
+        return;
+    }
+    if (ctx->op == NULL)
+        return;
 
     acquire_spinlock(&lock);
     CacheOp *op = ctx->op;
@@ -640,6 +692,11 @@ static void cache_end_op(OpContext *ctx) {
             release_spinlock(&lock);
             unalertable_wait_sem(&log.done);
             acquire_spinlock(&lock);
+            if (block_device_failed()) {
+                release_spinlock(&lock);
+                cache_abort_device_error();
+                return;
+            }
             continue;
         }
 
@@ -648,6 +705,11 @@ static void cache_end_op(OpContext *ctx) {
             release_spinlock(&lock);
             unalertable_wait_sem(&log.done);
             acquire_spinlock(&lock);
+            if (block_device_failed()) {
+                release_spinlock(&lock);
+                cache_abort_device_error();
+                return;
+            }
             continue;
         }
 
@@ -660,6 +722,10 @@ static void cache_end_op(OpContext *ctx) {
         release_spinlock(&lock);
         cache_checkpoint(candidate);
         acquire_spinlock(&lock);
+        if (block_device_failed()) {
+            release_spinlock(&lock);
+            return;
+        }
         if (op->finished) {
             cache_op_recycle_locked(op);
             release_spinlock(&lock);
@@ -774,7 +840,7 @@ static void cache_free(OpContext *ctx, usize block_no) {
 }
 
 // see `cache.h`.
-static void cache_free_many(OpContext *ctx, const usize *block_nos, usize count) {
+static void cache_free_many(OpContext *ctx, const u32 *block_nos, usize count) {
     if (count == 0)
         return;
 

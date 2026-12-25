@@ -63,10 +63,13 @@ static volatile u64 vm_file_faults;
 static volatile u64 vm_mappings_live;
 static volatile u64 vm_shared_pages_live;
 
-static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
-                           void **result);
+static int shared_page_get_locked(Inode *ip, u64 offset, struct pgdir *pd,
+                                  u64 va, void **result);
 static int shared_page_pin(Inode *ip, u64 offset, void **page, bool *dirty);
+static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit);
+static bool section_allows(const struct section *s, unsigned access);
 int shared_page_sync_inode_locked(Inode *ip, usize limit);
+static void prune_empty_tables(struct pgdir *pd, u64 va);
 static int shared_page_writeback_error;
 static bool shared_page_writeback_error_ready;
 
@@ -122,9 +125,9 @@ int resolve_user_cow(struct pgdir *pd, u64 va)
     if (!was_zero)
         memcpy(page, old, PAGE_SIZE);
     *pte = K2P(page) | (PTE_FLAGS(*pte) & ~PTE_RO) | PTE_VALID;
-    user_page_put(old);
     stat_inc(&vm_cow_faults);
     arch_tlbi_vmalle1is();
+    user_page_put(old);
     return 0;
 }
 
@@ -137,15 +140,12 @@ static struct shared_page *shared_page_find_locked(Inode *ip, u64 offset)
     return NULL;
 }
 
-int shared_page_hold(Inode *ip, u64 offset, void *page,
-                     struct pgdir *pd, u64 va)
+int shared_page_hold_locked(Inode *ip, u64 offset, void *page,
+                            struct pgdir *pd, u64 va)
 {
-    unalertable_acquire_sleeplock(&ip->write_lock);
     struct shared_alias *alias = kalloc(sizeof(*alias));
-    if (alias == NULL) {
-        release_sleeplock(&ip->write_lock);
+    if (alias == NULL)
         return -ENOMEM;
-    }
     alias->pd = pd;
     alias->va = va;
     alias->page = page;
@@ -154,7 +154,6 @@ int shared_page_hold(Inode *ip, u64 offset, void *page,
     if (sp == NULL || sp->page != page) {
         release_spinlock(&shared_page_lock);
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
     sp->refs++;
@@ -171,10 +170,8 @@ int shared_page_hold(Inode *ip, u64 offset, void *page,
         *link = alias->next;
         release_spinlock(&shared_page_lock);
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
-    release_sleeplock(&ip->write_lock);
     return 0;
 }
 
@@ -208,6 +205,31 @@ void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len,
     u64 gap_begin = old_size;
     u64 gap_end = MAX((u64)old_size, offset);
     u64 end = offset + len;
+    u64 protect_begin = MIN((u64)old_size, offset);
+    bool flush = false;
+    /* Descriptor writes serialize with page faults through write_lock. Revoke
+     * every writable alias before changing its frame, then wait for the
+     * broadcast TLBI so no CPU can store through a stale writable TLB entry. */
+    acquire_spinlock(&shared_page_lock);
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode != ip)
+            continue;
+        u64 page_end = sp->offset + PAGE_SIZE;
+        if (sp->offset >= end || page_end <= protect_begin)
+            continue;
+        for (struct shared_alias *alias = sp->aliases; alias != NULL;
+             alias = alias->next) {
+            PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
+            if (pte != NULL && (*pte & PTE_VALID) && !(*pte & PTE_RO)) {
+                *pte |= PTE_RO;
+                flush = true;
+            }
+        }
+    }
+    release_spinlock(&shared_page_lock);
+    if (flush)
+        arch_tlbi_vmalle1is();
+
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
         if (sp->inode != ip)
@@ -218,7 +240,7 @@ void shared_page_write(Inode *ip, u64 offset, const void *buf, usize len,
             u64 hi = MIN(gap_end, page_end);
             memset((u8 *)sp->page + (lo - sp->offset), 0, hi - lo);
         }
-        if (len != 0 && sp->offset < end && page_end > offset) {
+        if (sp->offset < end && page_end > offset) {
             u64 lo = MAX(offset, sp->offset);
             u64 hi = MIN(end, page_end);
             memcpy((u8 *)sp->page + (lo - sp->offset),
@@ -259,10 +281,9 @@ static void shared_page_drop(Inode *ip, u64 offset)
     kfree(dead);
 }
 
-static void shared_page_alias_drop(Inode *ip, u64 offset,
-                                   struct pgdir *pd, u64 va)
+static void shared_page_alias_drop_locked(Inode *ip, u64 offset,
+                                          struct pgdir *pd, u64 va)
 {
-    unalertable_acquire_sleeplock(&ip->write_lock);
     struct shared_page *dead = NULL;
     struct shared_alias *alias = NULL;
     acquire_spinlock(&shared_page_lock);
@@ -291,22 +312,43 @@ static void shared_page_alias_drop(Inode *ip, u64 offset,
         user_page_put(dead->page);
         kfree(dead);
     }
+}
+
+/* Serialize write protection, durable writeback and alias retirement with
+ * descriptor I/O and truncate. The caller holds ip->write_lock. */
+static int shared_page_retire_alias(struct section *s, struct pgdir *pd, u64 va)
+{
+    Inode *ip = s->fp->ip;
+    u64 offset = s->offset + (va - s->begin);
+    usize delta = va - s->begin;
+    usize length = delta >= s->length ? 0 :
+                   MIN((u64)PAGE_SIZE, s->length - delta);
+    int ret = shared_page_sync_one_locked(ip, offset, offset + length);
+    if (ret == 0)
+        shared_page_alias_drop_locked(ip, offset, pd, va);
+    return ret;
+}
+
+static void shared_page_alias_drop(Inode *ip, u64 offset,
+                                   struct pgdir *pd, u64 va)
+{
+    unalertable_acquire_sleeplock(&ip->write_lock);
+    shared_page_alias_drop_locked(ip, offset, pd, va);
     release_sleeplock(&ip->write_lock);
 }
 
-/* Return a shared file page with one additional mapping reference. */
-static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
-                           void **result)
+/* Return a shared file page and register its PTE alias. The caller holds
+ * ip->write_lock until the PTE is installed so truncate cannot revoke the
+ * alias before it becomes resident. */
+static int shared_page_get_locked(Inode *ip, u64 offset, struct pgdir *pd,
+                                  u64 va, void **result)
 {
     /* Serialize the cache-miss read through publication against pwrite and
      * truncate. Otherwise an old disk read can be published after an update
      * has already scanned the shared-page registry. */
-    unalertable_acquire_sleeplock(&ip->write_lock);
     struct shared_alias *alias = kalloc(sizeof(*alias));
-    if (alias == NULL) {
-        release_sleeplock(&ip->write_lock);
+    if (alias == NULL)
         return -1;
-    }
     alias->pd = pd;
     alias->va = va;
     alias->page = NULL;
@@ -330,11 +372,9 @@ static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
             *link = alias->next;
             release_spinlock(&shared_page_lock);
             kfree(alias);
-            release_sleeplock(&ip->write_lock);
             return -1;
         }
         *result = page;
-        release_sleeplock(&ip->write_lock);
         return 0;
     }
     release_spinlock(&shared_page_lock);
@@ -342,7 +382,6 @@ static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
     void *page = user_page_alloc(true);
     if (page == NULL) {
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
     unalertable_acquire_sleeplock(&ip->lock);
@@ -350,27 +389,29 @@ static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
         release_sleeplock(&ip->lock);
         user_page_put(page);
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
     usize n = PAGE_SIZE;
     if (n > ip->entry.num_bytes - offset)
         n = ip->entry.num_bytes - offset;
-    inodes.read(ip, (u8 *)page, offset, n);
+    usize got = inodes.read(ip, (u8 *)page, offset, n);
     release_sleeplock(&ip->lock);
+    if (got != n || block_device_failed()) {
+        user_page_put(page);
+        kfree(alias);
+        return -1;
+    }
 
     struct shared_page *candidate = kalloc(sizeof(*candidate));
     if (candidate == NULL) {
         user_page_put(page);
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
     if (user_page_dup(page) == NULL) {
         user_page_put(page);
         kfree(candidate);
         kfree(alias);
-        release_sleeplock(&ip->write_lock);
         return -1;
     }
     acquire_spinlock(&shared_page_lock);
@@ -396,11 +437,9 @@ static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
             *link = alias->next;
             release_spinlock(&shared_page_lock);
             kfree(alias);
-            release_sleeplock(&ip->write_lock);
             return -1;
         }
         *result = winner;
-        release_sleeplock(&ip->write_lock);
         return 0;
     }
     sp = candidate;
@@ -416,7 +455,6 @@ static int shared_page_get(Inode *ip, u64 offset, struct pgdir *pd, u64 va,
     __atomic_add_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
     release_spinlock(&shared_page_lock);
     *result = page;
-    release_sleeplock(&ip->write_lock);
     return 0;
 }
 
@@ -519,7 +557,8 @@ static int anon_page_get(struct anon_backing *backing, u64 index,
     return 0;
 }
 
-static int shared_page_mark_dirty(Inode *ip, u64 offset)
+/* The caller holds ip->write_lock while setting the PTE writable. */
+static int shared_page_mark_dirty_locked(Inode *ip, u64 offset)
 {
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
@@ -529,25 +568,83 @@ static int shared_page_mark_dirty(Inode *ip, u64 offset)
     return sp != NULL ? 0 : -1;
 }
 
-static void shared_page_clear_dirty(Inode *ip, u64 offset)
+/* Copy kernel output into one prepared page. Shared-file output is serialized
+ * against msync/truncate and revalidates its PTE after taking write_lock. */
+int vm_copyout_page(struct pgdir *pd, u64 va, const void *src, usize len)
 {
-    bool tlb_flush = false;
+    if (!len || len > PAGE_SIZE - VA_OFFSET(va))
+        return len == 0 ? 0 : -1;
+    struct section *s = section_at(pd, va);
+    if (s == NULL || !section_allows(s, VM_ACCESS_WRITE))
+        return -1;
+    PTEntriesPtr pte = get_pte(pd, va, false);
+    if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
+        return -1;
+
+    Inode *ip = NULL;
+    bool shared_file = (s->flags & (ST_FILE | ST_SHARED)) ==
+                       (ST_FILE | ST_SHARED);
+    if (shared_file) {
+        if (s->fp == NULL)
+            return -1;
+        ip = s->fp->ip;
+        unalertable_acquire_sleeplock(&ip->write_lock);
+        pte = get_pte(pd, va, false);
+        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER)) {
+            release_sleeplock(&ip->write_lock);
+            return -1;
+        }
+        if (*pte & PTE_RO) {
+            u64 offset = s->offset + PAGE_BASE(va) - s->begin;
+            if (shared_page_mark_dirty_locked(ip, offset) != 0) {
+                release_sleeplock(&ip->write_lock);
+                return -1;
+            }
+            *pte &= ~PTE_RO;
+            arch_tlbi_vmalle1is();
+        }
+    } else if (*pte & PTE_RO) {
+        return -1;
+    }
+
+    memcpy((u8 *)P2K(PTE_ADDRESS(*pte)) + VA_OFFSET(va), src, len);
+    if (ip != NULL)
+        release_sleeplock(&ip->write_lock);
+    return 0;
+}
+
+/* Called with ip->write_lock held. The broadcast TLBI must complete before
+ * writeback samples a frame, otherwise a remote CPU could keep storing through
+ * a stale writable alias after the disk snapshot. */
+static void shared_page_protect_aliases_locked(Inode *ip, u64 offset)
+{
+    bool flush = false;
     acquire_spinlock(&shared_page_lock);
     struct shared_page *sp = shared_page_find_locked(ip, offset);
     if (sp != NULL) {
-        sp->dirty = false;
         for (struct shared_alias *alias = sp->aliases; alias != NULL;
              alias = alias->next) {
             PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
             if (pte != NULL && (*pte & PTE_VALID) && !(*pte & PTE_RO)) {
                 *pte |= PTE_RO;
-                tlb_flush = true;
+                flush = true;
             }
         }
     }
     release_spinlock(&shared_page_lock);
-    if (tlb_flush)
+    if (flush)
         arch_tlbi_vmalle1is();
+}
+
+static void shared_page_clear_dirty(Inode *ip, u64 offset)
+{
+    acquire_spinlock(&shared_page_lock);
+    struct shared_page *sp = shared_page_find_locked(ip, offset);
+    if (sp != NULL)
+        /* shared_page_sync_one_locked has already revoked every writable
+         * alias and completed TLB shootdown before writing the frame. */
+        sp->dirty = false;
+    release_spinlock(&shared_page_lock);
 }
 
 /* The caller holds ip->write_lock. Pinning keeps both the page and registry
@@ -559,6 +656,9 @@ static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
     int found = shared_page_pin(ip, offset, &page, &dirty);
     if (found <= 0)
         return found;
+
+    if (dirty)
+        shared_page_protect_aliases_locked(ip, offset);
 
     usize count = limit <= offset ? 0 : MIN((u64)PAGE_SIZE, limit - offset);
     usize done = 0;
@@ -578,6 +678,10 @@ static int shared_page_sync_one_locked(Inode *ip, u64 offset, usize limit)
             inodes.write(&ctx, ip, (u8 *)page + done, file_offset, chunk);
         release_sleeplock(&ip->lock);
         bcache.end_op(&ctx);
+        if (block_device_failed()) {
+            result = -EIO;
+            break;
+        }
         if (written != chunk) {
             result = ip->entry.type == INODE_REGULAR ? -ENOSPC : -EIO;
             break;
@@ -656,6 +760,30 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
     struct shared_page *dead_pages = NULL;
     struct shared_alias *dead_aliases = NULL;
     bool revoked = false;
+
+    /* The writer serializer excludes descriptor writes and page faults, but
+     * already-writable user PTEs can store without entering the kernel. Revoke
+     * every affected writable alias and complete shootdown before clearing
+     * EOF/gap bytes or detaching page-table references below. */
+    bool protect = false;
+    acquire_spinlock(&shared_page_lock);
+    for (struct shared_page *sp = shared_pages; sp != NULL; sp = sp->next) {
+        if (sp->inode != ip || sp->offset + PAGE_SIZE <= boundary ||
+            sp->offset >= (u64)MAX(old_size, new_size))
+            continue;
+        for (struct shared_alias *alias = sp->aliases; alias != NULL;
+             alias = alias->next) {
+            PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
+            if (pte != NULL && (*pte & PTE_VALID) && !(*pte & PTE_RO)) {
+                *pte |= PTE_RO;
+                protect = true;
+            }
+        }
+    }
+    release_spinlock(&shared_page_lock);
+    if (protect)
+        arch_tlbi_vmalle1is();
+
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; ) {
         struct shared_page *next_sp = sp->next;
@@ -699,6 +827,8 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
         sp = next_sp;
     }
     release_spinlock(&shared_page_lock);
+    if (revoked)
+        arch_tlbi_vmalle1is();
     while (dead_aliases != NULL) {
         struct shared_alias *next = dead_aliases->next;
         user_page_put(dead_aliases->page);
@@ -711,8 +841,6 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
         kfree(dead_pages);
         dead_pages = next;
     }
-    if (revoked)
-        arch_tlbi_vmalle1is();
 }
 
 static bool section_allows(const struct section *s, unsigned access)
@@ -752,10 +880,15 @@ int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access)
             if ((s->flags & (ST_FILE | ST_SHARED)) ==
                     (ST_FILE | ST_SHARED) && s->fp != NULL) {
                 u64 offset = s->offset + (page_va - s->begin);
-                if (shared_page_mark_dirty(s->fp->ip, offset) != 0)
+                Inode *ip = s->fp->ip;
+                unalertable_acquire_sleeplock(&ip->write_lock);
+                if (shared_page_mark_dirty_locked(ip, offset) != 0) {
+                    release_sleeplock(&ip->write_lock);
                     return -1;
+                }
                 *pte &= ~PTE_RO;
                 arch_tlbi_vmalle1is();
+                release_sleeplock(&ip->write_lock);
                 return 0;
             }
             return resolve_user_cow(pd, page_va);
@@ -764,45 +897,69 @@ int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access)
     }
 
     pte = get_pte(pd, page_va, true);
-    if (pte == NULL)
+    if (pte == NULL) {
+        prune_empty_tables(pd, page_va);
         return -1;
+    }
 
     void *page = NULL;
     bool zero_page = false;
+    bool shared_file_locked = false;
     bool shared_file = (s->flags & (ST_FILE | ST_SHARED)) ==
                        (ST_FILE | ST_SHARED);
     if (s->flags & ST_FILE) {
         u64 offset = s->offset + (page_va - s->begin);
         if (shared_file) {
-            if (s->fp == NULL ||
-                shared_page_get(s->fp->ip, offset, pd, page_va, &page) != 0)
+            if (s->fp == NULL) {
+                prune_empty_tables(pd, page_va);
                 return -1;
+            }
+            Inode *ip = s->fp->ip;
+            unalertable_acquire_sleeplock(&ip->write_lock);
+            shared_file_locked = true;
+            if (shared_page_get_locked(ip, offset, pd, page_va, &page) != 0) {
+                release_sleeplock(&ip->write_lock);
+                prune_empty_tables(pd, page_va);
+                return -1;
+            }
         } else {
             if (s->fp == NULL)
                 return -1;
             page = user_page_alloc(true);
-            if (page == NULL)
+            if (page == NULL) {
+                prune_empty_tables(pd, page_va);
                 return -1;
+            }
             unalertable_acquire_sleeplock(&s->fp->ip->lock);
             usize size = s->fp->ip->entry.num_bytes;
             if (offset >= size) {
                 release_sleeplock(&s->fp->ip->lock);
                 user_page_put(page);
+                prune_empty_tables(pd, page_va);
                 return -1;
             }
             usize n = MIN((usize)PAGE_SIZE, size - offset);
-            inodes.read(s->fp->ip, (u8 *)page, offset, n);
+            usize got = inodes.read(s->fp->ip, (u8 *)page, offset, n);
             release_sleeplock(&s->fp->ip->lock);
+            if (got != n || block_device_failed()) {
+                user_page_put(page);
+                prune_empty_tables(pd, page_va);
+                return -1;
+            }
         }
         stat_inc(&vm_file_faults);
     } else if (s->flags & ST_SHARED) {
         if (s->anon == NULL ||
-            anon_page_get(s->anon, s->offset + (page_va - s->begin), &page) != 0)
+            anon_page_get(s->anon, s->offset + (page_va - s->begin), &page) != 0) {
+            prune_empty_tables(pd, page_va);
             return -1;
+        }
     } else {
         page = get_zero_page();
-        if (page == NULL)
+        if (page == NULL) {
+            prune_empty_tables(pd, page_va);
             return -1;
+        }
         zero_page = true;
         stat_inc(&vm_zero_page_faults);
     }
@@ -821,16 +978,21 @@ int vm_ensure_page(struct pgdir *pd, u64 va, unsigned access)
 
     if (access & VM_ACCESS_WRITE) {
         if (shared_file) {
-            if (shared_page_mark_dirty(s->fp->ip,
-                                       s->offset + (page_va - s->begin)) != 0)
+            if (shared_page_mark_dirty_locked(s->fp->ip,
+                         s->offset + (page_va - s->begin)) != 0) {
+                release_sleeplock(&s->fp->ip->write_lock);
                 return -1;
+            }
             *pte &= ~PTE_RO;
             arch_tlbi_vmalle1is();
+            release_sleeplock(&s->fp->ip->write_lock);
             return 0;
         }
         if (*pte & PTE_RO)
             return resolve_user_cow(pd, page_va);
     }
+    if (shared_file_locked)
+        release_sleeplock(&s->fp->ip->write_lock);
     return 0;
 }
 
@@ -1039,8 +1201,6 @@ static void release_split_nodes(ListNode *reserved)
 }
 
 static void free_section(struct section *s);
-static void prune_empty_tables(struct pgdir *pd, u64 va);
-
 static bool sections_mergeable(const struct section *left,
                                const struct section *right)
 {
@@ -1176,18 +1336,25 @@ int unmap_page(struct pgdir *pd, struct section *s, u64 va)
     void *page = (void *)P2K(PTE_ADDRESS(*pte));
     if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
         s->fp != NULL) {
-        int ret = shared_page_sync(s, va);
+        Inode *ip = s->fp->ip;
+        unalertable_acquire_sleeplock(&ip->write_lock);
+        int ret = shared_page_retire_alias(s, pd, va);
         if (ret != 0) {
             acquire_spinlock(&shared_page_lock);
             shared_page_writeback_error = ret;
             release_spinlock(&shared_page_lock);
+            release_sleeplock(&ip->write_lock);
             return ret;
         }
+        *pte = 0;
+        arch_tlbi_vmalle1is();
+        user_page_put(page);
+        release_sleeplock(&ip->write_lock);
+        return 0;
     }
-    if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) && s->fp != NULL)
-        shared_page_alias_drop(s->fp->ip, s->offset + (va - s->begin), pd, va);
-    user_page_put(page);
     *pte = 0;
+    arch_tlbi_vmalle1is();
+    user_page_put(page);
     return 0;
 }
 
@@ -1252,18 +1419,12 @@ int unmap_range(struct pgdir *pd, u64 begin, u64 end)
         if (hi < s->end)
             split_section_at(pd, hi, &reserved);
         for (u64 va = point; va < hi; va += PAGE_SIZE) {
-            /* Writeback was completed for the entire range above. */
-            PTEntriesPtr pte = get_pte(pd, va, false);
-            if (pte != NULL && (*pte & PTE_VALID)) {
-                void *page = (void *)P2K(PTE_ADDRESS(*pte));
-                    if ((s->flags & ST_FILE) && (s->flags & ST_SHARED) &&
-                        s->fp != NULL)
-                    shared_page_alias_drop(s->fp->ip,
-                                           s->offset + (va - s->begin), pd, va);
-                user_page_put(page);
-                *pte = 0;
-                prune_empty_tables(pd, va);
+            int page_ret = unmap_page(pd, s, va);
+            if (page_ret != 0) {
+                release_split_nodes(&reserved);
+                return page_ret;
             }
+            prune_empty_tables(pd, va);
         }
         if (s->flags & ST_MMAP)
             pd->mmap_hint = MAX(pd->mmap_hint, hi);
@@ -1296,8 +1457,9 @@ void free_sections(struct pgdir *pd)
                         shared_page_alias_drop(s->fp->ip,
                                                s->offset + va - s->begin,
                                                pd, va);
-                    user_page_put(page);
                     *pte = 0;
+                    arch_tlbi_vmalle1is();
+                    user_page_put(page);
                 }
             }
         }
@@ -1308,17 +1470,36 @@ void free_sections(struct pgdir *pd)
     arch_tlbi_vmalle1is();
 }
 
-static void discard_page(struct pgdir *pd, struct section *s, u64 va)
+static int discard_page(struct pgdir *pd, struct section *s, u64 va)
 {
     PTEntriesPtr pte = get_pte(pd, va, false);
     if (pte == NULL || !(*pte & PTE_VALID))
-        return;
+        return 0;
     void *page = (void *)P2K(PTE_ADDRESS(*pte));
     if ((s->flags & (ST_FILE | ST_SHARED)) == (ST_FILE | ST_SHARED) &&
-        s->fp != NULL)
-        shared_page_alias_drop(s->fp->ip, s->offset + (va - s->begin), pd, va);
-    user_page_put(page);
+        s->fp != NULL) {
+        Inode *ip = s->fp->ip;
+        unalertable_acquire_sleeplock(&ip->write_lock);
+        int ret = shared_page_retire_alias(s, pd, va);
+        if (ret != 0) {
+            acquire_spinlock(&shared_page_lock);
+            shared_page_writeback_error = ret;
+            release_spinlock(&shared_page_lock);
+            release_sleeplock(&ip->write_lock);
+            return ret;
+        }
+        *pte = 0;
+        arch_tlbi_vmalle1is();
+        user_page_put(page);
+        release_sleeplock(&ip->write_lock);
+        return 0;
+    }
+    /* Shared-anonymous backing owns a separate frame reference. Dropping this
+     * PTE must preserve the frame for peers and for this alias's refault. */
     *pte = 0;
+    arch_tlbi_vmalle1is();
+    user_page_put(page);
+    return 0;
 }
 
 int vm_msync(struct pgdir *pd, u64 begin, u64 length, int flags)
@@ -1461,7 +1642,9 @@ int vm_madvise(struct pgdir *pd, u64 begin, u64 length, int advice)
     if (ret != 0)
         return ret;
     for (u64 va = begin; va < end; va += PAGE_SIZE) {
-        discard_page(pd, section_at(pd, va), va);
+        ret = discard_page(pd, section_at(pd, va), va);
+        if (ret != 0)
+            return ret;
         prune_empty_tables(pd, va);
     }
     arch_tlbi_vmalle1is();
@@ -1504,6 +1687,23 @@ u64 sbrk(i64 size)
             struct section *s = container_of(node, struct section, stnode);
             if (s != heap && s->begin < mapped_end && s->end > mapped_begin)
                 return (u64)-1;
+        }
+        /* A resident first page can retain bytes from before a shrink or from
+         * a forked COW frame. Clear newly exposed bytes before publishing the
+         * larger break; untouched pages remain lazy. */
+        u64 first_page = PAGE_BASE(old_end);
+        PTEntriesPtr pte = get_pte(&p->pgdir, first_page, false);
+        if (pte != NULL && (*pte & PTE_VALID)) {
+            void *page = (void *)P2K(PTE_ADDRESS(*pte));
+            if (page != get_zero_page()) {
+                if ((*pte & PTE_RO) &&
+                    resolve_user_cow(&p->pgdir, first_page) != 0)
+                    return (u64)-1;
+                pte = get_pte(&p->pgdir, first_page, false);
+                usize tail = MIN((u64)PAGE_SIZE - VA_OFFSET(old_end),
+                                 new_end - old_end);
+                memset((u8 *)P2K(PTE_ADDRESS(*pte)) + VA_OFFSET(old_end), 0, tail);
+            }
         }
         /* Anonymous pages are demand-filled by pgfault_handler(). */
         heap->end = new_end;

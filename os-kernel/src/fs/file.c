@@ -65,6 +65,17 @@ void init_oftable(struct oftable *oftable) {
     memset(oftable->fdflags, 0, sizeof(oftable->fdflags));
 }
 
+void free_oftable(struct oftable *oftable)
+{
+    for (int fd = 0; fd < NOFILE; fd++) {
+        File *f = oftable->fd[fd];
+        oftable->fd[fd] = NULL;
+        oftable->fdflags[fd] = 0;
+        if (f != NULL)
+            file_close(f);
+    }
+}
+
 /* Allocate a file structure in constant time. The free list contains each
  * retired slot exactly once and is protected by the same lock as references. */
 struct file* file_alloc() {
@@ -153,10 +164,14 @@ int file_stat(struct file* f, struct stat* st) {
     if (f->type != FD_INODE)
         return -EBADF;
 
+    struct stat snapshot;
     inodes.lock(f->ip);
-    stati(f->ip, st);
+    stati(f->ip, &snapshot);
     inodes.unlock(f->ip);
-    return 0;
+    if (block_device_failed())
+        return -EIO;
+    return copyout(&thisproc()->pgdir, st, &snapshot, sizeof(snapshot))
+               ? -EFAULT : 0;
 }
 
 static isize file_read_inode(File *f, char *addr, isize n,
@@ -191,6 +206,10 @@ static isize file_read_inode(File *f, char *addr, isize n,
         inodes.lock(ip);
         usize got = inodes.read(ip, (u8 *)kbuf, offset + total, chunk);
         inodes.unlock(ip);
+        if (block_device_failed()) {
+            ret = total > 0 ? total : -EIO;
+            break;
+        }
         if (got > 0)
             shared_page_read(ip, offset + total, kbuf, got);
         if (got > 0 &&
@@ -305,6 +324,11 @@ static isize file_write_inode(File *f, char *addr, isize n,
         }
         usize put = inodes.write(&ctx, ip, (u8 *)kbuf, at, chunk);
         inodes.unlock(ip);
+        bcache.end_op(&ctx);
+        if (block_device_failed()) {
+            ret = total > 0 ? total : -EIO;
+            break;
+        }
         if (put > 0) {
             shared_page_write(ip, at, kbuf, put, old_size);
             total += (isize)put;
@@ -314,7 +338,6 @@ static isize file_write_inode(File *f, char *addr, isize n,
             ret = total > 0 ? total
                             : (at >= INODE_MAX_BYTES ? -EFBIG : -ENOSPC);
         }
-        bcache.end_op(&ctx);
         if (put < chunk)
             break;
     }

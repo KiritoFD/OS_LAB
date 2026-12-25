@@ -115,14 +115,9 @@ static int copyout_checked(struct pgdir *pd, void *va, const void *p,
     if (ret != 0)
         return -1;
     while (len > 0) {
-        PTEntriesPtr pte = get_pte(pd, addr, false);
-        ASSERT(pte != NULL && (*pte & PTE_VALID) && (*pte & PTE_USER) &&
-               !(*pte & PTE_RO));
-        u8 *dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff);
-        usize n = PAGE_SIZE - (addr & 0xfff);
-        if (n > len)
-            n = len;
-        memcpy(dst, src, n);
+        usize n = MIN(len, PAGE_SIZE - (addr & 0xfff));
+        if (vm_copyout_page(pd, addr, src, n) != 0)
+            return -1;
         src += n;
         addr += n;
         len -= n;

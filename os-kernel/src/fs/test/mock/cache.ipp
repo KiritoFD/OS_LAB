@@ -26,7 +26,7 @@ static void stub_free(OpContext *ctx, usize block_no) {
     mock.free(ctx, block_no);
 }
 
-static void stub_free_many(OpContext *ctx, const usize *block_nos, usize count) {
+static void stub_free_many(OpContext *ctx, const u32 *block_nos, usize count) {
     for (usize i = 0; i < count; i++)
         mock.free(ctx, block_nos[i]);
 }

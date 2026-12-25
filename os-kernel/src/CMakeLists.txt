@@ -23,7 +23,7 @@ endif()
 set(compiler_flags "${compiler_warnings} \
     -fno-pie -fno-pic -fno-stack-protector \
     -fno-zero-initialized-in-bss \
-    -Og -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles \
+    ${OS_LAB_OPT_LEVEL} -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles \
     -Wl,--whole-archive \
     -mgeneral-regs-only \
     -MMD -MP \

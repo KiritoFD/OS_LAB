@@ -61,7 +61,8 @@ FAMILIES = {
     "fd": ("fd-dup-offset", "fd-flags-closed", "fd-limit-recovery",
            "fd-append-shared-status", "fd-ofd-shared-flags",
            "fd-exhaustion-rollback"),
-    "path": ("path-dirfd", "path-dot-parent"),
+    "path": ("path-dirfd", "path-dot-parent",
+             "path-invalid-empty-and-trailing-slash"),
     "io": ("io-zero-length", "io-pread-pwrite-offset",
            "io-lazy-vector-pipe"),
     "pipe": ("pipe-nonblock-empty", "pipe-nonblock-full", "pipe-epipe",
@@ -348,6 +349,7 @@ try:
     # Use a per-run name so repeat_final.py can reuse the same disk image.
     directory = "qt-dir-%d" % os.getpid()
     filename = "qt-%d.txt" % os.getpid()
+    io_filename = "qio-%x.txt" % os.getpid()
     if not PERSISTENT:
         out = send(("mkdir %s\n" % directory).encode(), 30)
         require(b"mkdir:" not in out, "mkdir command failed", out)
@@ -361,21 +363,31 @@ try:
     else:
         if PERSISTENT_RUN <= 1:
             send(b"echo persistence-anchor > persist.txt\n", 30)
-        out = send(b"cat persist.txt\n", 30)
-        require(re.search(rb"(?:^|\n)persistence-anchor\r?\n", out),
-                "persistent image did not retain a real guest file", out)
+        if PERSISTENT_RUN <= 2:
+            out = send(b"cat persist.txt\n", 30)
+            require(re.search(rb"(?:^|\n)persistence-anchor\r?\n", out),
+                    "persistent image did not retain a real guest file", out)
+        else:
+            out = send(b"cat persist.txt\n", 30)
+            require(b"cat: cannot open persist.txt" in out,
+                    "persistent anchor was not reclaimed", out)
+        if PERSISTENT_RUN == 2:
+            out = send(b"rm persist.txt\n", 30)
+            require(b"$ " in out, "persistent image could not reclaim anchor", out)
     out = send(b"echo device-write > console\n", 30)
     require(re.search(rb"(?:^|\n)device-write\r?\n", out),
             "console device-file write failed", out)
 
-    out = send(b"echo alpha > qt-io.txt\n", 30)
-    out = send(b"cat qt-io.txt\n", 30)
+    out = send(("echo alpha > %s\n" % io_filename).encode(), 30)
+    out = send(("cat %s\n" % io_filename).encode(), 30)
     require(re.search(rb"(?:^|\n)alpha\r?\n", out),
             "shell > redirection failed", out)
-    out = send(b"echo beta >> qt-io.txt\n", 30)
-    out = send(b"cat qt-io.txt\n", 30)
+    out = send(("echo beta >> %s\n" % io_filename).encode(), 30)
+    out = send(("cat %s\n" % io_filename).encode(), 30)
     require(b"alpha" in out and b"beta" in out,
             "shell >> append redirection failed", out)
+    out = send(("rm %s\n" % io_filename).encode(), 30)
+    require(b"$ " in out, "shell could not reclaim its I/O fixture", out)
     out = send(b"echo piped | cat\n", 30)
     require(re.search(rb"(?:^|\n)piped\r?\n", out), "shell pipe failed", out)
     out = send(b"echo chain | cat | cat\n", 30)

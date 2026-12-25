@@ -10,6 +10,8 @@
 void init_filesystem() {
     printk("[fs] init_block_device\n");
     init_block_device();
+    if (block_device_failed())
+        PANIC();
 
     const SuperBlock* sblock = get_super_block();
     printk("[fs] super: num_blocks=%u inode_start=%u num_inodes=%u "

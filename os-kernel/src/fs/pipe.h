@@ -10,6 +10,7 @@
 
 typedef struct pipe {
     SpinLock lock;
+    SleepLock read_lock;
     Semaphore wlock, rlock;
     char *data;
     u32 nread; // Number of bytes read

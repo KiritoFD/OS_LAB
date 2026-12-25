@@ -23,6 +23,7 @@ void console_init()
     ipc_init();
     init_spinlock(&cons.lock);
     init_spinlock(&cons.output_lock);
+    init_sleeplock(&cons.read_lock);
     init_sem(&cons.sem, 0);
     cons.read_idx = cons.write_idx = cons.edit_idx = 0;
     cons.full_end = 0;
@@ -58,11 +59,12 @@ isize console_read(Inode *ip, char *dst, isize n)
     (void)ip;
     if (n <= 0)
         return 0;
+    if (!acquire_sleeplock(&cons.read_lock))
+        return -EINTR;
 
     isize got = 0;
+    isize error = 0;
     while (got < n) {
-        if (!user_writeable(dst + got, 1))
-            return got > 0 ? got : -EFAULT;
         acquire_spinlock(&cons.lock);
         if (cons.read_idx != cons.write_idx) {
             u16 c = cons.buf[cons.read_idx];
@@ -70,13 +72,17 @@ isize console_read(Inode *ip, char *dst, isize n)
                 if (got == 0)
                     cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
                 release_spinlock(&cons.lock);
-                return got;
+                break;
             }
+            /* Serialize consumers but do the potentially faulting copy with
+             * no terminal spinlock held. Failed copyout leaves the byte queued. */
+            release_spinlock(&cons.lock);
+            if (copyout(&thisproc()->pgdir, dst + got, &c, 1) != 0) {
+                error = -EFAULT;
+                break;
+            }
+            acquire_spinlock(&cons.lock);
             cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
-            if (copyout_prepared(&thisproc()->pgdir, dst + got, &c, 1) != 0) {
-                release_spinlock(&cons.lock);
-                return got > 0 ? got : -EFAULT;
-            }
             got++;
             bool submitted_full = cons.full_submit &&
                                   cons.read_idx == cons.full_end;
@@ -84,7 +90,7 @@ isize console_read(Inode *ip, char *dst, isize n)
                 if (submitted_full)
                     cons.full_submit = false;
                 release_spinlock(&cons.lock);
-                return got;
+                break;
             }
             release_spinlock(&cons.lock);
             continue;
@@ -95,18 +101,20 @@ isize console_read(Inode *ip, char *dst, isize n)
                 cons.full_submit = false;
             }
             release_spinlock(&cons.lock);
-            return got;
+            break;
         }
         if (cons.full_submit) {
             cons.full_submit = false;
             release_spinlock(&cons.lock);
-            return got;
+            break;
         }
-        release_spinlock(&cons.lock);
-        if (!wait_sem(&cons.sem))
-            return got > 0 ? got : -EINTR;
+        if (!wait_sem_unlock(&cons.sem, &cons.lock))
+            error = -EINTR;
+        if (error)
+            break;
     }
-    return got;
+    release_sleeplock(&cons.read_lock);
+    return got > 0 ? got : error;
 }
 
 /** Number of complete records currently available to poll/read. */

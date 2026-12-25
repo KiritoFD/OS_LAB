@@ -8,12 +8,21 @@
 
 static u64 tx_bytes;
 
-void uart_poll()
+static void uartintr(void)
 {
-    while (!(device_get_u32(UART_FR) & FR_RXFE)) {
-        char c = (char)device_get_u32(UART_DR);
-        console_intr(c);
-    }
+    /* Drain the FIFO in one interrupt; RTIM also delivers short input lines. */
+    while (!(device_get_u32(UART_FR) & FR_RXFE))
+        console_intr((char)device_get_u32(UART_DR));
+    device_put_u32(UART_ICR, UART_RXIC | UART_RTIC);
+}
+
+/* Drain at the scheduler tick as a fallback for hosts that batch serial input
+ * while the PL011 receive IRQ is being acknowledged. Both paths execute on
+ * CPU 0, so the destructive DR register still has exactly one consumer. */
+void uart_poll(void)
+{
+    while (!(device_get_u32(UART_FR) & FR_RXFE))
+        console_intr((char)device_get_u32(UART_DR));
 }
 
 void uart_init()
@@ -21,19 +30,11 @@ void uart_init()
     device_put_u32(UART_CR, 0);
     device_put_u32(UART_LCRH, LCRH_FEN | LCRH_WLEN_8BIT);
     device_put_u32(UART_CR, 0x301);
-    device_put_u32(UART_ICR, UART_RXIC | UART_TXIC);
-    /* Console input is drained by the 10 ms clock tick. QEMU's PL011 keeps
-     * TXINTR asserted while its transmit FIFO has room, so enabling UART
-     * interrupts without a transmit queue causes an interrupt storm. */
-    device_put_u32(UART_IMSC, 0);
+    device_put_u32(UART_ICR, UART_RXIC | UART_RTIC | UART_TXIC);
+    set_interrupt_handler(UART_IRQ, uartintr);
+    /* RX/timeout only. TXIM is level-triggered whenever the FIFO has room. */
+    device_put_u32(UART_IMSC, UART_RXIC | UART_RTIC);
     delay_us(5);
-}
-
-char uart_get_char()
-{
-    if (device_get_u32(UART_FR) & FR_RXFE)
-        return -1;
-    return device_get_u32(UART_DR);
 }
 
 void uart_put_char(char c)

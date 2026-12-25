@@ -267,7 +267,7 @@ typedef struct {
         @param block_nos array of block numbers to free.
         @param count number of entries in `block_nos`.
      */
-    void (*free_many)(OpContext *ctx, const usize *block_nos, usize count);
+    void (*free_many)(OpContext *ctx, const u32 *block_nos, usize count);
 } BlockCache;
 
 #ifdef OS_LAB_FAULT_INJECTION
@@ -294,3 +294,4 @@ extern BlockCache bcache;
  */
 void init_bcache(const SuperBlock *sblock, const BlockDevice *device);
 void cache_stats_fill(struct os_stats_v1 *stats);
+void cache_abort_device_error(void);

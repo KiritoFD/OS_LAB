@@ -25,6 +25,13 @@ WARN_RESULT int _query_sem(Semaphore *);
 void _lock_sem(Semaphore *);
 void _unlock_sem(Semaphore *);
 int get_all_sem(Semaphore *);
+/* Atomically join the semaphore wait queue and release its condition lock. */
+static inline bool wait_sem_unlock(Semaphore *sem, SpinLock *condition_lock)
+{
+    _lock_sem(sem);
+    release_spinlock(condition_lock);
+    return _wait_sem(sem, true);
+}
 #define wait_sem(sem)                                      \
     ({                                                     \
         _lock_sem(sem);                                    \

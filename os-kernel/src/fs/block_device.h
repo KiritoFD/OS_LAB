@@ -64,3 +64,5 @@ const SuperBlock *get_super_block();
  */
 extern u32 fs_partition_lba;
 extern u32 fs_partition_sectors;
+bool block_device_failed(void);
+void block_device_mark_failed(void);

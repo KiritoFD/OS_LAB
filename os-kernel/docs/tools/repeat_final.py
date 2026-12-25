@@ -146,7 +146,10 @@ def main():
                 stats = {
                     stage.decode(): tuple(int(value) for value in values)
                     for stage, *values in PERSISTENT_FS_STATS.findall(output)
+                    if stage == b"base"
                 }
+                if "base" not in stats:
+                    missing.append("persistent-base-stats-missing")
                 if run == 2:
                     persistent_baseline = stats
                     persistent_stats_consistent = bool(stats)

@@ -12,6 +12,7 @@
 #include <sys/stat.h>
 #include <sys/uio.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #define TEST_PIPE_SIZE 4096
@@ -189,6 +190,21 @@ static int case_path_dot_and_parent(void)
         close(directory_fd);
     ok = rmdir(dir_name) == 0 && ok;
     return ok ? 0 : 1;
+}
+
+static int case_path_bad_inputs(void)
+{
+    errno = 0;
+    int fd = open("", O_RDONLY);
+    if (fd >= 0 || errno != ENOENT)
+        return 1;
+    errno = 0;
+    fd = open("echo/", O_RDONLY);
+    if (fd >= 0 || errno != ENOTDIR)
+        return 1;
+    errno = 0;
+    fd = open("echo/not-a-directory", O_RDONLY);
+    return fd < 0 && errno == ENOTDIR ? 0 : 1;
 }
 
 static int case_io_zero_length(void)
@@ -1180,6 +1196,7 @@ static const struct test_case cases[] = {
     {"fd-append-shared-status", "fd", case_fd_append_shared_status},
     {"path-dirfd", "path", case_path_dirfd},
     {"path-dot-parent", "path", case_path_dot_and_parent},
+    {"path-invalid-empty-and-trailing-slash", "path", case_path_bad_inputs},
     {"io-zero-length", "io", case_io_zero_length},
     {"io-pread-pwrite-offset", "io", case_io_pread_pwrite_offset},
     {"io-lazy-vector-pipe", "io", case_io_lazy_vector_pipe},

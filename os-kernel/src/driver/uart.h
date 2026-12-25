@@ -22,6 +22,7 @@
 
 #define UART_RXIC (1 << 4)
 #define UART_TXIC (1 << 5)
+#define UART_RTIC (1 << 6)
 
 void uart_init();
 void uart_poll();

@@ -7,6 +7,17 @@
  * sd_read/sd_write translate FS block numbers into absolute sectors. */
 u32 fs_partition_lba = 0;
 u32 fs_partition_sectors = 0;
+static volatile bool disk_failed;
+
+bool block_device_failed(void)
+{
+    return __atomic_load_n(&disk_failed, __ATOMIC_ACQUIRE);
+}
+
+void block_device_mark_failed(void)
+{
+    __atomic_store_n(&disk_failed, true, __ATOMIC_RELEASE);
+}
 
 /**
     @brief a simple implementation of reading a block from SD card.
@@ -18,7 +29,8 @@ static void sd_read(usize block_no, u8 *buffer) {
     Buf b;
     b.block_no = (u32)(block_no + fs_partition_lba);
     b.flags = 0;
-    virtio_blk_rw(&b);
+    if (virtio_blk_rw(&b) != 0)
+        block_device_mark_failed();
     memcpy(buffer, b.data, BLOCK_SIZE);
 }
 
@@ -33,7 +45,8 @@ static void sd_write(usize block_no, u8 *buffer) {
     b.block_no = (u32)(block_no + fs_partition_lba);
     b.flags = B_DIRTY | B_VALID;
     memcpy(b.data, buffer, BLOCK_SIZE);
-    virtio_blk_rw(&b);
+    if (virtio_blk_rw(&b) != 0)
+        block_device_mark_failed();
 }
 
 /**
@@ -50,6 +63,7 @@ static u8 sblock_data[BLOCK_SIZE];
 BlockDevice block_device;
 
 void init_block_device() {
+    __atomic_store_n(&disk_failed, false, __ATOMIC_RELEASE);
     block_device.read = sd_read;
     block_device.write = sd_write;
     /* Load the super block (block 1) into our in-memory copy. The rest of

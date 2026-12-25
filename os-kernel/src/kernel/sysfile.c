@@ -440,22 +440,25 @@ define_syscall(clock_gettime, int clk, struct timespec *ts)
 {
     (void)clk;
     if (!user_writeable(ts, sizeof(*ts)))
-        return -1;
+        return -EFAULT;
     u64 ms = get_timestamp_ms();
-    ts->tv_sec = ms / 1000;
-    ts->tv_nsec = (ms % 1000) * 1000000;
-    return 0;
+    struct timespec value = {
+        .tv_sec = ms / 1000,
+        .tv_nsec = (ms % 1000) * 1000000,
+    };
+    return copyout(&thisproc()->pgdir, ts, &value, sizeof(value))
+               ? -EFAULT : 0;
 }
 
 define_syscall(gettimeofday, struct timeval *tv, void *tz)
 {
     (void)tz;
     if (!user_writeable(tv, sizeof(*tv)))
-        return -1;
+        return -EFAULT;
     u64 ms = get_timestamp_ms();
-    tv->tv_sec = ms / 1000;
-    tv->tv_usec = (ms % 1000) * 1000;
-    return 0;
+    struct timeval value = { .tv_sec = ms / 1000, .tv_usec = (ms % 1000) * 1000 };
+    return copyout(&thisproc()->pgdir, tv, &value, sizeof(value))
+               ? -EFAULT : 0;
 }
 
 define_syscall(fstat, int fd, struct stat *st)

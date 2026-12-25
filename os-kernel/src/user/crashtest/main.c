@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -132,6 +133,99 @@ static int rename_file_crash_cut_command(int cut)
     return 2;
 }
 
+static int namespace_cut_command(const char *operation, int cut)
+{
+    int result = -1;
+    int fd = -1;
+    if (strcmp(operation, "create") == 0) {
+        unlink("g06-ns-create");
+        if (syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+            return 1;
+        fd = open("g06-ns-create", O_CREAT | O_EXCL | O_RDWR, 0600);
+        result = fd < 0 ? -1 : close(fd);
+    } else if (strcmp(operation, "unlink") == 0) {
+        unlink("g06-ns-unlink");
+        if (write_file("g06-ns-unlink", 'U') != 0 ||
+            syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+            return 1;
+        result = unlink("g06-ns-unlink");
+    } else if (strcmp(operation, "link") == 0) {
+        unlink("g06-link-src");
+        unlink("g06-link-dst");
+        if (write_file("g06-link-src", 'L') != 0 ||
+            syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+            return 1;
+        result = linkat(AT_FDCWD, "g06-link-src", AT_FDCWD,
+                        "g06-link-dst", 0);
+    } else if (strcmp(operation, "truncate") == 0) {
+        unlink("g06-truncate");
+        char data[4 * 512];
+        memset(data, 'T', sizeof(data));
+        fd = open("g06-truncate", O_CREAT | O_EXCL | O_RDWR, 0600);
+        if (fd < 0 || write(fd, data, sizeof(data)) != sizeof(data) ||
+            fsync(fd) != 0 ||
+            syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+            return 1;
+        result = ftruncate(fd, 512);
+        close(fd);
+    } else {
+        return 2;
+    }
+    printf("G06_NAMESPACE_CUT_NOT_REACHED operation=%s cut=%d result=%d errno=%d\n",
+           operation, cut, result, errno);
+    return 2;
+}
+
+static int namespace_recover_command(const char *operation)
+{
+    struct stat st;
+    bool old_state = false, new_state = false;
+    if (strcmp(operation, "create") == 0) {
+        errno = 0;
+        int exists = stat("g06-ns-create", &st) == 0;
+        old_state = !exists && errno == ENOENT;
+        new_state = exists && S_ISREG(st.st_mode) && st.st_size == 0;
+    } else if (strcmp(operation, "unlink") == 0) {
+        errno = 0;
+        int exists = stat("g06-ns-unlink", &st) == 0;
+        old_state = exists && file_is("g06-ns-unlink", 'U');
+        new_state = !exists && errno == ENOENT;
+    } else if (strcmp(operation, "link") == 0) {
+        struct stat source, alias;
+        int source_exists = stat("g06-link-src", &source) == 0;
+        errno = 0;
+        int alias_exists = stat("g06-link-dst", &alias) == 0;
+        old_state = source_exists && source.st_nlink == 1 && !alias_exists &&
+                    errno == ENOENT && file_is("g06-link-src", 'L');
+        new_state = source_exists && alias_exists && source.st_nlink == 2 &&
+                    alias.st_ino == source.st_ino &&
+                    file_is("g06-link-src", 'L') &&
+                    file_is("g06-link-dst", 'L');
+    } else if (strcmp(operation, "truncate") == 0) {
+        int fd = open("g06-truncate", O_RDONLY);
+        if (fd >= 0 && fstat(fd, &st) == 0) {
+            size_t expected = st.st_size == 2048 ? 2048 : 512;
+            char data[2048];
+            old_state = expected == 2048 && read(fd, data, expected) == expected;
+            new_state = expected == 512 && read(fd, data, expected) == expected;
+            for (size_t i = 0; old_state && i < expected; i++)
+                old_state = data[i] == 'T';
+            for (size_t i = 0; new_state && i < expected; i++)
+                new_state = data[i] == 'T';
+            close(fd);
+        }
+    } else {
+        return 2;
+    }
+    if (old_state == new_state)
+        return 1;
+    printf("G06_RECOVER result=%s\n", old_state ? "OLD" : "NEW");
+    if (write_file("g06-after", 'P') != 0 || !file_is("g06-after", 'P'))
+        return 1;
+    printf("G06_POST_RECOVERY: OK\n");
+    return 0;
+}
+
 static int directory_move_is(const char *directory, const char *parent,
                              unsigned parent_links)
 {
@@ -228,6 +322,10 @@ int main(int argc, char **argv)
         return crash_recover_command();
     if (argc == 2 && strcmp(argv[1], "crash-postcheck") == 0)
         return crash_postcheck_command();
+    if (argc == 4 && strcmp(argv[1], "namespace-cut") == 0)
+        return namespace_cut_command(argv[2], atoi(argv[3]));
+    if (argc == 3 && strcmp(argv[1], "namespace-recover") == 0)
+        return namespace_recover_command(argv[2]);
     if (argc == 3 && strcmp(argv[1], "rename-cut") == 0)
         return rename_crash_cut_command(atoi(argv[2]));
     if (argc == 3 && strcmp(argv[1], "rename-file-cut") == 0)
@@ -238,6 +336,6 @@ int main(int argc, char **argv)
         return rename_file_crash_recover_command();
     if (argc == 2 && strcmp(argv[1], "rename-postcheck") == 0)
         return rename_crash_postcheck_command();
-    fprintf(stderr, "usage: crashtest crash-cut N|crash-recover|crash-postcheck|rename-cut N|rename-recover|rename-postcheck|rename-file-cut N|rename-file-recover\n");
+    fprintf(stderr, "usage: crashtest crash-cut N|crash-recover|crash-postcheck|rename-cut N|rename-recover|rename-postcheck|rename-file-cut N|rename-file-recover|namespace-cut OP N|namespace-recover OP\n");
     return 2;
 }

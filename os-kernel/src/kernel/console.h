@@ -8,6 +8,7 @@
 struct console {
     SpinLock lock;
     SpinLock output_lock;
+    SleepLock read_lock;
     Semaphore sem;
     u16 buf[IBUF_SIZE];
     usize read_idx;

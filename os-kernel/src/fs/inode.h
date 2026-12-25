@@ -286,6 +286,9 @@ Inode* nameiparent(const char* path, char* name, OpContext* ctx);
 /* Relative paths in the *at syscalls start at base instead of the process cwd.
  * The caller retains its own reference; these helpers add and drop theirs. */
 Inode* namei_at(Inode* base, const char* path, OpContext* ctx);
+/* Same locked-inode result as namei_at, with a precise path errno on failure. */
+Inode* namei_at_status(Inode* base, const char* path, OpContext* ctx,
+                       int *error);
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx);
 void stati(Inode* ip, struct stat* st);
 void inode_stats_fill(struct os_stats_v1 *stats);

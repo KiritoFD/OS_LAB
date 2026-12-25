@@ -434,13 +434,7 @@ NO_RETURN void exit(int code)
      * the write end of a pipe would keep the reader waiting for data that
      * can never come. Also drop the reference on the cwd inode.
      */
-    for (int i = 0; i < NOFILE; i++) {
-        if (this->oftable.fd[i] != NULL) {
-            struct file *f = this->oftable.fd[i];
-            this->oftable.fd[i] = NULL;
-            file_close(f);
-        }
-    }
+    free_oftable(&this->oftable);
     if (this->cwd != NULL) {
         OpContext ctx;
         bcache.begin_op(&ctx);
@@ -608,10 +602,18 @@ static int copy_page_table(PTEntriesPtr src, PTEntriesPtr dst, int level,
         if (page == get_zero_page()) {
             /* The permanent zero page has no mutable user reference. */
         } else if (shared_file) {
-            if (shared_page_hold(s->fp->ip,
-                                 s->offset + (child_va - s->begin), page,
-                                 to, child_va) != 0)
+            Inode *ip = s->fp->ip;
+            unalertable_acquire_sleeplock(&ip->write_lock);
+            if (shared_page_hold_locked(
+                    ip, s->offset + (child_va - s->begin), page,
+                    to, child_va) != 0) {
+                release_sleeplock(&ip->write_lock);
                 return -1;
+            }
+            u64 flags = PTE_FLAGS(pte);
+            dst[i] = K2P(page) | flags | PTE_VALID;
+            release_sleeplock(&ip->write_lock);
+            continue;
         } else if (user_page_dup(page) == NULL) {
             return -1;
         }

@@ -12,20 +12,21 @@ This is the integration contract for G00–G11. It records the contract before p
 
 1. User-buffer range validation/fault-in finishes before endpoint, OFD, target-inode, cache or pipe operation locks. File-backed fault-in may take only its VMA backing inode lock during the fault, with no operation lock held, and releases it before returning.
 2. An OFD serialization lock, when needed for shared offset/flags, may precede transaction begin; it must not be acquired while holding an inode or cache lock.
-3. A filesystem mutation obtains its log transaction/reservation before the inode sleep lock. This closes the currently audited inversion: shared-map unmap uses begin-op → inode, while ordinary file write currently uses inode → begin-op.
+3. Ordinary file writes and truncate obtain `begin_op` before the inode data lock and release the inode lock before checkpoint. Shared-page writeback follows writer serializer → `begin_op` → inode → cache; it never waits for `begin_op` while holding the inode.
 4. Inode sleep lock → block-cache sleep lock is allowed for a single data path. Cache metadata spinlock is only held for metadata/refcount operations and is released before waiting for a block lock or performing device I/O.
-5. Shared-page registry spinlock must never nest page allocation, inode lock, transaction wait, or device I/O. Look up/publish in short critical sections and do slow work outside.
+5. Shared-page registry spinlock must never nest page allocation, inode lock, transaction wait, or device I/O. Look up/publish in short critical sections and do slow work outside. The inode writer serializer protects shared-page lookup/publication, dirty transitions, alias retirement and frame sync. Writable aliases are write-protected and TLB-invalidated before descriptor coherence updates or durable writeback; frames are released only after invalidation completes.
 6. Pipe predicate lock → pipe semaphore lock → scheduler lock is the wake path. Pipe waiters release the endpoint lock before semaphore sleep, then reacquire it and recheck the condition.
 7. Console process output uses an output serialization lock. UART IRQ/poll input takes only the console predicate lock and never waits for a lock held by an interrupted CPU-0 writer. Console readers fault-in output buffers before taking the predicate lock and release it before semaphore sleep.
 8. Poll readiness snapshots take a pipe predicate lock only while reading endpoint/ring state; it is released before sleeping on the poll event semaphore. Endpoint changes wake poll waiters while the predicate is protected.
+9. Pipe and Console waits atomically join the event semaphore before releasing the predicate lock, then reacquire the predicate lock after wake and recheck the condition. This closes the check-to-sleep lost-wakeup window.
 
 The A4 call-graph review and test plan are in `docs/IPC-TESTS.md`. No pipe endpoint lock is held across user-buffer copy, page preparation, or blocking wait. Console's in-lock `copyout_prepared` is preceded by `user_writeable` fault-in/COW resolution for that byte, so it cannot allocate a user page while locked. Agents must document source-validated exceptions; the contract is not a claim that the current implementation already has no exceptions.
 
 ### A1 VM path audit
 
 - `read`/`write` syscall wrappers preflight complete user ranges before `file_read`/`file_write`; file-backed user buffers may fault under their VMA backing inode lock only before entering the target OFD operation. Locked file/pipe/console paths use resident-only prepared copies.
-- Shared-file fault-in releases registry lock before page allocation and inode I/O, then reacquires it only to publish. Shared unmap writes back under begin-op -> inode -> cache, releases inode and transaction, then drops the shared alias.
-- Cross-owner exceptions are explicitly open: file coherence callbacks may take registry lock while inode lock is held, and ordinary file write holds inode across begin-op (opposite shared-map writeback). A3 owns these lock-order fixes.
+- Shared-file fault-in holds the per-inode writer serializer across cache lookup/page load, alias registration and PTE publication. Shared unmap/sync uses the same serializer and revokes writable aliases before writeback or release.
+- Descriptor write and shared-map writeback both reserve the transaction before taking the inode data lock; `end_op` runs after dropping the data lock. The writer serializer is not acquired by cache completion.
 - A1 owner tests compile/link with `-Werror` only; no VM QEMU/runtime claim is made. Full ownership/evidence handoff is in `FINAL-WORKLOG.md`.
 - A1 VM API is `pgfault_handler(u64 iss, bool instruction)`; trap dispatch passes `ec == ESR_EC_IABORT_EL0` while preserving A2's atomic killed-state store and signal-aware delayed user exit.
 - Exec sets and clears `ST_BUILD` only while constructing its new stack; ordinary user `copyout` never uses that build privilege. Exec VMA records set `prot/max_prot` consistently with ELF flags and stack/guard policy.

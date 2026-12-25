@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <common/string.h>
 #include <fs/inode.h>
 #include <kernel/mem.h>
@@ -104,6 +105,7 @@ void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
 
     if (ROOT_INODE_NO < sblock->num_inodes) {
         inodes.root = inodes.get(ROOT_INODE_NO);
+        ASSERT(inodes.root != NULL);
         inodes.lock(inodes.root);
         inodes.unlock(inodes.root);
     } else
@@ -237,7 +239,7 @@ static Inode* inode_get(usize inode_no) {
 // see `inode.h`.
 static void inode_clear(OpContext* ctx, Inode* inode) {
     InodeEntry* entry = &inode->entry;
-    usize blocks[INODE_MAX_BLOCKS + 1];
+    u32 blocks[INODE_MAX_BLOCKS + 1];
     usize num_blocks = 0;
 
     // Collect direct blocks and the indirect block itself.
@@ -468,7 +470,7 @@ static int inode_truncate(OpContext *ctx, Inode *inode, usize size) {
     }
 
     usize keep_blocks = (size + BLOCK_SIZE - 1) / BLOCK_SIZE;
-    usize blocks[INODE_MAX_BLOCKS + 1];
+    u32 blocks[INODE_MAX_BLOCKS + 1];
     usize count = 0;
     for (usize i = keep_blocks; i < INODE_NUM_DIRECT; i++) {
         if (inode->entry.addrs[i] != 0) {
@@ -741,13 +743,14 @@ static const char* skipelem(const char* path, char* name) {
 /**
     @brief look up and return the inode for `path`.
  */
-static Inode* namex(Inode* base,
-                    const char* path,
-                    bool nameiparent,
-                    char* name,
-                    OpContext* ctx) {
+static Inode* namex_status(Inode* base, const char* path, bool nameiparent,
+                           char* name, OpContext* ctx, int *error) {
     Inode* ip;
     char namebuf[FILE_NAME_MAX_LENGTH];
+    *error = -ENOENT;
+    if (*path == 0)
+        return NULL;
+    bool trailing_slash = path[strlen(path) - 1] == '/';
 
     if (*path == '/')
         ip = inodes.get(ROOT_INODE_NO);
@@ -761,6 +764,7 @@ static Inode* namex(Inode* base,
     if (ip->entry.num_links == 0) {
         inodes.unlock(ip);
         inodes.put(ctx, ip);
+        *error = -ENOENT;
         return NULL;
     }
 
@@ -768,25 +772,36 @@ static Inode* namex(Inode* base,
         if (ip->entry.type != INODE_DIRECTORY || ip->entry.num_links == 0) {
             inodes.unlock(ip);
             inodes.put(ctx, ip);
+            *error = -ENOTDIR;
+            return NULL;
+        }
+        if (namebuf[0] == 0) {
+            inodes.unlock(ip);
+            inodes.put(ctx, ip);
+            *error = -ENAMETOOLONG;
             return NULL;
         }
         if (nameiparent && *path == 0) {
             // Stop one level early.
             if (name)
                 memcpy(name, namebuf, FILE_NAME_MAX_LENGTH);
+            *error = 0;
             return ip;
         }
         usize ino = inodes.lookup(ip, namebuf, NULL);
         if (ino == 0) {
             inodes.unlock(ip);
             inodes.put(ctx, ip);
+            *error = -ENOENT;
             return NULL;
         }
         Inode* next = inodes.get(ino);
         inodes.unlock(ip);
         inodes.put(ctx, ip);
-        if (next == NULL)
+        if (next == NULL) {
+            *error = -ENOMEM;
             return NULL;
+        }
         ip = next;
         inodes.lock(ip);
     }
@@ -794,10 +809,26 @@ static Inode* namex(Inode* base,
     if (nameiparent) {
         inodes.unlock(ip);
         inodes.put(ctx, ip);
+        *error = -ENOENT;
         return NULL;
     }
 
+    if (trailing_slash && ip->entry.type != INODE_DIRECTORY) {
+        inodes.unlock(ip);
+        inodes.put(ctx, ip);
+        *error = -ENOTDIR;
+        return NULL;
+    }
+
+    *error = 0;
     return ip;
+}
+
+static Inode *namex(Inode *base, const char *path, bool parent, char *name,
+                    OpContext *ctx)
+{
+    int error;
+    return namex_status(base, path, parent, name, ctx, &error);
 }
 
 Inode* namei(const char* path, OpContext* ctx) {
@@ -812,6 +843,12 @@ Inode* nameiparent(const char* path, char* name, OpContext* ctx) {
 Inode* namei_at(Inode* base, const char* path, OpContext* ctx) {
     char name[FILE_NAME_MAX_LENGTH];
     return namex(base, path, false, name, ctx);
+}
+
+Inode* namei_at_status(Inode* base, const char* path, OpContext* ctx,
+                       int *error) {
+    char name[FILE_NAME_MAX_LENGTH];
+    return namex_status(base, path, false, name, ctx, error);
 }
 
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx) {

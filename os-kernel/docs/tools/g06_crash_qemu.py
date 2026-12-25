@@ -17,7 +17,9 @@ from pathlib import Path
 
 
 CUT_MARKER = re.compile(rb"G06_(?:RENAME_)?CRASH_CUT ordinal=(\d+) block=(\d+)")
-RENAME_STATE = re.compile(r"G06_RENAME_RECOVER state=(OLD|NEW)")
+RECOVER_STATE = re.compile(
+    r"G06_(?:RENAME_)?RECOVER (?:state|result)=(OLD|NEW)"
+)
 ROOT = Path(__file__).resolve().parents[2]
 OP_MAX_NUM_BLOCKS = int(re.search(
     r"(?m)^#define OP_MAX_NUM_BLOCKS (\d+)$",
@@ -72,7 +74,10 @@ class Guest:
                 return found_marker()
             ready, _, _ = select.select([self.master], [], [], 0.1)
             if ready:
-                data = os.read(self.master, 65536)
+                try:
+                    data = os.read(self.master, 65536)
+                except OSError:
+                    return found_marker()
                 if not data:
                     return found_marker()
                 self.output.extend(data)
@@ -128,13 +133,17 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--cuts", type=int, default=12)
     parser.add_argument("--cpus", type=int, choices=(1, 2, 4), default=1)
-    parser.add_argument("--operation", choices=("write", "rename", "rename-file"),
+    parser.add_argument("--operation", choices=("write", "rename", "rename-file",
+                                                  "namespace-create", "namespace-unlink",
+                                                  "namespace-link", "namespace-truncate"),
                         default="write")
     parser.add_argument("--qemu", default=os.environ.get(
         "QEMU_SYSTEM_AARCH64", "qemu-system-aarch64"))
     args = parser.parse_args()
     if args.cuts < 1:
         raise SystemExit("--cuts must be positive")
+    args.build = args.build.resolve()
+    args.output_dir = args.output_dir.resolve()
     image = args.build / "boot" / "sd.img"
     kernel = args.build / "src" / "kernel8.elf"
     if not image.is_file() or not kernel.is_file():
@@ -150,14 +159,20 @@ def main():
         try:
             start = len(guest.output)
             rename = args.operation.startswith("rename")
-            cut_command = "rename-file-cut" if args.operation == "rename-file" else "rename-cut"
+            namespace = args.operation.startswith("namespace-")
+            namespace_op = args.operation.removeprefix("namespace-")
+            cut_command = ("rename-file-cut" if args.operation == "rename-file" else
+                           "rename-cut" if rename else
+                           f"namespace-cut {namespace_op}" if namespace else
+                           "crash-cut")
             # The cache checkpoint hook emits a generic WAL marker; the
             # operation-specific command and NOT_REACHED marker are tracked
             # separately below.
             marker = b"G06_CRASH_CUT ordinal="
-            not_reached = (b"G06_RENAME_CUT_NOT_REACHED" if rename
+            not_reached = (b"G06_RENAME_CUT_NOT_REACHED" if rename else
+                           b"G06_NAMESPACE_CUT_NOT_REACHED" if namespace
                            else b"G06_CRASH_CUT_NOT_REACHED")
-            command = f"crashtest {cut_command if rename else 'crash-cut'} {cut}\n"
+            command = f"crashtest {cut_command} {cut}\n"
             os.write(guest.master, command.encode())
             event_seen = guest.pump(120, (marker, not_reached), start)
             transcript = bytes(guest.output[start:])
@@ -182,9 +197,11 @@ def main():
                 )
                 pattern = (rb"G06_RENAME_CUT_NOT_REACHED cut=(\d+) result=(-?\d+)"
                            if rename else
+                           rb"G06_NAMESPACE_CUT_NOT_REACHED operation=\w+ cut=(\d+) result=(-?\d+)"
+                           if namespace else
                            rb"G06_CRASH_CUT_NOT_REACHED cut=(\d+) written=(-?\d+)")
                 match = re.search(pattern, transcript)
-                expected_value = 0 if rename else 2048
+                expected_value = 0 if rename or namespace else 2048
                 if (match is None or int(match.group(1)) != cut or
                         int(match.group(2)) != expected_value):
                     raise RuntimeError(
@@ -222,7 +239,9 @@ def main():
 
         recovery = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            if args.operation == "rename-file":
+            if namespace:
+                recovery_command = f"crashtest namespace-recover {namespace_op}\n".encode()
+            elif args.operation == "rename-file":
                 recovery_command = b"crashtest rename-file-recover\n"
             elif rename:
                 recovery_command = b"crashtest rename-recover\n"
@@ -248,7 +267,8 @@ def main():
 
         post = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            post_command = (b"crashtest rename-postcheck\n" if rename
+            post_command = (b"crashtest crash-postcheck\n" if namespace else
+                            b"crashtest rename-postcheck\n" if rename
                             else b"crashtest crash-postcheck\n")
             post_marker = (b"G06_RENAME_POSTCHECK: OK" if rename
                            else b"G06_POSTCHECK: OK")
@@ -309,7 +329,7 @@ def main():
                 f"rename transaction exceeds OP_MAX_NUM_BLOCKS: {distinct}"
             )
         for record in reached:
-            match = RENAME_STATE.search(record["recovery"])
+            match = RECOVER_STATE.search(record["recovery"])
             expected = "OLD" if record["ordinal"] <= distinct else "NEW"
             if match is None or match.group(1) != expected:
                 raise RuntimeError(
@@ -327,6 +347,44 @@ def main():
             json.dumps(budget, indent=2) + "\n", encoding="utf-8"
         )
         print(f"{marker_name}: PASS reached={len(reached)} atomic_states=OLD/NEW "
+              f"distinct_home_blocks={distinct} budget={OP_MAX_NUM_BLOCKS}")
+        return
+    if args.operation.startswith("namespace-"):
+        not_reached = [record for record in results if not record.get("reached")]
+        if (len(not_reached) != 1 or
+                not_reached[0]["cut"] != len(reached) + 1 or
+                [record["ordinal"] for record in reached] !=
+                list(range(1, len(reached) + 1))):
+            raise RuntimeError("namespace crash-cut ordinal sequence is incomplete")
+        writes = len(reached)
+        if writes < 4 or (writes - 2) % 2:
+            raise RuntimeError(f"namespace WAL write count is invalid: {writes}")
+        distinct = (writes - 2) // 2
+        by_ordinal = {record["ordinal"]: record["block"] for record in reached}
+        log_blocks = [by_ordinal[i] for i in range(1, distinct + 1)]
+        commit_header = by_ordinal[distinct + 1]
+        home_blocks = [by_ordinal[i] for i in range(distinct + 2, 2 * distinct + 2)]
+        clean_header = by_ordinal[2 * distinct + 2]
+        if (len(set(log_blocks)) != distinct or len(set(home_blocks)) != distinct or
+                set(log_blocks) & set(home_blocks) or
+                commit_header in set(log_blocks) | set(home_blocks) or
+                clean_header != commit_header or distinct > OP_MAX_NUM_BLOCKS):
+            raise RuntimeError("namespace WAL block sequence/budget is invalid")
+        for record in reached:
+            match = RECOVER_STATE.search(record["recovery"])
+            expected = "OLD" if record["ordinal"] <= distinct else "NEW"
+            if match is None or match.group(1) != expected:
+                raise RuntimeError(
+                    f"{args.operation} cut {record['ordinal']} recovered "
+                    f"{match.group(1) if match else 'NO_STATE'}, expected {expected}"
+                )
+        budget = {"operation": args.operation, "cut_writes_reached": writes,
+                  "distinct_home_blocks": distinct,
+                  "op_max_num_blocks": OP_MAX_NUM_BLOCKS}
+        (args.output_dir / "namespace-budget.json").write_text(
+            json.dumps(budget, indent=2) + "\n", encoding="utf-8")
+        print(f"G06_NAMESPACE_CRASH_CUTS: PASS operation={args.operation} "
+              f"reached={len(reached)} atomic_states=OLD/NEW "
               f"distinct_home_blocks={distinct} budget={OP_MAX_NUM_BLOCKS}")
         return
     print(f"{marker_name}: PASS reached={len(reached)}")

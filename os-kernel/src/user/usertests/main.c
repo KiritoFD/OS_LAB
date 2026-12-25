@@ -589,7 +589,7 @@ static void filesystem_bonus_test(void)
     require(nfill > 0 && errno == EMFILE, "fill process FD table");
     require(open("ba-guard", O_WRONLY | O_TRUNC) == -1 && errno == EMFILE,
             "openat FD exhaustion has no truncate side effect");
-    require(open("ba-created-on-failure", O_CREAT | O_RDWR, 0600) == -1 &&
+    require(open("ba-create", O_CREAT | O_RDWR, 0600) == -1 &&
             errno == EMFILE, "openat FD exhaustion rejects create before mutation");
     for (int i = 0; i < nfill; i++)
         close(fillers[i]);
@@ -598,7 +598,7 @@ static void filesystem_bonus_test(void)
             "openat EMFILE preserved existing contents");
     close(fd);
     require(unlink("ba-guard") == 0, "remove FD exhaustion guard");
-    require(open("ba-created-on-failure", O_RDONLY) == -1 && errno == ENOENT,
+    require(open("ba-create", O_RDONLY) == -1 && errno == ENOENT,
             "openat EMFILE left no created name");
     printf("FILESYSTEM_BONUS: OK\n");
 }

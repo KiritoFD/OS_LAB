@@ -21,7 +21,7 @@ import tty
 
 TOOLS = Path(__file__).resolve().parents[1] / "docs/tools"
 sys.path.insert(0, str(TOOLS))
-from qtest_protocol import require_guest_success
+from qtest_protocol import fatal_lines, require_guest_success
 
 FAMILIES = json.loads((TOOLS / "final-test-cases.json").read_text())["families"]
 DF_STATS = re.compile(rb"blocks: (\d+) total, (\d+) free.*inodes: (\d+) total, (\d+) free", re.S)
@@ -43,12 +43,10 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     image = args.output.with_suffix(".img")
     shutil.copyfile(source_image, image)
-    image_hash = hashlib.sha256(image.read_bytes()).hexdigest()
-    args.output.write_text(
-        f"COMMIT={os.environ.get('VERIFY_COMMIT', 'unrecorded')}\n"
-        f"CPUS={args.cpus}\nSECONDS={args.seconds}\nIMAGE_SHA256={image_hash}\n",
-        encoding="utf-8",
-    )
+    digest = hashlib.sha256()
+    with image.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
 
     master, slave = pty.openpty()
     tty.setraw(master)
@@ -66,10 +64,20 @@ def main():
                             stdout=slave, stderr=subprocess.PIPE,
                             close_fds=True, start_new_session=True)
     os.close(slave)
-    output = bytearray()
+    output = bytearray(
+        f"COMMIT={os.environ.get('VERIFY_COMMIT', 'unrecorded')}\n"
+        f"CPUS={args.cpus}\nSECONDS={args.seconds}\nIMAGE_SHA256={digest.hexdigest()}\n".encode()
+    )
+    args.output.write_bytes(b"")
+    saved = 0
 
     def save():
-        args.output.write_bytes(output)
+        nonlocal saved
+        with args.output.open("ab") as log:
+            log.write(output[saved:])
+        saved = len(output)
+
+    save()
 
     def read_until(marker, timeout, offset=0):
         deadline = time.monotonic() + timeout
@@ -129,9 +137,8 @@ def main():
                 if time.monotonic() - started >= args.seconds:
                     break
             rounds += 1
-            if rounds % 10 == 0:
-                output.extend(f"PRESSURE_CHECKPOINT rounds={rounds} elapsed={int(time.monotonic() - started)}\n".encode())
-                save()
+            output.extend(f"PRESSURE_CHECKPOINT rounds={rounds} elapsed={int(time.monotonic() - started)}\n".encode())
+            save()
         run_guest("usertests")
         run_guest("mmaptest")
         stats = run_guest("df")
@@ -139,6 +146,11 @@ def main():
         if match is None:
             raise RuntimeError(f"guest filesystem stats missing: {stats[-2000:]!r}")
         output.extend(b"PRESSURE_FINAL_FS_STATS=" + b" ".join(match.groups()) + b"\n")
+        final_digest = hashlib.sha256()
+        with image.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                final_digest.update(chunk)
+        output.extend(f"IMAGE_SHA256_AFTER={final_digest.hexdigest()}\n".encode())
         output.extend(f"PRESSURE_ROUNDS={rounds}\nPRESSURE_SECONDS={int(time.monotonic() - started)}\n".encode())
         save()
     finally:
@@ -150,6 +162,8 @@ def main():
             output.extend(b"\nQEMU_STDERR:\n" + stderr)
         save()
         image.unlink(missing_ok=True)
+        if stderr and fatal_lines(stderr):
+            raise RuntimeError("QEMU emitted fatal stderr during pressure run")
 
 
 if __name__ == "__main__":

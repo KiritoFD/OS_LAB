@@ -10,6 +10,7 @@
 #include "sysfile.h"
 #include <common/defines.h>
 #include <common/string.h>
+#include <fs/block_device.h>
 #include <fs/file.h>
 #include <fs/fs.h>
 #include <fs/inode.h>
@@ -69,6 +70,12 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
     while (cursor + sizeof(DirEntry) <= ip->entry.num_bytes) {
         DirEntry entry;
         if (inodes.read(ip, (u8 *)&entry, cursor, sizeof(entry)) != sizeof(entry)) {
+            inodes.unlock(ip);
+            release_sleeplock(&f->lock);
+            release_sleeplock(&fs_namespace_lock);
+            return written != 0 ? (i64)written : -EIO;
+        }
+        if (block_device_failed()) {
             inodes.unlock(ip);
             release_sleeplock(&f->lock);
             release_sleeplock(&fs_namespace_lock);
@@ -202,11 +209,13 @@ int truncate_open_inode(Inode *ip, usize size)
     if (ret == 0)
         shared_page_truncate(ip, old_size, size);
     release_sleeplock(&ip->write_lock);
-    return ret;
+    return ret == 0 && block_device_failed() ? -EIO : ret;
 }
 
 define_syscall(ftruncate, int fd, u64 length)
 {
+    if (block_device_failed())
+        return -EIO;
     File *f = fd2file(fd);
     if (f == NULL)
         return -EBADF;
@@ -227,6 +236,8 @@ define_syscall(ftruncate, int fd, u64 length)
 
 define_syscall(truncate, const char *path, u64 length)
 {
+    if (block_device_failed())
+        return -EIO;
     char kpath[256];
     if (copy_path(path, kpath, sizeof(kpath)) != 0)
         return -EFAULT;
@@ -236,10 +247,11 @@ define_syscall(truncate, const char *path, u64 length)
         return -EFBIG;
 
     acquire_sleeplock(&fs_namespace_lock);
-    Inode *ip = namei(kpath, NULL);
+    int path_error = 0;
+    Inode *ip = namei_at_status(NULL, kpath, NULL, &path_error);
     release_sleeplock(&fs_namespace_lock);
     if (ip == NULL)
-        return -ENOENT;
+        return path_error;
     if (ip->entry.type != INODE_REGULAR) {
         inodes.unlock(ip);
         inodes.put(NULL, ip);
@@ -398,14 +410,17 @@ define_syscall(statfs, const char *path, struct statfs *st)
         !user_writeable(st, sizeof(*st)))
         return -EFAULT;
     acquire_sleeplock(&fs_namespace_lock);
-    Inode *ip = namei(kpath, NULL);
+    int path_error = 0;
+    Inode *ip = namei_at_status(NULL, kpath, NULL, &path_error);
     release_sleeplock(&fs_namespace_lock);
     if (ip == NULL)
-        return -ENOENT;
+        return path_error;
     inodes.unlock(ip);
     inodes.put(NULL, ip);
-    fill_statfs(st);
-    return 0;
+    struct statfs snapshot;
+    fill_statfs(&snapshot);
+    return copyout(&thisproc()->pgdir, st, &snapshot, sizeof(snapshot))
+               ? -EFAULT : 0;
 }
 
 define_syscall(fstatfs, int fd, struct statfs *st)
@@ -415,8 +430,10 @@ define_syscall(fstatfs, int fd, struct statfs *st)
         return -EBADF;
     if (f->type != FD_INODE || !user_writeable(st, sizeof(*st)))
         return f->type != FD_INODE ? -EINVAL : -EFAULT;
-    fill_statfs(st);
-    return 0;
+    struct statfs snapshot;
+    fill_statfs(&snapshot);
+    return copyout(&thisproc()->pgdir, st, &snapshot, sizeof(snapshot))
+               ? -EFAULT : 0;
 }
 
 static bool bad_final_name(const char *name)
@@ -429,6 +446,8 @@ static bool bad_final_name(const char *name)
 define_syscall(linkat, int olddirfd, const char *oldpath,
                int newdirfd, const char *newpath, int flags)
 {
+    if (block_device_failed())
+        return -EIO;
     if (flags & ~AT_SYMLINK_FOLLOW)
         return -EINVAL;
     char oldnamepath[256], newnamepath[256];
@@ -549,6 +568,8 @@ static int rename_would_cycle(Inode *new_parent, usize source_no)
 define_syscall(renameat, int olddirfd, const char *oldpath,
                int newdirfd, const char *newpath)
 {
+    if (block_device_failed())
+        return -EIO;
     char oldnamepath[256], newnamepath[256];
     if (copy_path(oldpath, oldnamepath, sizeof(oldnamepath)) != 0 ||
         copy_path(newpath, newnamepath, sizeof(newnamepath)) != 0)
@@ -779,18 +800,21 @@ define_syscall(newfstatat, int dirfd, const char *path, struct stat *st,
         release_sleeplock(&fs_namespace_lock);
         return -EBADF;
     }
-    Inode *ip = namei_at(base, kpath, &ctx);
+    int path_error = 0;
+    Inode *ip = namei_at_status(base, kpath, &ctx, &path_error);
     if (ip == NULL) {
         bcache.end_op(&ctx);
         release_sleeplock(&fs_namespace_lock);
-        return -ENOENT;
+        return path_error;
     }
-    stati(ip, st);
+    struct stat snapshot;
+    stati(ip, &snapshot);
     inodes.unlock(ip);
     inodes.put(&ctx, ip);
     bcache.end_op(&ctx);
     release_sleeplock(&fs_namespace_lock);
-    return 0;
+    return copyout(&thisproc()->pgdir, st, &snapshot, sizeof(snapshot))
+               ? -EFAULT : 0;
 }
 
 int copy_path(const char *path, char *buf, usize size)
@@ -832,6 +856,8 @@ Inode *at_base(int dirfd, const char *path)
 
 define_syscall(unlinkat, int fd, const char *path, int flag)
 {
+    if (block_device_failed())
+        return -EIO;
     if (flag & ~AT_REMOVEDIR)
         return -EINVAL;
     char kpath[256];
@@ -979,9 +1005,11 @@ static Inode *create_at(Inode *base, const char *path, short type, short major,
             inodes.put(ctx, dp);
             return NULL;
         }
-        inodes.lock(ip);
         inodes.unlock(dp);
         inodes.put(ctx, dp);
+        /* Release the parent before locking the target. `.` and `..` can
+         * resolve to the same inode as dp, so the opposite order self-deadlocks. */
+        inodes.lock(ip);
         if (error != NULL)
             *error = 0;
         return ip;
@@ -1048,6 +1076,8 @@ fail:
 
 define_syscall(openat, int dirfd, const char *path, int omode)
 {
+    if ((omode & (O_CREAT | O_TRUNC)) && block_device_failed())
+        return -EIO;
     char kpath[256];
     if (copy_path(path, kpath, sizeof(kpath)) != 0)
         return -EFAULT;
@@ -1065,6 +1095,9 @@ define_syscall(openat, int dirfd, const char *path, int omode)
         return -EINVAL;
     if ((omode & O_CREAT) && (omode & O_DIRECTORY))
         return -EINVAL;
+    if ((omode & O_CREAT) && kpath[0] != 0 &&
+        kpath[strlen(kpath) - 1] == '/')
+        return -ENOENT;
     int dirfd_result = validate_at_dirfd(dirfd, kpath);
     if (dirfd_result != 0)
         return dirfd_result;
@@ -1112,12 +1145,13 @@ define_syscall(openat, int dirfd, const char *path, int omode)
             return -EEXIST;
         }
     } else {
-        ip = namei_at(base, kpath, &ctx);
+        int path_error = 0;
+        ip = namei_at_status(base, kpath, &ctx, &path_error);
         if (ip == NULL) {
             bcache.end_op(&ctx);
             release_reserved_fd(fd, f);
             release_sleeplock(&fs_namespace_lock);
-            return -ENOENT;
+            return path_error;
         }
     }
 
@@ -1168,6 +1202,8 @@ define_syscall(openat, int dirfd, const char *path, int omode)
 
 define_syscall(mkdirat, int dirfd, const char *path, int mode)
 {
+    if (block_device_failed())
+        return -EIO;
     (void)mode; /* The teaching filesystem does not persist permissions. */
     char kpath[256];
     if (copy_path(path, kpath, sizeof(kpath)) != 0)
@@ -1209,6 +1245,8 @@ define_syscall(mkdirat, int dirfd, const char *path, int mode)
 
 define_syscall(mknodat, int dirfd, const char *path, mode_t mode, dev_t dev)
 {
+    if (block_device_failed())
+        return -EIO;
     (void)mode; /* Device major/minor fully describe this inode type. */
     char kpath[256];
     if (copy_path(path, kpath, sizeof(kpath)) != 0)
