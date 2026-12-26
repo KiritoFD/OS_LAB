@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,7 +62,8 @@ static int tool_kill(int argc, char **argv)
     long pid;
     long sig = SIGTERM;
     if ((argc != 2 && argc != 3) || parse_int(argv[1], &pid) != 0 ||
-        (argc == 3 && parse_int(argv[2], &sig) != 0)) {
+        (argc == 3 && parse_int(argv[2], &sig) != 0) ||
+        pid < INT_MIN || pid > INT_MAX || sig < INT_MIN || sig > INT_MAX) {
         fprintf(stderr, "usage: kill PID [SIGNAL]\n");
         return 2;
     }

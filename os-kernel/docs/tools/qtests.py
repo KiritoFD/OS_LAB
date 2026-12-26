@@ -57,7 +57,7 @@ if OWN_IMAGE:
     IMAGE = private_image
 
 FAMILIES = {
-    "abi": ("abi-layout", "unknown-syscall-enosys", "stats-proc-snapshot"),
+    "abi": ("abi-layout", "stats-proc-snapshot"),
     "fd": ("fd-dup-offset", "fd-flags-closed", "fd-limit-recovery",
            "fd-append-shared-status", "fd-ofd-shared-flags",
            "fd-exhaustion-rollback"),
@@ -319,6 +319,8 @@ try:
     pump(BOOT_TIMEOUT, b"$ ")
     require(b"init: environment verified" in buf,
             "execve did not preserve environment strings", buf)
+    require(b"envcheck: unknown syscall ENOSYS verified" in buf,
+            "unknown syscalls did not return ENOSYS", buf)
     require(b"$ " in buf, "QEMU did not reach the shell prompt")
     out = send(b"usertests\n", COMMAND_TIMEOUT)
     require(not re.search(rb"error:|failed!|panic|PROC CORRUPTION", out, re.I),

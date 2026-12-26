@@ -1,10 +1,39 @@
+CPU 0: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 77293333 cycles, speed: 1.6 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 167726409 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+Unknown syscall 131071
+envcheck: unknown syscall ENOSYS verified
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ finaltests abi
+GUEST_CASE id=abi-layout result=PASS
+GUEST_CASE id=stats-proc-snapshot result=PASS
+GUEST_FAMILY family=abi cases=2 failures=0
+GUEST_EXIT_STATUS program=finaltests family=abi code=0 signal=0
 finaltests tools
-PID PPID STATE TICKS
-1 0 1 1109
+$ PID PPID STATE TICKS
+1 0 1 1117
 2 0 1 0
 3 0 1 0
 4 0 1 0
-5 5 1 23
+5 5 1 33
 6 5 3 0
 7 6 3 0
 8 7 3 0
@@ -12,17 +41,19 @@ PID PPID STATE TICKS
 10 9 2 0
 total: 259989 pages (1015 MiB)
 free:  259882 pages (1015 MiB)
-pages: total=259989 free=259882 allocated-since-boot=218
-page faults: translation=7 permission=32 cow=39 zero=7 file=0
+pages: total=259989 free=259882 allocated-since-boot=277
+page faults: translation=8 permission=47 cow=56 zero=8 file=0
 mappings: 20 live, 0 shared pages
-processes: 10 live, 0 zombie, 7 forks, 3 exits
+processes: 10 live, 0 zombie, 10 forks, 6 exits
 blocks: 4096 total, 1441 free, block-size 512
 inodes: 199 total, 165 free
-block requests: 719 reads, 6 writes, 1 commits
-virtio requests: 25300 total, 13008 reads, 12292 writes
+block requests: 860 reads, 6 writes, 1 commits
+virtio requests: 25441 total, 13149 reads, 12292 writes
 pipe bytes: 0 read, 0 written; waits=0
-console bytes: 17 received, 1245 transmitted
+console bytes: 32 received, 1518 transmitted
 /
+usage: kill PID [SIGNAL]
+usage: kill PID [SIGNAL]
 0
 GUEST_CASE id=tools-commands result=PASS
 GUEST_FAMILY family=tools cases=1 failures=0

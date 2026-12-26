@@ -53,13 +53,6 @@ static int case_abi_layout(void)
                : 1;
 }
 
-static int case_unknown_syscall_errno(void)
-{
-    errno = 0;
-    long result = syscall(0x1ffffUL);
-    return result == -1 && errno == ENOSYS ? 0 : 1;
-}
-
 static int case_fd_dup_offset(void)
 {
     static const char path[] = "final-fd-dup";
@@ -1100,7 +1093,11 @@ static int case_tools_commands(void)
     snprintf(sleep_pid, sizeof(sleep_pid), "%d", getpid());
     char *sleep_argv[] = {"sleep", "0", NULL};
     char *kill_argv[] = {"kill", sleep_pid, "0", NULL};
-    if (run_program(sleep_argv) != 0 || run_program(kill_argv) != 0)
+    char *kill_wrapped_pid[] = {"kill", "4294967297", "0", NULL};
+    char *kill_wrapped_signal[] = {"kill", sleep_pid, "4294967296", NULL};
+    if (run_program(sleep_argv) != 0 || run_program(kill_argv) != 0 ||
+        run_program(kill_wrapped_pid) != 2 ||
+        run_program(kill_wrapped_signal) != 2)
         return 1;
 
     unlink("tool-a");
@@ -1196,7 +1193,6 @@ static int case_pressure_resources(void)
 
 static const struct test_case cases[] = {
     {"abi-layout", "abi", case_abi_layout},
-    {"unknown-syscall-enosys", "abi", case_unknown_syscall_errno},
     {"stats-proc-snapshot", "abi", case_stats_proc_snapshot},
     {"fd-dup-offset", "fd", case_fd_dup_offset},
     {"fd-flags-closed", "fd", case_fd_flags_closed},
