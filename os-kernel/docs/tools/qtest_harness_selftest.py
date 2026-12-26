@@ -37,6 +37,9 @@ def main():
         required_cases=("abi-layout",),
     )
     print("HARNESS_POSITIVE id=valid-guest-status result=ACCEPTED")
+    must_reject("missing-guest-command", lambda: require_guest_success(
+        b"exec rm failed\r\n" + GOOD, program="finaltests",
+        family="abi", required_cases=("abi-layout",)))
     must_reject(
         "echo-only",
         lambda: require_guest_success(

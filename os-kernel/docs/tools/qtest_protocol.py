@@ -9,6 +9,7 @@ import re
 
 
 FATAL_PATTERNS = (
+    re.compile(rb"^exec \S+ failed$"),
     re.compile(rb"\bPANIC\b", re.IGNORECASE),
     re.compile(rb"\bASSERT(?:ION)?\b", re.IGNORECASE),
     re.compile(rb"\bPROC CORRUPTION\b", re.IGNORECASE),

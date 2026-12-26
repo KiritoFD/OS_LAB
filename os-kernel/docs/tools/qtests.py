@@ -54,8 +54,8 @@ if not os.path.isfile(IMAGE):
     raise SystemExit(f"bootable image does not exist: {IMAGE}")
 SOURCE = Path(IMAGE)
 SOURCE_HASH = image_digest(SOURCE)
-if PERSISTENT and OWN_IMAGE:
-    raise SystemExit("persistent tests require a runner-managed private image")
+if PERSISTENT and (OWN_IMAGE or not EXTENSIONS):
+    raise SystemExit("persistent tests require a runner-managed extended image")
 if OWN_IMAGE:
     fd, private_image = tempfile.mkstemp(prefix="qtest-", suffix=".img",
                                          dir=BUILD)
@@ -393,7 +393,10 @@ try:
                     "persistent anchor was not reclaimed", out)
         if PERSISTENT_RUN == 2:
             out = send(b"rm persist.txt\n", 30)
-            require(b"$ " in out, "persistent image could not reclaim anchor", out)
+            require(b"exec rm failed" not in out, "missing rm command", out)
+            out = send(b"cat persist.txt\n", 30)
+            require(b"cat: cannot open persist.txt" in out.splitlines(),
+                    "persistent image could not reclaim anchor", out)
     out = send(b"echo device-write > console\n", 30)
     require(re.search(rb"(?:^|\n)device-write\r?\n", out),
             "console device-file write failed", out)
@@ -406,8 +409,13 @@ try:
     out = send(("cat %s\n" % io_filename).encode(), 30)
     require(b"alpha" in out and b"beta" in out,
             "shell >> append redirection failed", out)
-    out = send(("rm %s\n" % io_filename).encode(), 30)
-    require(b"$ " in out, "shell could not reclaim its I/O fixture", out)
+    # The official image has no rm; its private disk is discarded on exit.
+    if EXTENSIONS:
+        out = send(("rm %s\n" % io_filename).encode(), 30)
+        require(b"exec rm failed" not in out, "missing rm command", out)
+        out = send(("cat %s\n" % io_filename).encode(), 30)
+        require(("cat: cannot open " + io_filename).encode() in out.splitlines(),
+                "shell could not reclaim its I/O fixture", out)
     out = send(b"echo piped | cat\n", 30)
     require(re.search(rb"(?:^|\n)piped\r?\n", out), "shell pipe failed", out)
     out = send(b"echo chain | cat | cat\n", 30)
