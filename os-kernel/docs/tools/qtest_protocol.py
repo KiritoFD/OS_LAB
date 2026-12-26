@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 import re
 
 
@@ -32,6 +34,23 @@ GUEST_FAMILY = re.compile(
 
 class ProtocolError(RuntimeError):
     """The guest transcript does not prove the requested result."""
+
+
+def image_digest(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_private_image(base: Path, image: Path, expected: str) -> str:
+    if image.samefile(base) or image.is_symlink() or image.stat().st_nlink != 1:
+        raise ProtocolError("guest image must be a private copy")
+    actual = image_digest(image)
+    if actual != expected:
+        raise ProtocolError("guest image does not match expected starting state")
+    return actual
 
 
 def normalized_lines(data: bytes | str) -> list[bytes]:

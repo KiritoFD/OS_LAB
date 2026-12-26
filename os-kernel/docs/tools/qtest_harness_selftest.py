@@ -7,8 +7,10 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
-from qtest_protocol import ProtocolError, require_guest_success, require_process_result
+from qtest_protocol import (ProtocolError, image_digest, require_guest_success,
+                            require_process_result, verify_private_image)
 
 
 GOOD = b"""$ finaltests abi
@@ -112,6 +114,24 @@ def main():
         print("HARNESS_NEGATIVE id=observed-host-timeout result=REJECTED")
     else:
         raise SystemExit("harness timeout negative did not time out")
+    with tempfile.TemporaryDirectory() as tmp:
+        base, guest, alias = (Path(tmp) / name for name in ("base", "guest", "alias"))
+        base.write_bytes(b"unchanged")
+        guest.write_bytes(base.read_bytes())
+        original = image_digest(base)
+        verify_private_image(base, guest, original)
+        must_reject("base-as-copy", lambda: verify_private_image(base, base, original))
+        alias.hardlink_to(guest)
+        must_reject("shared-copy", lambda: verify_private_image(base, guest, original))
+        alias.unlink()
+        guest.write_bytes(b"guest state")
+        must_reject("dirty-independent-copy",
+                    lambda: verify_private_image(base, guest, original))
+        prior = image_digest(guest)
+        verify_private_image(base, guest, prior)
+        guest.write_bytes(base.read_bytes())
+        must_reject("reset-persistent-copy",
+                    lambda: verify_private_image(base, guest, prior))
     root = Path(__file__).resolve().parents[2]
     registry = json.loads((root / "docs/tools/final-test-cases.json").read_text())
     qtests_tree = ast.parse((root / "docs/tools/qtests.py").read_text())

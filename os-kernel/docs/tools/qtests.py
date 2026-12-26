@@ -4,7 +4,7 @@
 Exit non-zero on launch errors, timeouts, guest crashes, or failed test output.
 Set QEMU_SYSTEM_AARCH64 to select a locally built emulator.
 """
-import hashlib
+from pathlib import Path
 import os
 import pty
 import re
@@ -18,6 +18,8 @@ import tty
 
 from qtest_protocol import (
     fatal_lines,
+    image_digest,
+    verify_private_image,
     require_guest_status,
     require_guest_success,
     require_safe_transcript,
@@ -43,19 +45,31 @@ NO_PRESSURE = os.environ.get("QTEST_DISABLE_PRESSURE", "1") == "1"
 REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
-OWN_IMAGE = "QTEST_IMAGE" not in os.environ
+OWN_IMAGE = "QTEST_PRIVATE_IMAGE" not in os.environ
 if CPUS not in (1, 2, 4):
     raise SystemExit("QTEST_CPUS must be 1, 2, or 4")
 if not os.path.isabs(IMAGE):
     IMAGE = os.path.join(ROOT, IMAGE)
 if not os.path.isfile(IMAGE):
     raise SystemExit(f"bootable image does not exist: {IMAGE}")
+SOURCE = Path(IMAGE)
+SOURCE_HASH = image_digest(SOURCE)
+if PERSISTENT and OWN_IMAGE:
+    raise SystemExit("persistent tests require a runner-managed private image")
 if OWN_IMAGE:
     fd, private_image = tempfile.mkstemp(prefix="qtest-", suffix=".img",
                                          dir=BUILD)
     os.close(fd)
-    shutil.copyfile(IMAGE, private_image)
+    try:
+        shutil.copyfile(SOURCE, private_image)
+        verify_private_image(SOURCE, Path(private_image), SOURCE_HASH)
+    except BaseException:
+        os.unlink(private_image)
+        raise
     IMAGE = private_image
+else:
+    IMAGE = os.environ["QTEST_PRIVATE_IMAGE"]
+    verify_private_image(SOURCE, Path(IMAGE), os.environ["QTEST_START_HASH"])
 
 FAMILIES = {
     "abi": ("abi-layout", "stats-proc-snapshot"),
@@ -489,20 +503,16 @@ try:
             "shell did not execute a new command after console EOF", out)
     print("CONSOLE_EOF: OK", flush=True)
     require_safe_transcript(bytes(buf))
-    image_hash = hashlib.sha256()
-    with open(IMAGE, "rb") as image_file:
-        for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
-            image_hash.update(chunk)
     print("QTEST_META cpus=%d persistent=%d extensions=%d fault_injection=%d "
           "proc_tests=%d "
           "boot_timeout=%.0f "
           "image_owned=%d "
-          "image=%s image_sha256=%s commit=%s" %
+          "image=%s source_sha256=%s commit=%s" %
           (CPUS, int(PERSISTENT), int(EXTENSIONS), int(FAULT_INJECTION),
            int(PROC_TESTS),
            BOOT_TIMEOUT,
            int(OWN_IMAGE), IMAGE,
-           image_hash.hexdigest(),
+           SOURCE_HASH,
            os.environ.get("VERIFY_COMMIT", "unrecorded-source-snapshot")),
           flush=True)
     print("QTEST_RUN_META persistent_run=%d" % PERSISTENT_RUN, flush=True)
@@ -542,5 +552,8 @@ finally:
         if fatal:
             print("QTESTS: FAIL: fatal QEMU stderr", file=sys.stderr)
             sys.exit(1)
+    if image_digest(SOURCE) != SOURCE_HASH:
+        sys.exit("QTESTS: FAIL: source image changed")
+    print("QTEST_SOURCE_UNCHANGED: OK", flush=True)
     if msync_failed:
         sys.exit(1)

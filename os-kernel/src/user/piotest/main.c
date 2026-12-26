@@ -402,6 +402,8 @@ static void sync_flags_test(void)
 
     fd = open(path, O_RDWR | O_DSYNC);
     CHECK(fd >= 0 && (fcntl(fd, F_GETFL) & O_DSYNC) == O_DSYNC);
+    CHECK(fcntl(fd, F_SETFL, O_NONBLOCK) == 0 && fcntl(fd, F_SETFL, 0) == 0);
+    CHECK((fcntl(fd, F_GETFL) & (O_NONBLOCK | O_SYNC)) == O_DSYNC);
     CHECK(lseek(fd, 0, SEEK_END) == 4 && write(fd, "!", 1) == 1 && close(fd) == 0);
     fd = open(path, O_RDONLY);
     CHECK(fd >= 0 && read(fd, pages, 8) == 5 && !memcmp(pages, "Dync!", 5));
