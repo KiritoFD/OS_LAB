@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-The current committed source is `eb171b0e2540bc7adcc8abb8ab2d5ddbff98ce4e`; its full exact-source release profile is active. Earlier `a49e258` guest evidence below is historical. Current namespace create/unlink/link/truncate crash cuts pass and are archived in `docs/logs/final-verify/eb171b0-namespace/`; the remaining rename boundary cases and rubric-level BA/BB/BC evidence are tracked below.
+The current committed source is `1dd94e0cc850660fbbb5a036801ec39344e9d479`. Earlier `a49e258` and `eb171b0` guest evidence below is historical; the namespace create/unlink/link/truncate cuts passed at `eb171b0` and await an exact `1dd94e0` rerun. The full current release profile is pending after an `-O0` performance-baseline startup failure was corrected to use a stable `-O1` baseline.
 
 ## Bonus A — Unix filesystem
 
@@ -16,14 +16,14 @@ Static rename transaction accounting gives a seven-distinct-home-block upper bou
 |---|---|---|
 | BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` and course markers | PASS for registered QEMU case set |
 | BA3 | `fsync/fdatasync` sync the shared-page registry and commit through the teaching block-device model; registered `fs-shared-fsync-inode` and `fs-shared-fsync-enospc` cases | PASS for registered cases; exact release rerun pending |
-| BA6 crash injection | Earlier exact candidate `5bffd4d` rename logs plus `docs/logs/final-verify/eb171b0-namespace/{ns-crash-namespace-create,ns-crash-namespace-unlink,ns-crash-namespace-link,ns-crash-namespace-truncate}/` | IN PROGRESS: current namespace operations pass at 6/8/6/6 writes and 2/3/2/2 distinct home blocks. Earlier directory-move and regular-file-replacement cuts pass. Indirect-boundary and empty-directory-overwrite rename cases remain open |
+| BA6 crash injection | Earlier exact candidate `5bffd4d` rename logs plus historical `docs/logs/final-verify/eb171b0-namespace/` | IN PROGRESS: namespace operations pass at `eb171b0` (6/8/6/6 writes; 2/3/2/2 distinct home blocks); exact `1dd94e0` rerun is pending. Earlier directory-move and regular-file-replacement cuts pass. Indirect-boundary and empty-directory-overwrite rename cases remain open |
 | BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases |
 
 ## Bonus B — VM mapping
 
 BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-process hole allocator; BB5 shared file dirty/coherence; BB6 `madvise(MADV_DONTNEED)`; BB7 VM/fault/page statistics; BB8 guard/NX/permission behavior.
 
-Historical exact-candidate evidence: `a49e258` passed `VM_BONUS`, `EXTENSION_VM`, V2 stats, the allocation experiment and the two-boot `MSYNC_REBOOT` check in `docs/logs/final-verify/20261225T144353Z-quick/`. The exact `eb171b0` rerun is part of the active release profile; the worst-case distinct-block shared-writeback budget and remaining rubric/quantitative cases remain open.
+Historical exact-candidate evidence: `a49e258` passed `VM_BONUS`, `EXTENSION_VM`, V2 stats, the allocation experiment and the two-boot `MSYNC_REBOOT` check in `docs/logs/final-verify/20261225T144353Z-quick/`. A later precommit four-CPU extended QEMU run passed after the VirtIO stack-buffer fix; the exact `1dd94e0` release rerun and the worst-case distinct-block shared-writeback budget remain open.
 
 Outstanding BB acceptance evidence confirmed against `spec.md`:
 
@@ -37,6 +37,6 @@ Accordingly BB1–BB8 remain `PARTIAL` until worst-case shared-writeback budget 
 
 Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
 
-The historical `a49e258` extended run reports `EXTENSION_TOOLS: OK`, and the `tools-commands` guest case executes the installed aliases and lifecycle commands. The exact `eb171b0` release rerun is active. Full BC error/resource matrix remains open.
+The historical `a49e258` extended run reports `EXTENSION_TOOLS: OK`, and the `tools-commands` guest case executes the installed aliases and lifecycle commands. The exact `1dd94e0` release rerun is pending. Full BC error/resource matrix remains open.
 
 Other subsystem evidence tables are maintained by their owners. A3 logs are copied into `docs/logs/` only after the final rerun on the current source.

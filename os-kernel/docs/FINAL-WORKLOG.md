@@ -1,22 +1,24 @@
 # LabFinal G00–G11 Worklog
 
-## Current committed release candidate — `eb171b0`
+## Current committed release candidate — `1dd94e0`
 
-- Commit `eb171b0e2540bc7adcc8abb8ab2d5ddbff98ce4e` includes the current shared
-  VM/FS synchronization, path errno, test-registry, host-virtio mock and
-  transaction-width changes. The `inode_clear` block-number list now uses the
-  on-disk `u32` width so deep inode cleanup stays within the 4 KiB kernel stack.
-- Native-WSL host FS/Mock tests, cache crash cuts (22/22), the targeted
-  `inode_clear_test`, and short extended QEMU runs at CPUs 1/2/4 passed before
-  commit. The exact-commit release profile reruns those gates and all release
-  matrices.
-- Current-source namespace crash cuts passed create/unlink/link/truncate at
-  6/8/6/6 WAL writes and 2/3/2/2 distinct home blocks. Raw logs and budget
-  summaries are preserved in `docs/logs/final-verify/eb171b0-namespace/`.
-- The exact-commit release command is active:
+- Commit `1dd94e0cc850660fbbb5a036801ec39344e9d479` includes shared VM/FS
+  synchronization, precise path errors, a stable `-O1` performance baseline,
+  the on-disk `u32` inode block list, and a bounded static pool for VirtIO
+  request buffers so deep I/O paths do not consume large kernel-stack frames.
+- Native-WSL Host FS/Mock tests, 22/22 host cache crash cuts, targeted
+  `inode_clear_test`, and four-CPU extended QEMU pass after these changes. One
+  alternating `-O1` baseline/candidate performance pair passed.
+- The prior `eb171b0` release attempt passed through all guest WAL-cut stages
+  but stopped at an `-O0` performance-baseline startup failure. Its logs are
+  preserved under `docs/logs/final-verify/20261225T234453Z-release/`.
+- The namespace crash-cut runs from `eb171b0` passed create/unlink/link/
+  truncate at 6/8/6/6 WAL writes and 2/3/2/2 distinct home blocks. Raw logs and
+  budget summaries are under `docs/logs/final-verify/eb171b0-namespace/`.
+- The next exact-commit release command is:
   `bash scripts/verify-final.sh --profile release --runs 30 --reuse-runs 10
-  --duration-seconds 7200`. G08–G10 and final G00–G07/G11 status remain pending
-  until its raw stage logs are copied and reviewed.
+  --duration-seconds 7200`. Its G00–G11 result remains pending until raw stage
+  logs are preserved and reviewed.
 
 ## BA6 rename crash-cut evidence — December 26, 2026
 
@@ -24,7 +26,10 @@
 - Directory move reached all 10 WAL writes over four distinct home blocks; regular-file replacement with a retained old-target hard link reached all 8 writes over three distinct home blocks. Every cut recovered the complete OLD state before log-header publication or NEW state after publication, then accepted a post-recovery write and verified it after a third boot.
 - The driver also re-ran the existing writeback WAL cuts (10/10). Static source accounting bounds the rename transaction at seven distinct home blocks under `OP_MAX_NUM_BLOCKS=10`; that bound is not a guest test at the indirect-directory or empty-directory-overwrite boundaries.
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
-- The student report and PDF include the current `eb171b0` status, namespace cut results and the active release-profile state; `docs/24300240055-final.pdf` SHA-256 is `203c5ed949305be8b0ad225935dde9b9a9e3e3e11a5c06ac6ac96e4e4aa4e302`.
+- The student report and interim PDF describe the `1dd94e0` source changes and
+  pending exact-release status; PDF SHA-256 is
+  `463edd729f49b735fb6f9d7bf4aeaf3570105ee1a854f0a4877aed08f91c226e`. Regenerate
+  the artifact hash after the final release record is updated.
 
 ## Exact release verification — December 24, 2026
 
