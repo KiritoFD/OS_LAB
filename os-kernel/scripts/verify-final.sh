@@ -6,7 +6,6 @@ PROFILE=quick
 CPUS=4
 RUNS=30
 REUSE_RUNS=10
-PRESSURE_SECONDS=7200
 QTEST_DISABLE_PRESSURE=1
 export QTEST_DISABLE_PRESSURE
 
@@ -16,7 +15,6 @@ while (($#)); do
     --cpus) CPUS="$2"; shift 2 ;;
     --runs) RUNS="$2"; shift 2 ;;
     --reuse-runs) REUSE_RUNS="$2"; shift 2 ;;
-    --duration-seconds) PRESSURE_SECONDS="$2"; shift 2 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
@@ -33,7 +31,7 @@ EVIDENCE="$ROOT/docs/logs/final-verify/$STAMP-$PROFILE"
 mkdir -p "$EVIDENCE"
 COMMIT="${VERIFY_COMMIT:-$(git -C "$ROOT" rev-parse --verify HEAD 2>/dev/null || printf 'uncommitted-snapshot')}"
 BASE_COMMIT="${VERIFY_BASE_COMMIT:-$COMMIT}"
-printf 'PROFILE=%s\nCOMMIT=%s\nBASE_COMMIT=%s\nCPUS=%s\nDATE_UTC=%s\n' \
+printf 'PROFILE=%s\nCOMMIT=%s\nBASE_COMMIT=%s\nCPUS=%s\nDATE_UTC=%s\nPRESSURE_TESTS=DISABLED_BY_USER\n' \
     "$PROFILE" "$COMMIT" "$BASE_COMMIT" "$CPUS" "$STAMP" | tee "$EVIDENCE/run.meta"
 
 run_stage() {
@@ -134,8 +132,8 @@ if [[ "$PROFILE" == stress ]]; then
             --operation "$operation" --cuts 20 --cpus 1 || exit $?
     done
     run_qemu_repeat 1 0 "$CPUS" || exit $?
-    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable duration_seconds=%s\n' \
-        "$PRESSURE_SECONDS" | tee "$EVIDENCE/mixed-pressure-not-run.log"
+    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable\n' \
+        | tee "$EVIDENCE/mixed-pressure-not-run.log"
     printf 'STRESS_PROFILE status=PARTIAL crash-cuts=complete pressure=NOT_RUN\n'
     exit 3
 fi
@@ -204,8 +202,8 @@ if [[ "$PROFILE" == release ]]; then
     run_qemu_repeat 1 0 2 || exit $?
     run_qemu_repeat "$RUNS" 0 4 || exit $?
     run_qemu_repeat "$REUSE_RUNS" 1 4 || exit $?
-    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable duration_seconds=%s\n' \
-        "$PRESSURE_SECONDS" | tee "$EVIDENCE/mixed-pressure-not-run.log"
+    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable\n' \
+        | tee "$EVIDENCE/mixed-pressure-not-run.log"
     printf 'RELEASE_PROFILE status=PARTIAL core-matrices=complete performance=measured pressure=NOT_RUN\n'
     exit 3
 fi
