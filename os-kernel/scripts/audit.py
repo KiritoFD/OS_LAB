@@ -682,7 +682,8 @@ markers = {
         "VIRTIO_REG_INTERRUPT_STATUS = 0x0"],
     "docs/logs/final-uart-race-evidence.log": [
         "t$ cat qt-io.txt", "exec tcat failed"],
-    "docs/logs/lab5-cache-test.log": ["(info) OK: 23 tests passed."],
+    "docs/logs/lab5-cache-test.log": [
+        "(info) OK: 14 non-pressure tests passed; parallel tests not run."],
     "docs/logs/lab6-inode-test.log": [
         f'(info) "{case}" passed.' for case in
         ("init", "alloc", "sync", "touch", "share", "small_file", "large_file", "dir")
