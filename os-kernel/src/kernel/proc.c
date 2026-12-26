@@ -365,13 +365,7 @@ NO_RETURN void exit(int code)
      * the write end of a pipe would keep the reader waiting for data that
      * can never come. Also drop the reference on the cwd inode.
      */
-    for (int i = 0; i < NOFILE; i++) {
-        if (this->oftable.fd[i] != NULL) {
-            struct file *f = this->oftable.fd[i];
-            this->oftable.fd[i] = NULL;
-            file_close(f);
-        }
-    }
+    free_oftable(&this->oftable);
     if (this->cwd != NULL) {
         OpContext ctx;
         bcache.begin_op(&ctx);
@@ -451,7 +445,7 @@ int kill(int pid)
 
 /*
  * Create a new process copying the current one. The child gets its own page
- * table with the parent's mappings reproduced (each data page copied), a
+ * table with shared mappings and COW private pages, a
  * copy of the trap frame, and duplicated file-descriptor references.
  * The child returns 0; the parent returns the child's pid.
  */
@@ -494,10 +488,10 @@ static int copy_page_table(PTEntriesPtr src, PTEntriesPtr dst, int level,
         }
 
         u64 flags = PTE_FLAGS(pte);
-        if (!(shared_file || (s != NULL && (s->flags & ST_SHARED))))
+        if (s == NULL || !(s->flags & ST_SHARED)) {
             flags |= PTE_RO;
-        if (!(shared_file || (s != NULL && (s->flags & ST_SHARED))))
             src[i] = (PTE_ADDRESS(pte) | flags | PTE_VALID);
+        }
         dst[i] = K2P(page) | flags | PTE_VALID;
     }
     return 0;
@@ -525,7 +519,6 @@ int fork()
         return -1;
 
     /* Fresh page table with COW/shared mappings. */
-    init_pgdir(&child->pgdir);
     if (copy_sections(&parent->pgdir.section_head,
                       &child->pgdir.section_head) != 0 ||
         copy_proc_pages(&parent->pgdir, &child->pgdir) != 0)
@@ -549,16 +542,19 @@ int fork()
     child->ucontext = uctx;
 
     /* Duplicate file descriptors. */
-    init_oftable(&child->oftable);
     for (int i = 0; i < NOFILE; i++) {
         if (parent->oftable.fd[i] != NULL) {
             child->oftable.fd[i] = file_dup(parent->oftable.fd[i]);
             child->oftable.fdflags[i] = parent->oftable.fdflags[i];
         }
     }
-    /* Share the cwd inode so parent and child each hold their own
-     * reference; exit() puts it. */
-    child->cwd = parent->cwd != NULL ? inodes.share(parent->cwd) : NULL;
+    /* init_proc already took a root reference. Retain it for a root cwd,
+     * otherwise release it before inheriting the parent's directory. */
+    if (child->cwd != parent->cwd) {
+        if (child->cwd)
+            inodes.put(NULL, child->cwd);
+        child->cwd = parent->cwd ? inodes.share(parent->cwd) : NULL;
+    }
 
     set_parent_to_this(child);
     int pid = child->pid;

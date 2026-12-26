@@ -15,7 +15,7 @@ void console_init()
     init_spinlock(&cons.lock);
     init_sem(&cons.sem, 0);
     cons.read_idx = cons.write_idx = cons.edit_idx = 0;
-    cons.eof = false;
+    cons.last_cr = false;
     memset(cons.buf, 0, sizeof(cons.buf));
 }
 
@@ -50,13 +50,16 @@ isize console_read(Inode *ip, char *dst, isize n)
         acquire_spinlock(&cons.lock);
         if (cons.read_idx != cons.write_idx) {
             char c = cons.buf[cons.read_idx];
+            /* Return preceding text first; the next read consumes the EOF. */
+            if (c == C('D') && got) {
+                release_spinlock(&cons.lock);
+                return got;
+            }
             cons.read_idx = (cons.read_idx + 1) % IBUF_SIZE;
-            if (c == C('D'))
-                cons.eof = true;
+            bool drained = cons.read_idx == cons.write_idx;
             release_spinlock(&cons.lock);
             if (c == C('D')) {
-                /* Ctrl-D is an input record, not a byte delivered to stdio.
-                 * Return buffered bytes first, then report persistent EOF. */
+                /* Ctrl-D is a one-shot terminal EOF marker. */
                 return got;
             }
             if (copyout(&thisproc()->pgdir, dst + got, &c, 1) != 0)
@@ -66,38 +69,24 @@ isize console_read(Inode *ip, char *dst, isize n)
              * the newline back so they can process the line. Blocking
              * until the full request is filled would swallow the command
              * and wait forever for more input. */
-            if (c == '\n')
+            if (c == '\n' || drained)
                 break;
             continue;
         }
-        if (cons.eof) {
-            release_spinlock(&cons.lock);
-            return got;
-        }
-        release_spinlock(&cons.lock);
-        /* Wait for input. An interrupted wait is reported to the caller
-         * instead of being mistaken for a completed line. */
-        if (!wait_sem(&cons.sem))
+        if (!wait_sem_unlock(&cons.sem, &cons.lock))
             return got > 0 ? got : -EINTR;
     }
     return got;
 }
 
 /**
- * console_buffered - number of whole buffered lines available to readers.
+ * console_buffered - number of committed bytes, including EOF markers.
  * Used by the ppoll() emulation to report POLLIN readiness.
  */
 isize console_buffered()
 {
     acquire_spinlock(&cons.lock);
-    isize n = 0;
-    usize i = cons.read_idx;
-    while (i != cons.write_idx) {
-        char c = cons.buf[i];
-        i = (i + 1) % IBUF_SIZE;
-        if (c == '\n' || c == C('D'))
-            n++;
-    }
+    isize n = (cons.write_idx + IBUF_SIZE - cons.read_idx) % IBUF_SIZE;
     release_spinlock(&cons.lock);
     return n;
 }
@@ -126,33 +115,33 @@ static void console_backspace_locked(void)
 void console_intr(char c)
 {
     acquire_spinlock(&cons.lock);
+    if (c == '\n' && cons.last_cr) {
+        cons.last_cr = false;
+        release_spinlock(&cons.lock);
+        return;
+    }
+    cons.last_cr = c == '\r';
     if (c == C('H') || c == 0x7f) {
         console_backspace_locked();
     } else if (c == C('U')) {
         while (cons.edit_idx != cons.write_idx)
             console_backspace_locked();
-    } else if (c == C('D')) {
-        if (!console_full_locked()) {
-            cons.buf[cons.edit_idx] = c;
-            cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
-            cons.write_idx = cons.edit_idx;
+    } else if ((c == C('D') || c == '\n' || c == '\r' ||
+                (c >= ' ' && c < 0x7f)) && !console_full_locked()) {
+        if (c == '\r')
+            c = '\n';
+        cons.buf[cons.edit_idx] = c;
+        cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
+        if (c == C('D')) {
             uart_put_char('^');
             uart_put_char('D');
-            post_sem(&cons.sem);
-        }
-    } else if (c == '\n' || c == '\r') {
-        if (!console_full_locked()) {
-            uart_put_char('\n');
-            cons.buf[cons.edit_idx] = '\n';
-            cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
-            cons.write_idx = cons.edit_idx;
-            post_sem(&cons.sem);
-        }
-    } else if (c >= ' ' && c < 0x7f) {
-        if (!console_full_locked()) {
-            cons.buf[cons.edit_idx] = c;
-            cons.edit_idx = (cons.edit_idx + 1) % IBUF_SIZE;
+        } else {
             uart_put_char(c);
+        }
+        /* A full edit record must not wait for a newline that cannot fit. */
+        if (c == '\n' || c == C('D') || console_full_locked()) {
+            cons.write_idx = cons.edit_idx;
+            post_all_sem(&cons.sem);
         }
     }
     release_spinlock(&cons.lock);

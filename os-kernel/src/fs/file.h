@@ -21,7 +21,8 @@ typedef struct file {
     int ref;
     // whether the file is readable or writable.
     bool readable, writable;
-    // shared open-file status flags (access mode, O_APPEND, O_NONBLOCK).
+    // Shared status flags include O_SYNC/O_DSYNC; each write transaction is
+    // checkpointed before return by this filesystem's existing I/O path.
     int flags;
     // corresponding underlying object for the file.
     union {
@@ -51,6 +52,7 @@ struct oftable {
 void init_ftable();
 // initialize the opened file table for a process.
 void init_oftable(struct oftable*);
+void free_oftable(struct oftable*);
 
 /**
     @brief find an unused (i.e. ref == 0) file in the global file table and set ref to 1.
@@ -101,6 +103,13 @@ int file_stat(struct file* f, struct stat* st);
     @return isize the number of bytes actually read. -1 on error.
  */
 isize file_read(struct file* f, char* addr, isize n);
+
+/* Explicit byte positions never consume the shared open-file cursor. */
+isize file_pread(File *f, char *addr, isize n, usize offset);
+isize file_pwrite(File *f, char *addr, isize n, usize offset);
+
+/* Emit Linux dirent64 records into a prevalidated user buffer for a directory. */
+isize file_getdents64(File *f, char *buffer, usize count);
 
 /**
     @brief write the content of `f` with range [f->off, f->off + n).

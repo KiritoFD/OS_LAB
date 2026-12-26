@@ -52,11 +52,21 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 ## Bonus groups
 
-| Group | Items | Status |
-|---|---|---|
-| BA1–BA11 | A3 | Each function has guest behavior, errno/boundary/resource test and log | NOT STARTED |
+| Group | Owner | Items | Status |
+|---|---|---|---|
+| BA1–BA11 | A3 | Workspace tests and logs for BA1, BA2, BA3, BA4, BA5, BA6, BA7, BA8, BA9 and BA10 FD rollback: [Bonus evidence](FINAL-BONUS.md) | IN PROGRESS |
 | BB1–BB8 | A1 | Each mapping/permission/backing/stat feature has guest behavior and log | NOT STARTED |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | NOT STARTED |
+
+BA3 (`d300e0d` + main workspace): `sync_fd` → `shared_pages_sync` → `writeback_page`. `piotest --sync`, `--sync-prepare`, `--sync-io-error`, `--sync-check` exercised ENOSPC/retry, bad descriptors, cross-process sync, abrupt stop, injected EIO and byte-for-byte recovery. [Guest](logs/ba3-guest.log) · [results](logs/ba3-output.log) · [artifact hashes](logs/ba3-hashes.log). Release-commit rerun pending.
+
+| ID | Requirement | Source/test | Evidence | Commit | Status |
+|---|---|---|---|---|---|
+| BA2 | `ftruncate`/`truncate`: shrink/reclaim, zero growth, shared-map coherence, cursor and error semantics | `sysfile.c:resize_inode/sys_ftruncate/sys_truncate`, `inode.c:inode_resize`, `piotest --truncate` | [QEMU](logs/ba2-guest.log) · [gate](logs/ba2-qtests-output.log) · [2-run reuse](logs/ba2-repeat-summary.log) · [host build](logs/ba2-build.log) | working tree | IN PROGRESS |
+| BA8 | `O_SYNC`/`O_DSYNC` retained in shared OFD flags; writes checkpoint before return | `openat`, `fcntl(F_GETFL/F_SETFL)`, `piotest --sync-flags` | [QEMU](logs/ba8-guest.log) · [gate](logs/ba8-qtests-output.log) · [build](logs/ba8-build.log) | working tree | IN PROGRESS |
+| BA4 | `getcwd`: root/deep paths, deleted cwd, buffer sizing and copyout errors | `sysfile.c:cwd_step/sys_getcwd`, `piotest --cwd` | [QEMU](logs/ba4-guest.log) · [gate](logs/ba4-qtests-output.log) · [2-run reuse](logs/ba4-repeat-summary.log) · [build](logs/ba4-build.log) | working tree | IN PROGRESS |
+| BA6 | Atomic `renameat`: file/dir move, overwrite, nlink/`..`, cycle and type checks | `sysrename.c:renameat/rename_entries`, `piotest --link-fixture` | [QEMU](logs/ba6-guest.log) · [gate](logs/ba6-qtests-output.log) · [2-run reuse](logs/ba6-repeat-summary.log) · [build](logs/ba6-build.log) | working tree | IN PROGRESS |
+| BA10 | `openat` reserves file/fd capacity before create/truncate side effects; exhaustion rolls back | `sysfile.c:openat/fdalloc_abort`, `piotest --fd-exhaust` | [QEMU](logs/ba10-guest.log) · [gate](logs/ba10-qtests-output.log) · [2-run reuse](logs/ba10-repeat-summary.log) · [build](logs/ba10-build.log) | working tree | IN PROGRESS |
 
 ## Gates G00–G11
 

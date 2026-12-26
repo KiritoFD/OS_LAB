@@ -1,4 +1,5 @@
 #include <kernel/syscall.h>
+#include <errno.h>
 #include <kernel/sched.h>
 #include <kernel/printk.h>
 #include <common/sem.h>
@@ -25,8 +26,7 @@ void syscall_entry(UserContext *context)
 {
     u64 id = context->x8;
     if (id >= NR_SYSCALL || syscall_table[id] == NULL) {
-        printk("Unknown syscall %llu\n", id);
-        context->x0 = -1;
+        context->x0 = -ENOSYS;
         return;
     }
     u64 (*fn)(u64, u64, u64, u64, u64, u64) = syscall_table[id];
@@ -34,37 +34,15 @@ void syscall_entry(UserContext *context)
                      context->x3, context->x4, context->x5);
 }
 
-/** Check whether [start,start+size) lies in the user half and is mapped. */
+/* Resolve lazy mappings and COW before taking any file or IPC locks. */
 bool user_readable(const void *start, usize size)
 {
-    u64 addr = (u64)start;
-    if (addr == 0 || addr >= 0x0000800000000000ull ||
-        size > 0x0000800000000000ull - addr)
-        return false;
-    Proc *p = thisproc();
-    if (p == NULL || p->pgdir.pt == NULL)
-        return false;
-    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
-        PTEntriesPtr pte = get_pte(&p->pgdir, a, false);
-        if (pte == NULL || !(*pte & PTE_VALID) || !(*pte & PTE_USER))
-            return false;
-    }
-    return true;
+    return prepare_user_range(&thisproc()->pgdir, (u64)start, size, false) == 0;
 }
 
 bool user_writeable(const void *start, usize size)
 {
-    if (!user_readable(start, size))
-        return false;
-    Proc *p = thisproc();
-    u64 addr = (u64)start;
-    for (u64 a = PAGE_BASE(addr); a < addr + size; a += PAGE_SIZE) {
-        /* Kernel output bypasses the user page-fault path, so privatize COW
-         * pages before any syscall writes through a checked user pointer. */
-        if (resolve_user_cow(&p->pgdir, a) != 0)
-            return false;
-    }
-    return true;
+    return prepare_user_range(&thisproc()->pgdir, (u64)start, size, true) == 0;
 }
 
 usize user_strlen(const char *str, usize maxlen)

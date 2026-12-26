@@ -1,0 +1,17 @@
+USERTESTS: OK
+MMAPTEST: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+LINKAT: OK
+CONSOLE_EOF: OK
+GETDENTS64: OK
+POSITIONED_IO: OK
+TRUNCATE: OK
+SYNC_FLAGS: OK
+GETCWD: OK
+BA7: guest matches image: blocks/free 908/142, inodes/free 199/185
+BA7: guest matches image: blocks/free 908/132, inodes/free 199/183
+BA3: allocation sets restored: 858 blocks, 14 inodes
+FILE_SYNC: OK
+STATFS: OK

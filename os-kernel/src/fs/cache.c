@@ -37,6 +37,34 @@ static usize cached_blocks;
  * the source of truth, so a stale hint can only cost an extra scan. */
 static usize alloc_hint;
 
+/* One count per inode-table or bitmap block. The live cache can contain
+ * several unfinished transactions; only publish their checkpoint images. */
+static u16 *free_slots;
+static usize data_start;
+
+static bool space_metadata(usize block_no) {
+    return free_slots && block_no >= sblock->inode_start && block_no < data_start;
+}
+
+static u16 count_free_slots(usize block_no, u8 *data) {
+    u16 count = 0;
+    if (block_no < sblock->bitmap_start) {
+        usize base = (block_no - sblock->inode_start) * INODE_PER_BLOCK;
+        InodeEntry *entries = (InodeEntry *)data;
+        /* Inode zero is the missing-name sentinel. mkfs may pad the table. */
+        for (usize i = 0; i < INODE_PER_BLOCK && base + i < sblock->num_inodes; i++)
+            if (base + i != 0 && entries[i].type == INODE_INVALID)
+                count++;
+    } else {
+        usize base = (block_no - sblock->bitmap_start) * BIT_PER_BLOCK;
+        usize end = MIN(base + BIT_PER_BLOCK, sblock->num_blocks);
+        for (usize i = MAX(base, data_start); i < end; i++)
+            if (!bitmap_get((BitmapCell *)data, i - base))
+                count++;
+    }
+    return count;
+}
+
 static void allocation_hint_lower(usize block_no) {
     usize hint = __atomic_load_n(&alloc_hint, __ATOMIC_RELAXED);
     while (block_no < hint) {
@@ -315,6 +343,10 @@ static void cache_release(Block *block) {
 }
 
 void init_bcache(const SuperBlock *_sblock, const BlockDevice *_device) {
+    if (free_slots) {
+        kfree(free_slots);
+        free_slots = NULL;
+    }
     sblock = _sblock;
     device = _device;
     ASSERT(sblock->num_log_blocks >= 2);
@@ -348,6 +380,33 @@ void init_bcache(const SuperBlock *_sblock, const BlockDevice *_device) {
         memset(&header, 0, sizeof(header));
         device->write(sblock->log_start, (u8 *)&header);
     }
+}
+
+void init_space_accounting(void) {
+    data_start = sblock->num_blocks - sblock->num_data_blocks;
+    free_slots = kalloc((data_start - sblock->inode_start) * sizeof(*free_slots));
+    if (!free_slots)
+        return;
+    for (usize i = sblock->inode_start; i < data_start; i++) {
+        Block *b = cache_acquire(i);
+        free_slots[i - sblock->inode_start] = count_free_slots(i, b->data);
+        cache_release(b);
+    }
+}
+
+bool cache_free_space(usize *blocks, usize *inodes) {
+    if (!free_slots)
+        return false;
+    usize free_blocks = 0, free_inodes = 0;
+    acquire_spinlock(&lock);
+    for (usize i = sblock->inode_start; i < sblock->bitmap_start; i++)
+        free_inodes += free_slots[i - sblock->inode_start];
+    for (usize i = sblock->bitmap_start; i < data_start; i++)
+        free_blocks += free_slots[i - sblock->inode_start];
+    release_spinlock(&lock);
+    *blocks = free_blocks;
+    *inodes = free_inodes;
+    return true;
 }
 
 /* Wake current sleepers and leave one permit per possible caller which has
@@ -404,6 +463,12 @@ static void cache_sync(OpContext *ctx, Block *block) {
     ASSERT(__atomic_load_n(&block->acquired, __ATOMIC_RELAXED));
     if (ctx == NULL) {
         device_write(block);
+        if (space_metadata(block->block_no)) {
+            u16 count = count_free_slots(block->block_no, block->data);
+            acquire_spinlock(&lock);
+            free_slots[block->block_no - sblock->inode_start] = count;
+            release_spinlock(&lock);
+        }
         return;
     }
 
@@ -521,9 +586,20 @@ static void cache_checkpoint(CacheOp *ctx) {
     memset(&committed, 0, sizeof(committed));
     device->write(sblock->log_start, (u8 *)&committed);
 
-    acquire_spinlock(&lock);
+    /* Count immutable records outside the spinlock. Publish all replacements
+     * together, even if a single transaction freed both data and inode. */
+    u16 counts[OP_MAX_NUM_BLOCKS];
     for (usize i = 0; i < n; i++)
+        if (space_metadata(records[i]->block_no))
+            counts[i] = count_free_slots(records[i]->block_no, records[i]->data);
+
+    acquire_spinlock(&lock);
+    for (usize i = 0; i < n; i++) {
+        usize block_no = records[i]->block_no;
+        if (space_metadata(block_no))
+            free_slots[block_no - sblock->inode_start] = counts[i];
         records[i]->obsolete = true;
+    }
     /* Older snapshots of these blocks are now redundant: the newer values are
      * known to be at their home locations. Later syncs receive larger version
      * numbers and are deliberately not marked obsolete. */
@@ -613,7 +689,7 @@ static INLINE usize cache_claim_bitmap_block(OpContext *ctx, Block *b,
 }
 
 // see `cache.h`.
-static usize cache_alloc(OpContext *ctx) {
+static usize cache_try_alloc(OpContext *ctx) {
     if (ctx == NULL)
         PANIC();
 
@@ -672,8 +748,14 @@ static usize cache_alloc(OpContext *ctx) {
         if (start >= sblock->num_blocks)
             start = 0;
     }
-    PANIC();
-    return 0;
+    return (usize)-1;
+}
+
+static usize cache_alloc(OpContext *ctx) {
+    usize block = cache_try_alloc(ctx);
+    if (block == (usize)-1)
+        PANIC();
+    return block;
 }
 
 // see `cache.h`.
@@ -757,6 +839,7 @@ BlockCache bcache = {
     .sync = cache_sync,
     .end_op = cache_end_op,
     .alloc = cache_alloc,
+    .try_alloc = cache_try_alloc,
     .free = cache_free,
     .free_many = cache_free_many,
 };

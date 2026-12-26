@@ -5,7 +5,9 @@
 #include <kernel/proc.h>
 #include <kernel/sched.h>
 #include <kernel/syscall.h>
-#include <sys/wait.h>
+
+/* The libc wait header also declares kill(pid_t, int), unlike kernel kill. */
+#define WAIT4_WNOHANG 1
 
 define_syscall(gettid) { return thisproc()->pid; }
 
@@ -43,7 +45,7 @@ define_syscall(brk, u64 addr) {
     if (addr < HEAP_BASE || addr > USER_TOP)
         return old;
     i64 delta = addr >= old ? (i64)(addr - old) : -(i64)(old - addr);
-    if (sbrk(delta) == (u64)-1)
+    if (resize_heap(delta) == (u64)-1)
         return old;
     return addr;
 }
@@ -65,20 +67,18 @@ define_syscall(exit_group, int n) { exit(n); }
 
 int execve(const char *path, char *const argv[], char *const envp[]);
 define_syscall(execve, const char *p, void *argv, void *envp) {
-    if (!user_strlen(p, 256))
-        return -1;
     return execve(p, argv, envp);
 }
 
 define_syscall(wait4, int pid, int *wstatus, int options, void *rusage) {
     (void)rusage;
-    if (pid < -1 || (options & ~WNOHANG) != 0)
+    if (pid < -1 || (options & ~WAIT4_WNOHANG) != 0)
         return -EINVAL;
     if (wstatus != NULL && !user_writeable(wstatus, sizeof(*wstatus)))
         return -EFAULT;
 
     int code;
-    int got = wait_pid(pid, &code, (options & WNOHANG) != 0);
+    int got = wait_pid(pid, &code, (options & WAIT4_WNOHANG) != 0);
     if (got < 0)
         return -ECHILD;
     if (got > 0 && wstatus != NULL)

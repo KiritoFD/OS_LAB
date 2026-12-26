@@ -9,6 +9,7 @@
 #define SYS_brk 214
 #define SYS_mprotect 226
 #define SYS_getpid 172
+#define SYS_getcwd 17
 
 #define SYS_clone 220
 #define SYS_myexit 457

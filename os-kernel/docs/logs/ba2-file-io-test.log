@@ -1,0 +1,3 @@
+file_io_test: statfs replay, two bitmaps and atomic checkpoint OK
+file_io_test: positional ENOSPC, rollback, short count and reuse OK
+file_io_test: OK

@@ -93,6 +93,7 @@ NO_RETURN void kernel_entry()
     io_test();
     parse_mbr();
     init_filesystem();
+    ASSERT(get_zero_page() != NULL);
 
     /*
      * Map the init code blob (icode) at the low user VA 0 and start a user
@@ -101,13 +102,15 @@ NO_RETURN void kernel_entry()
      */
     Proc *p = create_proc();
     printk("[boot] proc created pid=%d\n", p->pid);
-    for (u64 q = (u64)icode; q < (u64)eicode; q += PAGE_SIZE) {
-        PTEntriesPtr pte = get_pte(&p->pgdir, q - (u64)icode, true);
-        ASSERT(pte != NULL);
-        *pte = K2P(q) | PTE_USER_DATA | PTE_RO | PTE_VALID;
-    }
+    for (u64 q = (u64)icode; q < (u64)eicode; q += PAGE_SIZE)
+        vmmap(&p->pgdir, q - (u64)icode, (void *)q, PTE_USER_DATA | PTE_RO);
     printk("[boot] icode mapped\n");
     init_sections(&p->pgdir.section_head);
+    /* execve validates the bootstrap /init string against the section list. */
+    struct section *code = kalloc(sizeof(*code));
+    ASSERT(code != NULL);
+    *code = (struct section){ .flags = ST_RO | ST_EXEC, .end = eicode - icode };
+    _insert_into_list(&p->pgdir.section_head, &code->stnode);
     /* Fabricate the first user context: x0 = 0, elr = 0 (icode), spsr = EL0. */
     UserContext *uctx = (UserContext *)((char *)p->kstack + PAGE_SIZE) - 1;
     memset(uctx, 0, sizeof(UserContext));

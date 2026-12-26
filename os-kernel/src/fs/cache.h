@@ -237,6 +237,10 @@ typedef struct {
      */
     usize (*alloc)(OpContext *ctx);
 
+    /* Recoverable allocation for file growth. Returns (usize)-1 on ENOSPC;
+     * the original Lab5 alloc() contract still panics on exhaustion. */
+    usize (*try_alloc)(OpContext *ctx);
+
     /**
         @brief free the block at `block_no` in bitmap.
 
@@ -286,3 +290,8 @@ extern BlockCache bcache;
     @note You may want to put it into `*_init` method groups.
  */
 void init_bcache(const SuperBlock *sblock, const BlockDevice *device);
+
+/* Mount after log replay, before the first transaction. Queries return the
+ * free data blocks and usable inode slots of one completed checkpoint. */
+void init_space_accounting(void);
+bool cache_free_space(usize *blocks, usize *inodes);

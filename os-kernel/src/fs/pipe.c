@@ -8,25 +8,6 @@
 #include <errno.h>
 #include <fcntl.h>
 
-// copy `len` bytes from user address `va` into kernel buffer `p`.
-static int pipe_copyin(u64 va, void *p, usize len) {
-    u8 *dst = p;
-    while (len > 0) {
-        PTEntriesPtr pte = get_pte(&thisproc()->pgdir, va, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
-            return -1;
-        u8 *src = (u8 *)P2K(PTE_ADDRESS(*pte)) + (va & 0xfff);
-        usize n = PAGE_SIZE - (va & 0xfff);
-        if (n > len)
-            n = len;
-        memcpy(dst, src, n);
-        dst += n;
-        va += n;
-        len -= n;
-    }
-    return 0;
-}
-
 void init_pipe(Pipe *pi)
 {
     init_spinlock(&pi->lock);
@@ -104,21 +85,20 @@ int pipe_write(Pipe *pi, u64 addr, int n, bool nonblock)
         return -EINVAL;
     if (n == 0)
         return 0;
+
+    /* Small writes wait for the entire record. Larger ones can make partial
+     * progress. The syscall has already faulted in the source buffer. */
+    usize need = n <= PIPE_SIZE ? (usize)n : 1;
     int written = 0;
     while (written < n) {
-        char buf[PIPE_SIZE];
         acquire_spinlock(&pi->lock);
-        while (pi->nwrite - pi->nread >= PIPE_SIZE && pi->readopen) {
+        while (pi->readopen && PIPE_SIZE - (pi->nwrite - pi->nread) < need) {
             if (nonblock) {
                 release_spinlock(&pi->lock);
                 return written > 0 ? written : -EAGAIN;
             }
-            release_spinlock(&pi->lock);
-            if (!wait_sem(&pi->wlock)) {
-                acquire_spinlock(&pi->lock);
-                release_spinlock(&pi->lock);
+            if (!wait_sem_unlock(&pi->wlock, &pi->lock))
                 return written > 0 ? written : -EINTR;
-            }
             acquire_spinlock(&pi->lock);
         }
         if (!pi->readopen) {
@@ -128,22 +108,17 @@ int pipe_write(Pipe *pi, u64 addr, int n, bool nonblock)
 
         usize room = PIPE_SIZE - (pi->nwrite - pi->nread);
         usize chunk = MIN(room, (usize)(n - written));
-        release_spinlock(&pi->lock);
-        if (pipe_copyin(addr + written, buf, chunk) != 0)
-            return written > 0 ? written : -EFAULT;
-
-        acquire_spinlock(&pi->lock);
-        if (!pi->readopen) {
+        usize pos = pi->nwrite % PIPE_SIZE;
+        usize first = MIN(chunk, PIPE_SIZE - pos);
+        struct pgdir *pd = &thisproc()->pgdir;
+        if (copyin(pd, pi->data + pos, (void *)(addr + written), first) ||
+            copyin(pd, pi->data, (void *)(addr + written + first), chunk - first)) {
             release_spinlock(&pi->lock);
-            return written > 0 ? written : -EPIPE;
+            return written > 0 ? written : -EFAULT;
         }
-        /* Space may have shrunk while copying from userspace. */
-        chunk = MIN(chunk, PIPE_SIZE - (pi->nwrite - pi->nread));
-        for (usize i = 0; i < chunk; i++) {
-            pi->data[pi->nwrite++ % PIPE_SIZE] = buf[i];
-            post_sem(&pi->rlock);
-        }
+        pi->nwrite += chunk;
         written += chunk;
+        post_all_sem(&pi->rlock);
         release_spinlock(&pi->lock);
     }
     return written;
@@ -155,38 +130,29 @@ int pipe_read(Pipe *pi, u64 addr, int n, bool nonblock)
         return -EINVAL;
     if (n == 0)
         return 0;
-    int read = 0;
-    while (read < n) {
+    acquire_spinlock(&pi->lock);
+    while (pi->nwrite == pi->nread && pi->writeopen) {
+        if (nonblock) {
+            release_spinlock(&pi->lock);
+            return -EAGAIN;
+        }
+        if (!wait_sem_unlock(&pi->rlock, &pi->lock))
+            return -EINTR;
         acquire_spinlock(&pi->lock);
-        while (pi->nwrite == pi->nread && pi->writeopen) {
-            if (nonblock) {
-                release_spinlock(&pi->lock);
-                return read > 0 ? read : -EAGAIN;
-            }
-            release_spinlock(&pi->lock);
-            if (!wait_sem(&pi->rlock)) {
-                acquire_spinlock(&pi->lock);
-                release_spinlock(&pi->lock);
-                return read > 0 ? read : -EINTR;
-            }
-            acquire_spinlock(&pi->lock);
-        }
-        if (pi->nwrite == pi->nread) {
-            release_spinlock(&pi->lock);
-            return read;
-        }
-
-        usize i = pi->nread % PIPE_SIZE;
-        char ch = pi->data[i];
-        /* Do not consume input when the destination is invalid. */
-        if (copyout(&thisproc()->pgdir, (void *)(addr + read), &ch, 1) != 0) {
-            release_spinlock(&pi->lock);
-            return read > 0 ? read : -EFAULT;
-        }
-        pi->nread++;
-        read++;
-        post_sem(&pi->wlock);
-        release_spinlock(&pi->lock);
     }
-    return read;
+    /* Never wait for additional bytes after the first successful transfer. */
+    usize count = MIN((usize)n, (usize)(pi->nwrite - pi->nread));
+    usize pos = pi->nread % PIPE_SIZE;
+    usize first = MIN(count, PIPE_SIZE - pos);
+    struct pgdir *pd = &thisproc()->pgdir;
+    if (copyout(pd, (void *)addr, pi->data + pos, first) ||
+        copyout(pd, (void *)(addr + first), pi->data, count - first)) {
+        release_spinlock(&pi->lock);
+        return -EFAULT;
+    }
+    pi->nread += count;
+    if (count)
+        post_all_sem(&pi->wlock);
+    release_spinlock(&pi->lock);
+    return count;
 }

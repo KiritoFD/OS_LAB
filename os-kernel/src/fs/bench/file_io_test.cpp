@@ -4,7 +4,6 @@
 extern "C" {
 #include <fs/file.h>
 #include <fs/pipe.h>
-#include <kernel/console.h>
 #include <kernel/mem.h>
 #include <kernel/pt.h>
 
@@ -51,10 +50,9 @@ void reset_io_counters()
     copyin_fail_at = copyout_fail_at = nullptr;
 }
 
-void initialize_fs()
+void initialize_fs(usize data_blocks = 1024)
 {
     constexpr usize log_size = OP_MAX_NUM_BLOCKS + 8;
-    constexpr usize data_blocks = 1024;
     sblock.log_start = 2;
     sblock.num_log_blocks = 1 + log_size;
     sblock.inode_start = sblock.log_start + sblock.num_log_blocks;
@@ -270,6 +268,93 @@ void test_partial_copy_errors()
             "copyout failure leaked or reallocated the kernel buffer");
 }
 
+void require_space(usize blocks, usize slots)
+{
+    usize free_blocks, free_inodes;
+    require(cache_free_space(&free_blocks, &free_inodes) &&
+                free_blocks == blocks && free_inodes == slots,
+            "wrong checkpointed block/inode counts");
+}
+
+void test_space_replay()
+{
+    // A partial inode table, two bitmap blocks and a published redo header.
+    constexpr usize data_blocks = BIT_PER_BLOCK + 5;
+    initialize_mock(OP_MAX_NUM_BLOCKS, data_blocks);
+    sblock.num_inodes = INODE_PER_BLOCK - 1; // still one table block
+    auto *header = mock.inspect_log_header();
+    header->num_blocks = 2;
+    header->block_no[0] = sblock.inode_start;
+    header->block_no[1] = sblock.bitmap_start + 1;
+    std::memset(mock.inspect_log(0), 0, BLOCK_SIZE);
+    auto *entries = reinterpret_cast<InodeEntry *>(mock.inspect_log(0));
+    entries[ROOT_INODE_NO].type = INODE_DIRECTORY;
+    entries[ROOT_INODE_NO].num_links = 1;
+    std::memset(mock.inspect_log(1), 0, BLOCK_SIZE);
+    mock.inspect_log(1)[0] = 1; // first block covered by the second bitmap
+    init_bcache(&sblock, &device);
+    init_space_accounting();
+    init_inodes(&sblock, &bcache);
+    const usize slots = sblock.num_inodes - 2;
+    require_space(data_blocks - 1, slots);
+
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    inodes.alloc(&ctx, INODE_REGULAR);
+    bcache.alloc(&ctx);
+    bcache.free(&ctx, BIT_PER_BLOCK);
+    bcache.alloc(&ctx);
+    require_space(data_blocks - 1, slots);
+    // A query at every redo/header/home write must still see the old pair.
+    mock.on_write = [&](usize, u8 *) { require_space(data_blocks - 1, slots); };
+    bcache.end_op(&ctx);
+    mock.on_write = nullptr;
+    require_space(data_blocks - 2, slots - 1);
+    std::puts("file_io_test: statfs replay, two bitmaps and atomic checkpoint OK");
+}
+
+void test_positioned_space_recovery()
+{
+    // One free block can hold the indirect index or data, but not both.
+    initialize_fs(1);
+    init_space_accounting();
+    const usize slots = sblock.num_inodes - 2;
+    require_space(1, slots);
+    File file = make_file();
+    file.off = 17;
+    char data[BLOCK_SIZE + 1];
+    std::memset(data, 'X', sizeof(data));
+    reset_io_counters();
+    require(file_pwrite(&file, data, 1, INODE_NUM_DIRECT * BLOCK_SIZE) == -ENOSPC,
+            "first indirect write must report ENOSPC");
+    require(!file.ip->entry.indirect && !file.ip->entry.num_bytes && file.off == 17,
+            "failed indirect write kept an index, grew the file or moved the cursor");
+    require_space(1, slots - 1);
+    require(file_pwrite(&file, data, sizeof(data), 1) == BLOCK_SIZE - 1,
+            "direct write did not reuse the freed index or report its prefix");
+    require(file.ip->entry.num_bytes == BLOCK_SIZE && file.off == 17,
+            "short positional write published the wrong size or cursor");
+    require(file_pwrite(&file, data, 1, BLOCK_SIZE) == -ENOSPC,
+            "full disk did not reject growth");
+    require(file_pwrite(&file, data, 1, 2 * BLOCK_SIZE + 7) == -ENOSPC,
+            "failed sparse extension returned success");
+    require(file_pread(&file, data, sizeof(data), 0) == BLOCK_SIZE &&
+                data[0] == 0 && data[1] == 'X' && data[BLOCK_SIZE - 1] == 'X',
+            "failed growth corrupted data or exposed stale bytes");
+    require(alloc_2048_calls == 5 && buffer_free_calls == 5 && file.off == 17,
+            "positioned I/O leaked a buffer or changed the cursor");
+    require_space(0, slots - 1);
+
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    inodes.put(&ctx, file.ip); // unlinked; last reference returns its sole block
+    bcache.end_op(&ctx);
+    require_space(1, slots);
+    File next = make_file();
+    require(file_pwrite(&next, data, 1, 0) == 1, "last close leaked a data block");
+    std::puts("file_io_test: positional ENOSPC, rollback, short count and reuse OK");
+}
+
 } // namespace
 
 extern "C" {
@@ -325,9 +410,8 @@ int copyout(struct pgdir *, void *va, void *src, usize len)
 
 void shared_page_read(Inode *, u64, void *, usize) {}
 void shared_page_write(Inode *, u64, const void *, usize) {}
+bool block_device_failed(void) { return mock.offline; }
 
-isize console_read(Inode *, char *, isize) { return -1; }
-isize console_write(Inode *, char *, isize) { return -1; }
 
 void pipe_close(Pipe *, int) {}
 int pipe_write(Pipe *, u64, int, bool) { return -1; }
@@ -341,6 +425,8 @@ int main()
     test_append();
     test_initial_errors();
     test_partial_copy_errors();
+    test_space_replay();
+    test_positioned_space_recovery();
     std::printf("file_io_test: OK\n");
     return 0;
 }

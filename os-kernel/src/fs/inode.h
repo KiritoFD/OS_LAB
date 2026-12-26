@@ -11,6 +11,9 @@
  */
 #define ROOT_INODE_NO 1
 
+/* Unlike the Lab 6 alloc hook, a failed create syscall can return ENOSPC. */
+usize inode_try_alloc(OpContext* ctx, InodeType type);
+
 /**
     @brief an inode in memory.
 
@@ -26,6 +29,11 @@ typedef struct {
         "runtime" variables, not "filesystem" metadata or data of the inode.
      */
     SleepLock lock;
+
+    /* Serialize fd transfers, seeks and shared-page writeback across
+     * transactions. Never taken by log completion. */
+    SleepLock io_lock;
+    int writeback_error; /* Delayed unmap error, protected by io_lock. */
 
     /**
         @brief the reference count of this inode.
@@ -156,6 +164,16 @@ typedef struct {
     void (*clear)(OpContext* ctx, Inode* inode);
 
     /**
+        @brief resize a regular or directory inode while its inode lock is held.
+
+        Shrinking releases data blocks at or beyond the new EOF and clears the
+        retained tail. Growing publishes a zero-filled sparse range. The
+        caller owns the running transaction and must synchronize shared file
+        mappings separately.
+      */
+    int (*resize)(OpContext* ctx, Inode* inode, usize size);
+
+    /**
         @brief duplicate an inode.
         
         Call this if you want to share an inode with others.
@@ -191,7 +209,8 @@ typedef struct {
         
         @return how many bytes you actually read.
 
-        @note caller must hold the lock of `inode`.
+        @note Hold the inode lock for disk I/O. Device I/O instead receives
+        a validated user buffer and an open reference, without a lock.
      */
     usize (*read)(Inode* inode, u8* dest, usize offset, usize count);
 
@@ -200,7 +219,7 @@ typedef struct {
         
         @return how many bytes you actually write.
 
-        @note caller must hold the lock of `inode`.
+        @note Same locking and buffer rules as read; devices need no ctx.
      */
     usize (*write)(OpContext* ctx,
                    Inode* inode,
@@ -273,8 +292,12 @@ extern InodeTree inodes;
  */
 void init_inodes(const SuperBlock* sblock, const BlockCache* cache);
 
+/* Look up the immutable type of a live slot while holding its directory lock. */
+InodeType inode_type(usize inode_no);
 
 Inode* namei(const char* path, OpContext* ctx);
+/* Resolve a path without retaining a reference; preserve the lookup errno. */
+int inode_path_check(const char* path, OpContext* ctx);
 Inode* nameiparent(const char* path, char* name, OpContext* ctx);
 /* Relative paths in the *at syscalls start at base instead of the process cwd.
  * The caller retains its own reference; these helpers add and drop theirs. */

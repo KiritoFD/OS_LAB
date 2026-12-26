@@ -188,13 +188,12 @@ if "dup3 test ok" not in guest or "usertests: all tests succeeded" not in guest:
 # UART echo and once as bytes returned by cat through the console inode.
 if guest.count("console-read-payload") < 2:
     raise SystemExit("console device-file read did not return input")
-for marker in ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK",
-               "CONSOLE_EOF: OK", "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK"):
+for marker in ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "GETDENTS64: OK",
+                "CONSOLE_EOF: OK", "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK",
+                "POSITIONED_IO: OK", "LINKAT: OK", "FILE_SYNC: OK", "STATFS: OK"):
     if marker not in out:
         raise SystemExit(f"final regression missing {marker}")
-Path("docs/logs/final-regression-summary.log").write_text(
-    "USERTESTS: OK\nMMAPTEST: OK\nSHELL_IO: OK\nCONSOLE_EOF: OK\n"
-    "FILESYSTEM_SMOKE: OK\nDEVICE_FILE: OK\n")
+Path("docs/logs/final-regression-summary.log").write_text(out)
 PY
 
-printf 'USERTESTS: OK\nMMAPTEST: OK\nSHELL_IO: OK\nCONSOLE_EOF: OK\nFILESYSTEM_SMOKE: OK\nDEVICE_FILE: OK\n'
+cat docs/logs/final-regression-summary.log

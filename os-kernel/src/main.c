@@ -25,6 +25,7 @@ void main()
         memset(edata, 0, (usize)(end - edata));
 
         init_interrupt();
+        console_init();
         uart_init();
         printk_init();
 
@@ -46,7 +47,6 @@ void main()
         virtio_init();
         init_kproc();
         smp_init();
-        console_init();
 
         arch_fence();
         boot_secondary_cpus = true;

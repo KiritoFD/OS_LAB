@@ -16,16 +16,7 @@ set(boot_files
     "start4.elf"
     "start4cd.elf")
 
-set(user_files "init" 
-"envcheck"
-"cat"
-"sh"
-"echo"
-"ls"
-"mkfs"
-"mkdir"
-"usertests"
-"mmaptest")
+get_property(user_files GLOBAL PROPERTY user_files)
 
 foreach(file ${user_files})
     list(APPEND bin_list ../src/user/${file})

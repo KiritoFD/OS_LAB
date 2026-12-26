@@ -94,6 +94,7 @@ void vmmap(struct pgdir *pd, u64 va, void *ka, u64 flags)
     PTEntriesPtr pte = get_pte(pd, va, true);
     ASSERT(pte != NULL);
     *pte = K2P(ka) | flags | PTE_VALID;
+    arch_tlbi_vmalle1is();
 }
 
 /*
@@ -104,33 +105,12 @@ int copyout(struct pgdir *pd, void *va, void *p, usize len)
 {
     u8 *src = p;
     u64 addr = (u64)va;
-    if (pd == NULL || (len != 0 && (addr == 0 || addr >= USER_TOP ||
-                                    len > USER_TOP - addr)))
+    if (prepare_user_range(pd, addr, len, true))
         return -1;
     while (len > 0) {
-        PTEntriesPtr pte = get_pte(pd, addr, true);
-        if (pte == NULL)
-            return -1;
-        u8 *dst;
-        if (*pte & PTE_VALID) {
-            if (resolve_user_cow(pd, addr) != 0)
-                return -1;
-            dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + (addr & 0xfff);
-        } else {
-            if (!user_mapping_writable(pd, addr))
-                return -1;
-            void *page = user_page_alloc(true);
-            if (page == NULL)
-                return -1;
-            /* Kernel copyout writes the frame directly. User writes fault and
-             * COW, so even the initial stack can share safely after fork. */
-            *pte = K2P(page) | PTE_USER_DATA | PTE_HIGH_NX | PTE_RO |
-                   PTE_VALID;
-            dst = (u8 *)page + (addr & 0xfff);
-        }
-        usize n = PAGE_SIZE - (addr & 0xfff);
-        if (n > len)
-            n = len;
+        usize n = MIN(len, PAGE_SIZE - VA_OFFSET(addr));
+        PTEntriesPtr pte = get_pte(pd, addr, false);
+        u8 *dst = (u8 *)P2K(PTE_ADDRESS(*pte)) + VA_OFFSET(addr);
         memcpy(dst, src, n);
         src += n;
         addr += n;

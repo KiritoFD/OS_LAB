@@ -6,8 +6,11 @@
 #include <driver/interrupt.h>
 #include <kernel/console.h>
 
-void uart_poll()
+static void uartintr(void)
 {
+    /* CPU 0 is the sole reader of the destructive PL011 data register.
+     * Acknowledge before draining so a later arrival stays pending. */
+    device_put_u32(UART_ICR, UART_RXIC | UART_RTIC);
     while (!(device_get_u32(UART_FR) & FR_RXFE)) {
         char c = (char)device_get_u32(UART_DR);
         console_intr(c);
@@ -17,21 +20,13 @@ void uart_poll()
 void uart_init()
 {
     device_put_u32(UART_CR, 0);
-    device_put_u32(UART_LCRH, LCRH_FEN | LCRH_WLEN_8BIT);
+    /* A one-byte receive threshold also delivers individual editing keys. */
+    device_put_u32(UART_LCRH, LCRH_WLEN_8BIT);
     device_put_u32(UART_CR, 0x301);
-    device_put_u32(UART_ICR, UART_RXIC | UART_TXIC);
-    /* Console input is drained by the 10 ms clock tick. QEMU's PL011 keeps
-     * TXINTR asserted while its transmit FIFO has room, so enabling UART
-     * interrupts without a transmit queue causes an interrupt storm. */
-    device_put_u32(UART_IMSC, 0);
+    device_put_u32(UART_ICR, UART_RXIC | UART_RTIC | UART_TXIC);
+    set_interrupt_handler(UART_IRQ, uartintr);
+    device_put_u32(UART_IMSC, UART_RXIC | UART_RTIC);
     delay_us(5);
-}
-
-char uart_get_char()
-{
-    if (device_get_u32(UART_FR) & FR_RXFE)
-        return -1;
-    return device_get_u32(UART_DR);
 }
 
 void uart_put_char(char c)

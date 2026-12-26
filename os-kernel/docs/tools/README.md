@@ -6,8 +6,10 @@
 
 - `verify_all.sh`：完整串行门禁。依次运行 Lab1 三次、Lab2、Lab3、干净 Mock 构建下的 Lab5 `cache_test`、Lab6 `inode_test`、目录块扫描与名称固定槽语义测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、inode 写入同步合并测试、普通文件大块 I/O 测试、文件表空闲栈正确性与并发测试、inode 清理批量释放测试、间接块映射保留测试、缓存事务对象池测试、缓存崩溃注入、缓存所有权交接压力测试和性能基准，最后重建镜像并执行 Final QEMU 回归。
 - `lab_gates.py`：运行指定 Lab 的 QEMU 门禁，解析原始输出并保存日志。
-- `qtests.py`：Final 集成回归。等待 shell 提示符，验证 Exec 环境字符串，再运行 `usertests`、`mmaptest`、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。
-- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查四个成功标记；用于验证间歇性竞态修复，不能与交互 QEMU 并行运行。
+- `qtests.py`：Final 集成回归。验证 Exec 环境字符串、`usertests`、`mmaptest`、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。`ls`/`dirtest` 检查 BA9 目录流（`GETDENTS64: OK`）；`piotest` 检查 BA1 定位读写、BA2 resize、BA4 `getcwd`、BA6 原子 rename、BA8 同步 open flags、BA10 fd 耗尽副作用回滚、共享游标、稀疏文件和 `MAP_SHARED` 一致性（`POSITIONED_IO: OK`、`TRUNCATE: OK`、`GETCWD: OK`、`RENAMEAT: OK`、`FD_ROLLBACK: OK`、`SYNC_FLAGS: OK`），并通过真实 `linkat` syscall 检查 BA5 硬链接身份、dirfd、错误路径与生命周期（`LINKAT: OK`）。单项复现见 [FINAL-BONUS.md](../FINAL-BONUS.md)。
+- BA3：`qtests.py` 在原镜像停止后复制一份临时镜像，串行启动三次 QEMU，运行 `piotest --sync`、`--sync-prepare`、`--sync-io-error`、`--sync-check`。检查满盘重试、共享页同步后强制停机、`blkdebug` 日志写错误、重启内容与资源回收，全部通过才输出 `FILE_SYNC: OK`。手动运行 `--sync-prepare` 会等待输入，重启验证请用脚本。
+- BA7：`qtests.py` 在上述副本的第一次和第三次启动运行 `piotest --statfs`，对照停机镜像的超级块、块位图和 inode 表，核验分配、最后关闭、并发目录增删和 inode 用尽后的回收；同时检查满盘与写错误时的返回值。全部通过才输出 `STATFS: OK`。
+- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查十六个成功标记；目录删除会回收完整空尾块，因此同一镜像的重复运行不会因测试目录增长耗尽空间。不能与交互 QEMU 并行运行。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
 - `md2pdf.py`：把 Markdown 报告转换为分页 PDF；需要在具备 WeasyPrint 及其系统依赖的 WSL 环境中运行。
 
@@ -74,7 +76,7 @@ python3 docs/tools/md2pdf.py docs/24300240055-final.md
 - `inode_alloc_bench`：测量 1022 次顺序分配、512 轮尾部释放复用和高占用表三轮精确复用，并记录模拟设备读写次数。
 - `inode_index_test`：验证 8 线程同时获取同一未缓存 inode 时只创建一个对象，并在 511 个常驻 inode 上交错获取/释放；官方 `inode_test` 未修改。
 - `inode_index_bench`：将 1023 个有效 inode 全部常驻，测量 MRU、尾部和确定性混合查找，并记录模拟设备读写次数。
-- `file_io_test`：用严格 2 KiB 上限分配器执行真实文件/inode 层，验证 0–10000 字节边界、跨块、短读、EOF、`O_APPEND`、复制/分配失败与部分成功计数，并检查每次非零调用只分配和释放一次受限缓冲；官方测试未修改。
+- `file_io_test`：用严格 2 KiB 上限分配器执行真实文件/inode 层，验证 0–10000 字节边界、跨块、短读、EOF、`O_APPEND`、复制/分配失败与部分成功计数，并检查每次非零调用只分配和释放一次受限缓冲。BA1 另用仅有一个数据块的磁盘验证 `ENOSPC`、间接块回滚、定位短写和最后引用释放后的复用。
 - `inode_write_test`：验证 8 块新建写入提交前磁盘 inode 不变、恰好一次 inode 元数据同步、首次间接块分配和相同大小覆盖零次 inode 同步；官方 `inode_test` 未修改。
 - `inode_write_bench`：测量新建 4 KiB、间接块边界追加 3.5 KiB 和相同大小覆盖 4 KiB，统计 acquire/release、inode sync 与模拟设备读写次数。
 - `inode_clear_test`：验证最大 141 块批量释放、重复/无效块、重复清理幂等、2 块与最大文件立即写、跨 bitmap 块和分配提示降低；官方 `inode_test` 未修改。

@@ -15,12 +15,19 @@ set(LIBC_SPEC_OUT ${CMAKE_CURRENT_BINARY_DIR}/../../musl-gcc.specs)
 set(CMAKE_C_FLAGS "-specs ${LIBC_SPEC_OUT} -std=gnu99  -MMD -MP -static -fno-plt -fno-pic -fpie -z max-page-size=4096 -s")
 set(CMAKE_EXE_LINKER_FLAGS "")
 
-# Add targets here if needed
-# Note: you need to add the new executable name to boot/CMakeLists.txt too! Check that
-set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest)
+# Keep the build and the filesystem image on the same program list.
+set(bin_list init envcheck cat sh echo ls mkfs mkdir usertests mmaptest dirtest piotest)
+set_property(GLOBAL PROPERTY user_files "${bin_list}")
 
 add_custom_target(user_bin
     DEPENDS ${bin_list})
 foreach(bin ${bin_list})
     add_executable(${bin} ${CMAKE_CURRENT_SOURCE_DIR}/${bin}/main.c)
 endforeach(bin)
+
+# Static musl programs are space-constrained by the teaching filesystem. Use
+# size optimization and discard unused libc sections for every guest binary.
+foreach(bin ${bin_list})
+    target_compile_options(${bin} PRIVATE -Os)
+    target_link_options(${bin} PRIVATE -Wl,--gc-sections)
+endforeach()

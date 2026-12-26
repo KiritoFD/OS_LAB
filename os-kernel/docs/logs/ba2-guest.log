@@ -1,0 +1,294 @@
+CPU 0: hello
+CPU 2: hello
+CPU 1: hello
+CPU 3: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 88277764 cycles, speed: 1.4 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 379025485 cycles, speed: 0.3 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ usertests
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe_atomic_test: OK
+pipe test ok
+usertests: all tests succeeded
+$ mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+mmaptest: all tests succeeded
+$ mkdir qt-dir-2a02e
+$ echo hello > qt-2a02e.txt
+$ cat qt-2a02e.txt
+hello
+$ ls
+.              4000 1 512
+..             4000 1 512
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 25968
+piotest        8000 13 29840
+console        0 14 0
+qt-dir-2a02e   4000 15 32
+qt-2a02e.txt   8000 16 6
+$ echo device-write > console
+device-write
+$ echo alpha > qt-io.txt
+$ cat qt-io.txt
+alpha
+$ echo beta >> qt-io.txt
+$ cat qt-io.txt
+alpha
+beta
+$ echo piped | cat
+piped
+$ echo chain | cat | cat
+chain
+$ echo quxp  k
+quk
+$ echo junk         echo clean
+clean
+$ cat < console
+console-read-payload
+^Dconsole-read-payload
+$ echo link-source > ql-2a02e.txt
+$ piotest --link-fixture ql-2a02e.txt
+piotest: hard-link identity, dirfd, errors and lifecycle OK
+piotest: all tests succeeded
+$ ls
+.              4000 1 512
+..             4000 1 512
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 25968
+piotest        8000 13 29840
+console        0 14 0
+qt-dir-2a02e   4000 15 32
+qt-2a02e.txt   8000 16 6
+qt-io.txt      8000 17 11
+$ ^Dinit: starting sh
+$ ls qt-dir-2a02e
+.              4000 15 32
+..             4000 1 512
+$ dirtest --fixture qt-dir-2a02e
+dirtest: ABI, holes, errors, dup/fork and legacy read OK
+dirtest: readdir refill, telldir, seekdir and rewinddir OK
+dirtest: directory, file, device types and last close OK
+dirtest: all tests succeeded
+$ ls
+.              4000 1 512
+..             4000 1 512
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 25968
+piotest        8000 13 29840
+console        0 14 0
+qt-2a02e.txt   8000 16 6
+qt-io.txt      8000 17 11
+$ piotest --fixture qt-2a02e.txt
+piotest: POSIX append, dup/fork cursor and cross-page COW OK
+piotest: 64-bit offsets, zero length, bad buffers, modes and types OK
+piotest: multi-chunk I/O and two-way MAP_SHARED visibility OK
+piotest: concurrent sequential and positioned writers OK
+piotest: sparse gap, short write, reopen and unlink OK
+piotest: all tests succeeded
+$ ls
+.              4000 1 512
+..             4000 1 512
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 25968
+piotest        8000 13 29840
+console        0 14 0
+qt-io.txt      8000 17 11
+$ piotest --cleanup qt-io.txt
+piotest: cleanup OK
+$ piotest --truncate
+BA2: shrink/grow zero fill, shared mappings and errors OK
+$ CPU 0: hello
+CPU 1: hello
+Hello, world! (Core 0)
+CPU 3: hello
+CPU 2: hello
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 88565598 cycles, speed: 1.4 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 416264314 cycles, speed: 0.3 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ piotest --statfs
+BA7: blocks/free inodes/free: 908 142 199 185
+BA7: musl statvfs, path, descriptor and buffer errors OK
+BA7: sparse data, indirect index, hard links and last close OK
+BA7: cross-page COW, concurrent directory accounting and recovery OK
+BA7: last usable inode, directory growth and full reclamation OK
+$ piotest --sync
+BA7: full disk reports zero free blocks OK
+BA3: fd errors, sparse ENOSPC, delayed error and retry OK
+$ piotest --sync-prepare
+BA3: synced, mappings still live
+CPU 1: hello
+CPU 0: hello
+CPU 3: hello
+CPU 2: hello
+Hello, world! (Core 1)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 108228596 cycles, speed: 1.1 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 437457697 cycles, speed: 0.2 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ piotest --sync-io-error
+[virtio] blk 133123 io error status=1
+BA7: failed checkpoint returns EIO OK
+BA3: VirtIO write failure reported as EIO OK
+$ CPU 0: hello
+CPU 1: hello
+CPU 2: hello
+CPU 3: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 108570632 cycles, speed: 1.1 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 444484466 cycles, speed: 0.2 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ piotest --statfs
+BA7: blocks/free inodes/free: 908 132 199 183
+BA7: musl statvfs, path, descriptor and buffer errors OK
+BA7: sparse data, indirect index, hard links and last close OK
+BA7: cross-page COW, concurrent directory accounting and recovery OK
+BA7: last usable inode, directory growth and full reclamation OK
+$ piotest --sync-check
+BA3: reboot verified fsync, fdatasync, private isolation and EOF OK
+$ 

@@ -12,7 +12,7 @@ struct console {
     usize read_idx;
     usize write_idx;
     usize edit_idx;
-    bool eof;
+    bool last_cr;
 };
 
 void console_init();

@@ -1,0 +1,192 @@
+CPU 0: hello
+CPU 1: hello
+CPU 2: hello
+CPU 3: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 195214324 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 246229565 cycles, speed: 0.5 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ usertests
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe_atomic_test: OK
+pipe test ok
+usertests: all tests succeeded
+$ mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+mmaptest: all tests succeeded
+$ mkdir qt-dir-1529b
+$ echo hello > qt-1529b.txt
+$ cat qt-1529b.txt
+hello
+$ ls
+.              4000 1 1072
+..             4000 1 1072
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 30064
+piotest        8000 13 21632
+console        0 14 0
+qt-dir-1529b   4000 15 32
+qt-1529b.txt   8000 16 6
+$ echo device-write > console
+device-write
+$ echo alpha > qt-io.txt
+$ cat qt-io.txt
+alpha
+$ echo beta >> qt-io.txt
+$ cat qt-io.txt
+alpha
+beta
+$ echo piped | cat
+piped
+$ echo chain | cat | cat
+chain
+$ echo quxp  k
+quk
+$ echo junk         echo clean
+clean
+$ cat < console
+console-read-payload
+^Dconsole-read-payload
+$ echo link-source > ql-1529b.txt
+$ piotest --link-fixture ql-1529b.txt
+piotest: hard-link identity, dirfd, errors and lifecycle OK
+piotest: all tests succeeded
+$ ls
+.              4000 1 1072
+..             4000 1 1072
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 30064
+piotest        8000 13 21632
+console        0 14 0
+qt-dir-1529b   4000 15 32
+qt-1529b.txt   8000 16 6
+qt-io.txt      8000 17 11
+$ ^Dinit: starting sh
+$ ls qt-dir-1529b
+.              4000 15 32
+..             4000 1 1072
+$ dirtest --fixture qt-dir-1529b
+dirtest: ABI, holes, errors, dup/fork and legacy read OK
+dirtest: readdir refill, telldir, seekdir and rewinddir OK
+dirtest: directory, file, device types and last close OK
+dirtest: all tests succeeded
+$ ls
+.              4000 1 1072
+..             4000 1 1072
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 30064
+piotest        8000 13 21632
+console        0 14 0
+qt-1529b.txt   8000 16 6
+qt-io.txt      8000 17 11
+$ piotest --fixture qt-1529b.txt
+piotest: POSIX append, dup/fork cursor and cross-page COW OK
+piotest: 64-bit offsets, zero length, bad buffers, modes and types OK
+piotest: multi-chunk I/O and two-way MAP_SHARED visibility OK
+piotest: concurrent sequential and positioned writers OK
+piotest: sparse gap, short write, reopen and unlink OK
+piotest: all tests succeeded
+$ ls
+.              4000 1 1072
+..             4000 1 1072
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 42608
+echo           8000 6 34392
+ls             8000 7 38488
+mkfs           8000 8 38504
+mkdir          8000 9 30056
+usertests      8000 10 42352
+mmaptest       8000 11 42360
+dirtest        8000 12 30064
+piotest        8000 13 21632
+console        0 14 0
+qt-io.txt      8000 17 11
+$ 

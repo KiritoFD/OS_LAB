@@ -217,6 +217,9 @@ void fdtest(void)
             read(dup3fd, data, 4) == 4 && memcmp(data, "abcd", 4) == 0,
             "dup3 shares open-file description");
     close(dup3fd);
+    require(fcntl(dup3fd, F_DUPFD, 0) == -1 && errno == EBADF &&
+            fcntl(dup3fd, F_DUPFD_CLOEXEC, 0) == -1 && errno == EBADF,
+            "cannot duplicate a closed descriptor");
     close(fd);
     printf("dup3 test ok\n");
 
@@ -255,18 +258,100 @@ void pipetest(void)
 {
     int p[2];
     char data[8] = {0};
+    char full[512];
 
     printf("pipe test\n");
     require(pipe2(p, O_CLOEXEC | O_NONBLOCK) == 0, "pipe2");
     require((fcntl(p[0], F_GETFD) & FD_CLOEXEC) != 0 &&
             (fcntl(p[1], F_GETFD) & FD_CLOEXEC) != 0,
             "pipe2 O_CLOEXEC");
+    require(read(p[0], data, sizeof(data)) == -1 && errno == EAGAIN,
+            "empty nonblocking pipe returns EAGAIN");
     require(write(p[1], "pipe", 4) == 4, "pipe write");
-    require(read(p[0], data, 4) == 4 && memcmp(data, "pipe", 4) == 0,
-            "pipe read");
+    require(fcntl(p[0], F_SETFL, 0) == 0 &&
+            read(p[0], data, sizeof(data)) == 4 && !memcmp(data, "pipe", 4),
+            "short blocking read with a live writer");
     close(p[1]);
     require(read(p[0], data, 4) == 0, "pipe EOF");
     close(p[0]);
+
+    require(pipe2(p, O_NONBLOCK) == 0, "pipe2 nonblocking capacity");
+    memset(full, 'F', sizeof(full));
+    require(write(p[1], full, sizeof(full)) == (ssize_t)sizeof(full),
+            "fill pipe buffer");
+    require(write(p[1], "x", 1) == -1 && errno == EAGAIN,
+            "full nonblocking pipe returns EAGAIN");
+    require(read(p[0], full, sizeof(full)) == (ssize_t)sizeof(full),
+            "drain pipe buffer");
+    close(p[0]);
+    require(write(p[1], "x", 1) == -1 && errno == EPIPE,
+            "write without reader returns EPIPE");
+    close(p[1]);
+
+    require(pipe(p) == 0, "atomic pipe create");
+    memset(full, 'P', 480);
+    require(write(p[1], full, 480) == 480, "prime atomic pipe");
+    int first = fork();
+    require(first >= 0, "fork first pipe writer");
+    if (first == 0) {
+        close(p[0]);
+        char block[64];
+        memset(block, 'A', sizeof(block));
+        int ok = write(p[1], block, sizeof(block)) == sizeof(block);
+        close(p[1]);
+        exit(ok ? 0 : 1);
+    }
+    int second = fork();
+    require(second >= 0, "fork second pipe writer");
+    if (second == 0) {
+        close(p[0]);
+        char block[64];
+        memset(block, 'B', sizeof(block));
+        int ok = write(p[1], block, sizeof(block)) == sizeof(block);
+        close(p[1]);
+        exit(ok ? 0 : 1);
+    }
+    close(p[1]);
+    require(read(p[0], full, 480) == 480, "drain atomic pipe prefix");
+    char blocks[128];
+    /* The two records can arrive in separate reads. Validate every byte. */
+    for (size_t done = 0; done < sizeof(blocks);) {
+        ssize_t n = read(p[0], blocks + done, sizeof(blocks) - done);
+        require(n > 0, "read atomic writer blocks");
+        done += n;
+    }
+    int status;
+    require(waitpid(first, &status, 0) == first && WIFEXITED(status) &&
+            WEXITSTATUS(status) == 0, "first atomic writer completed");
+    require(waitpid(second, &status, 0) == second && WIFEXITED(status) &&
+            WEXITSTATUS(status) == 0, "second atomic writer completed");
+    char a = blocks[0], b = blocks[64];
+    require((a == 'A' && b == 'B') || (a == 'B' && b == 'A'),
+            "pipe writes begin with separate writer blocks");
+    for (int i = 0; i < 64; i++)
+        require(blocks[i] == a && blocks[64 + i] == b,
+                "small concurrent pipe writes are atomic");
+    close(p[0]);
+    printf("pipe_atomic_test: OK\n");
+    /* Keep the last writer open in the parent. A child draining an empty
+     * pipe must see EOF after close, including when it is already asleep. */
+    require(pipe(p) == 0, "pipe for close wakeup");
+    int ready[2];
+    require(pipe(ready) == 0, "reader handshake");
+    int pid = fork();
+    require(pid >= 0, "fork reader");
+    if (!pid) {
+        close(p[1]);
+        close(ready[0]);
+        _exit(write(ready[1], "r", 1) == 1 && read(p[0], data, 1) == 0 ? 0 : 1);
+    }
+    close(p[0]);
+    close(ready[1]);
+    require(read(ready[0], data, 1) == 1 && data[0] == 'r', "reader ready");
+    close(ready[0]);
+    close(p[1]);
+    require(waitpid(pid, &status, 0) == pid && status == 0, "reader sees EOF");
+    printf("pipe_short_read_close_eof: OK\n");
     printf("pipe test ok\n");
 }
 

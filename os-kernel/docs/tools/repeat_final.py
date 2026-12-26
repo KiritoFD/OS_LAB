@@ -11,7 +11,9 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKERS = ("USERTESTS: OK", "MMAPTEST: OK", "SHELL_IO: OK", "CONSOLE_EOF: OK",
-           "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK")
+           "FILESYSTEM_SMOKE: OK", "DEVICE_FILE: OK", "GETDENTS64: OK",
+           "POSITIONED_IO: OK", "TRUNCATE: OK", "FD_ROLLBACK: OK", "SYNC_FLAGS: OK",
+           "GETCWD: OK", "LINKAT: OK", "RENAMEAT: OK", "FILE_SYNC: OK", "STATFS: OK")
 
 
 def parse_args():

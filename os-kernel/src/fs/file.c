@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "file.h"
 #include <fcntl.h>
 #include <common/defines.h>
@@ -7,7 +8,6 @@
 #include <fs/pipe.h>
 #include <common/list.h>
 #include <kernel/mem.h>
-#include <kernel/console.h>
 #include <kernel/pt.h>
 #include <kernel/paging.h>
 #include <kernel/sched.h>
@@ -19,33 +19,8 @@ static struct ftable ftable;
 
 /* kalloc() serves at most PAGE_SIZE / 2 bytes.  Regular-file I/O uses one
  * reusable buffer of that size; each write transaction then contains at most
- * four data blocks plus metadata, well below OP_MAX_NUM_BLOCKS. */
+ * five data blocks (unaligned) plus bitmap, indirect block and inode. */
 #define FILE_IO_CHUNK (PAGE_SIZE / 2)
-
-/*
- * Device dispatch: major 1 is the console. Device inodes are read/written
- * through these hooks instead of the block-backed inode layer.
- */
-isize console_read(Inode *ip, char *dst, isize n);
-isize console_write(Inode *ip, char *buf, isize n);
-
-static isize dev_read(short major, Inode *ip, char *dst, isize n) {
-    switch (major) {
-    case 1:
-        return console_read(ip, dst, n);
-    default:
-        return -1;
-    }
-}
-
-static isize dev_write(short major, Inode *ip, char *buf, isize n) {
-    switch (major) {
-    case 1:
-        return console_write(ip, buf, n);
-    default:
-        return -1;
-    }
-}
 
 void init_ftable() {
     init_spinlock(&ftable.lock);
@@ -61,6 +36,16 @@ void init_ftable() {
 void init_oftable(struct oftable *oftable) {
     memset(oftable->fd, 0, sizeof(oftable->fd));
     memset(oftable->fdflags, 0, sizeof(oftable->fdflags));
+}
+
+void free_oftable(struct oftable *oftable) {
+    for (int fd = 0; fd < NOFILE; fd++) {
+        File *f = oftable->fd[fd];
+        oftable->fd[fd] = NULL;
+        oftable->fdflags[fd] = 0;
+        if (f)
+            file_close(f);
+    }
 }
 
 /* Allocate a file structure in constant time. The free list contains each
@@ -148,119 +133,219 @@ int file_stat(struct file* f, struct stat* st) {
     return 0;
 }
 
-/* Read from file f. */
-isize file_read(struct file* f, char* addr, isize n) {
-    if (f == NULL || n < 0)
-        return -1;
-    if (!f->readable)
-        return -1;
+static isize read_chunk(Inode *ip, usize pos, char *dst, u8 *buf, usize n) {
+    inodes.lock(ip);
+    usize got = inodes.read(ip, buf, pos, n);
+    if (got)
+        shared_page_read(ip, pos, buf, got);
+    inodes.unlock(ip);
+    if (block_device_failed())
+        return -EIO;
+    if (got && copyout(&thisproc()->pgdir, dst, buf, got) != 0)
+        return -EFAULT;
+    return got;
+}
+
+static isize write_chunk(Inode *ip, usize pos, char *src, u8 *buf, usize n) {
+    if (block_device_failed())
+        return -EIO;
+    if (copyin(&thisproc()->pgdir, buf, src, n) != 0)
+        return -EFAULT;
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    inodes.lock(ip);
+    usize old_size = ip->entry.num_bytes;
+    usize put = inodes.write(&ctx, ip, buf, pos, n);
+    /* A store into mapped EOF padding must not become file data when a
+     * later sparse write grows the file and fsync scans that page. */
+    if (put && pos > old_size)
+        shared_page_write(ip, old_size, NULL, pos - old_size);
+    if (put)
+        shared_page_write(ip, pos, buf, put);
+    inodes.unlock(ip);
+    bcache.end_op(&ctx);
+    if (block_device_failed())
+        return -EIO;
+    return put ? (isize)put : -ENOSPC;
+}
+
+static isize block_io(Inode *ip, char *addr, usize n, usize pos, bool writing) {
+    if (!n)
+        return 0;
+    if (writing) {
+        if (pos >= INODE_MAX_BYTES)
+            return -EFBIG;
+        n = MIN(n, INODE_MAX_BYTES - pos);
+    }
+    u8 *buf = kalloc(FILE_IO_CHUNK);
+    if (!buf)
+        return -ENOMEM;
+
+    isize total = 0;
+    while ((usize)total < n) {
+        usize chunk = MIN(n - total, (usize)FILE_IO_CHUNK);
+        isize done = writing ? write_chunk(ip, pos, addr + total, buf, chunk)
+                             : read_chunk(ip, pos, addr + total, buf, chunk);
+        if (done < 0) {
+            if (!total)
+                total = done;
+            break;
+        }
+        total += done;
+        if ((usize)done < chunk)
+            break;
+        pos += done;
+    }
+    kfree(buf);
+    return total;
+}
+
+/* A NULL offset selects sequential I/O. Never borrow f->off as scratch:
+ * another process may be using the same open file through dup or fork. */
+static isize file_io(File *f, char *addr, isize n, bool writing, const usize *offset) {
+    if (!f || !(writing ? f->writable : f->readable))
+        return -EBADF;
+    if (n < 0)
+        return -EINVAL;
 
     if (f->type == FD_PIPE) {
-        bool nonblock = (f->flags & O_NONBLOCK) != 0;
-        int ret = pipe_read(f->pipe, (u64)addr, (int)n, nonblock);
-        if (ret >= 0)
-            f->off += (usize)ret;
+        if (offset)
+            return -ESPIPE;
+        bool nonblock = (__atomic_load_n(&f->flags, __ATOMIC_RELAXED) & O_NONBLOCK) != 0;
+        int ret = writing ? pipe_write(f->pipe, (u64)addr, (int)n, nonblock)
+                          : pipe_read(f->pipe, (u64)addr, (int)n, nonblock);
+        if (ret > 0)
+            __atomic_add_fetch(&f->off, (usize)ret, __ATOMIC_RELAXED);
         return ret;
     }
     if (f->type != FD_INODE)
-        return -1;
+        return -EBADF;
 
-    inodes.lock(f->ip);
-    isize ret;
-    if (f->ip->entry.type == INODE_DEVICE) {
-        /* Device files bypass the block-backed inode layer. */
-        ret = dev_read(f->ip->entry.major, f->ip, addr, n);
-    } else {
-        struct pgdir *pd = &thisproc()->pgdir;
-        isize total = 0;
-        ret = 0;
-        void *kbuf = NULL;
-        if (n > 0) {
-            kbuf = kalloc(FILE_IO_CHUNK);
-            if (kbuf == NULL)
-                ret = -ENOMEM;
-        }
-        while (kbuf != NULL && total < n) {
-            usize chunk = MIN((usize)(n - total), (usize)FILE_IO_CHUNK);
-            usize got = inodes.read(f->ip, (u8 *)kbuf, f->off, chunk);
-            if (got > 0)
-                shared_page_read(f->ip, f->off, kbuf, got);
-            if (got > 0 && copyout(pd, addr + total, kbuf, got) != 0) {
-                ret = total > 0 ? total : -EFAULT;
-                break;
-            }
-            if (got == 0)
-                break;
-            total += (isize)got;
-            f->off += got;
-            if (got < chunk)
-                break;
-        }
-        kfree(kbuf);
-        if (total > 0 || (n > 0 && ret == 0))
-            ret = total;
+    Inode *ip = f->ip;
+    unalertable_acquire_sleeplock(&ip->io_lock);
+    inodes.lock(ip);
+    InodeType type = ip->entry.type;
+    usize pos = offset ? *offset : f->off;
+    /* POSIX pwrite honors its explicit offset even on O_APPEND. */
+    if (writing && !offset && (__atomic_load_n(&f->flags, __ATOMIC_RELAXED) & O_APPEND))
+        pos = ip->entry.num_bytes;
+    inodes.unlock(ip);
+
+    if (type == INODE_DEVICE) {
+        release_sleeplock(&ip->io_lock);
+        if (offset)
+            return -ESPIPE;
+        /* The open file pins the device. Never hold the inode or transaction
+         * across a blocking terminal read: a writer must still make progress. */
+        return writing ? (isize)inodes.write(NULL, ip, (u8 *)addr, 0, n)
+                       : (isize)inodes.read(ip, (u8 *)addr, 0, n);
     }
-    inodes.unlock(f->ip);
+
+    isize ret = -EISDIR;
+    if (type == INODE_REGULAR || (!writing && !offset))
+        ret = block_io(ip, addr, n, pos, writing);
+    if (!offset && ret > 0)
+        f->off = pos + ret;
+    release_sleeplock(&ip->io_lock);
     return ret;
 }
 
-/* Write to file f. */
-isize file_write(struct file* f, char* addr, isize n) {
-    if (f == NULL || n < 0)
-        return -1;
-    if (!f->writable)
-        return -1;
+isize file_read(File *f, char *addr, isize n) {
+    return file_io(f, addr, n, false, NULL);
+}
 
-    if (f->type == FD_PIPE) {
-        bool nonblock = (f->flags & O_NONBLOCK) != 0;
-        int ret = pipe_write(f->pipe, (u64)addr, (int)n, nonblock);
-        if (ret >= 0)
-            f->off += (usize)ret;
-        return ret;
-    }
-    if (f->type != FD_INODE)
-        return -1;
+isize file_write(File *f, char *addr, isize n) {
+    return file_io(f, addr, n, true, NULL);
+}
 
-    inodes.lock(f->ip);
-    isize ret;
-    if (f->ip->entry.type == INODE_DEVICE) {
-        /* Device files bypass the block-backed inode layer. */
-        ret = dev_write(f->ip->entry.major, f->ip, addr, n);
-    } else {
-        struct pgdir *pd = &thisproc()->pgdir;
-        isize total = 0;
-        ret = 0;
-        if (f->flags & O_APPEND)
-            f->off = f->ip->entry.num_bytes;
-        void *kbuf = NULL;
-        if (n > 0) {
-            kbuf = kalloc(FILE_IO_CHUNK);
-            if (kbuf == NULL)
-                ret = -ENOMEM;
+isize file_pread(File *f, char *addr, isize n, usize offset) {
+    return file_io(f, addr, n, false, &offset);
+}
+
+isize file_pwrite(File *f, char *addr, isize n, usize offset) {
+    return file_io(f, addr, n, true, &offset);
+}
+
+/* AArch64 Linux ABI. Only the aligned prefix through the NUL is returned. */
+struct linux_dirent64 {
+    u64 d_ino;
+    i64 d_off;
+    u16 d_reclen;
+    u8 d_type;
+    char d_name[FILE_NAME_MAX_LENGTH];
+};
+_Static_assert(offsetof(struct linux_dirent64, d_name) == 19, "dirent64 ABI");
+
+/* Linux IFTODT(mode) uses the high four bits of the file mode. */
+static const u8 dirent_types[] = {
+    [INODE_DIRECTORY] = S_IFDIR >> 12,
+    [INODE_REGULAR] = S_IFREG >> 12,
+    [INODE_DEVICE] = S_IFCHR >> 12,
+};
+
+static int emit_dirent64(const DirEntry *entry, usize next, char *dst, usize space)
+{
+    usize len = 0;
+    while (len < sizeof(entry->name) && entry->name[len])
+        len++;
+    if (!len || len == sizeof(entry->name))
+        return -EIO;
+    usize size = round_up(offsetof(struct linux_dirent64, d_name) + len + 1, 8);
+    if (size > space)
+        return -EINVAL;
+
+    InodeType type = inode_type(entry->inode_no);
+    if (type >= sizeof(dirent_types) || !dirent_types[type])
+        return -EIO;
+    struct linux_dirent64 record;
+    memset(&record, 0, sizeof(record)); /* Includes the NUL and alignment padding. */
+    record.d_ino = entry->inode_no;
+    record.d_off = next;
+    record.d_reclen = size;
+    record.d_type = dirent_types[type];
+    memcpy(record.d_name, entry->name, len);
+    if (copyout(&thisproc()->pgdir, dst, &record, size) != 0)
+        return -EFAULT;
+    return size;
+}
+
+isize file_getdents64(File *f, char *buffer, usize count)
+{
+    Inode *ip = f->ip;
+    usize written = 0;
+    int error = 0;
+    unalertable_acquire_sleeplock(&ip->io_lock);
+    inodes.lock(ip);
+    /* Keep the OFD cursor in on-disk bytes, even when skipping deleted slots.
+     * An entry that did not fit must still be available on the next call. */
+    usize pos = f->off;
+    if (ip->entry.type != INODE_DIRECTORY)
+        error = -ENOTDIR;
+    else if (!ip->entry.num_links)
+        error = -ENOENT;
+    else if (pos % sizeof(DirEntry) != 0)
+        error = -EINVAL;
+    while (!error && pos < ip->entry.num_bytes) {
+        DirEntry entry;
+        if (inodes.read(ip, (u8 *)&entry, pos, sizeof(entry)) != sizeof(entry)) {
+            error = -EIO;
+            break;
         }
-        while (kbuf != NULL && total < n) {
-            usize chunk = MIN((usize)(n - total), (usize)FILE_IO_CHUNK);
-            if (copyin(pd, kbuf, addr + total, chunk) != 0) {
-                ret = total > 0 ? total : -EFAULT;
-                break;
-            }
-            OpContext ctx;
-            bcache.begin_op(&ctx);
-            usize put = inodes.write(&ctx, f->ip, (u8 *)kbuf, f->off, chunk);
-            bcache.end_op(&ctx);
-            if (put > 0)
-                shared_page_write(f->ip, f->off, kbuf, put);
-            if (put == 0)
-                break;
-            total += (isize)put;
-            f->off += put;
-            if (put < chunk)
-                break;
+        pos += sizeof(entry);
+        if (!entry.inode_no)
+            continue;
+
+        int size = emit_dirent64(&entry, pos, buffer + written, count - written);
+        if (size < 0) {
+            error = size;
+            break;
         }
-        kfree(kbuf);
-        if (total > 0 || (n > 0 && ret == 0))
-            ret = total;
+        written += size;
+        f->off = pos;
     }
-    inodes.unlock(f->ip);
-    return ret;
+    if (!error)
+        f->off = pos; /* Consume trailing holes at EOF. */
+    inodes.unlock(ip);
+    release_sleeplock(&ip->io_lock);
+    return written ? (isize)written : error;
 }

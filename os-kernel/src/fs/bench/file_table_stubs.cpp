@@ -3,7 +3,6 @@
 extern "C" {
 #include <fs/file.h>
 #include <fs/pipe.h>
-#include <kernel/console.h>
 #include <kernel/pt.h>
 
 int copyin(struct pgdir *, void *dst, void *src, usize len)
@@ -20,8 +19,7 @@ int copyout(struct pgdir *, void *dst, void *src, usize len)
 
 void shared_page_read(Inode *, u64, void *, usize) {}
 void shared_page_write(Inode *, u64, const void *, usize) {}
-isize console_read(Inode *, char *, isize) { return -1; }
-isize console_write(Inode *, char *, isize) { return -1; }
+bool block_device_failed(void) { return false; }
 void pipe_close(Pipe *, int) {}
 int pipe_write(Pipe *, u64, int, bool) { return -1; }
 int pipe_read(Pipe *, u64, int, bool) { return -1; }

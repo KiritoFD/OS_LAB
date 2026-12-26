@@ -1,0 +1,59 @@
+file_io_test: statfs replay, two bitmaps and atomic checkpoint OK
+file_io_test: positional ENOSPC, rollback, short count and reuse OK
+file_io_test: OK
+cache_alloc_test: OK
+checkpoint write 1/22: recovered
+checkpoint write 2/22: recovered
+checkpoint write 3/22: recovered
+checkpoint write 4/22: recovered
+checkpoint write 5/22: recovered
+checkpoint write 6/22: recovered
+checkpoint write 7/22: recovered
+checkpoint write 8/22: recovered
+checkpoint write 9/22: recovered
+checkpoint write 10/22: recovered
+checkpoint write 11/22: recovered
+checkpoint write 12/22: recovered
+checkpoint write 13/22: recovered
+checkpoint write 14/22: recovered
+checkpoint write 15/22: recovered
+checkpoint write 16/22: recovered
+checkpoint write 17/22: recovered
+checkpoint write 18/22: recovered
+checkpoint write 19/22: recovered
+checkpoint write 20/22: recovered
+checkpoint write 21/22: recovered
+checkpoint write 22/22: recovered
+cache_crash_test: OK
+(info) "init" passed.
+(info) "read_write" passed.
+(info) "loop_read" passed.
+(info) "reuse" passed.
+(info) "lru" passed.
+(info) "atomic_op" passed.
+(info) "overflow" passed.
+(info) "resident" passed.
+(info) "local_absorption" passed.
+(info) "global_absorption" passed.
+(info) "replay" passed.
+(info) "alloc" passed.
+(info) "alloc_free" passed.
+(info) "concurrent_acquire" passed.
+(info) "concurrent_sync" passed.
+(info) "concurrent_alloc" passed.
+(info) "simple_crash" passed.
+(info) "single" passed.
+(info) "parallel_1" passed.
+(info) "parallel_2" passed.
+(info) "parallel_3" passed.
+(info) "parallel_4" passed.
+(info) "banker" passed.
+(info) OK: 23 tests passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "dir" passed.

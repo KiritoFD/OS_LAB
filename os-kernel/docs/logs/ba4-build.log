@@ -1,0 +1,77 @@
+[0/2] Re-checking globbed directories...
+[1/3] Building C object src/user/CMakeFiles/piotest.dir/piotest/main.c.o
+[2/3] Linking C executable src/user/piotest
+[3/3] Generating sd.img
+1+0 records in
+1+0 records out
+512 bytes copied, 0.000724211 s, 707 kB/s
+mkfs.fat 4.2 (2021-01-31)
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 908 total 1000
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/init' -> 'init'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/envcheck' -> 'envcheck'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/cat' -> 'cat'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/sh' -> 'sh'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/echo' -> 'echo'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/ls' -> 'ls'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkfs' -> 'mkfs'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkdir' -> 'mkdir'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/usertests' -> 'usertests'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mmaptest' -> 'mmaptest'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/dirtest' -> 'dirtest'
+input: '/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/piotest' -> 'piotest'
+balloc: first 858 blocks have been allocated
+balloc: write bitmap block at sector 91
+1+0 records in
+1+0 records out
+512 bytes copied, 0.0238711 s, 21.4 kB/s
+Checking that no-one is using this disk right now ... OK
+
+Disk /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Created a new DOS (MBR) disklabel with disk identifier 0x1a5b1844.
+/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0x1a5b1844
+
+Device                                            Boot  Start    End Sectors Size Id Type
+/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+131072+0 records in
+131072+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 50.1645 s, 1.3 MB/s
+1000+0 records in
+1000+0 records out
+512000 bytes (512 kB, 500 KiB) copied, 0.379776 s, 1.3 MB/s
+> dd if=/dev/zero of=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img /mnt/g/GitHub/OS_LAB/os-kernel/build/src/kernel8.img ::kernel8.img;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img config.txt ::config.txt;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img start.elf ::start.elf;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img start4cd.elf ::start4cd.elf;
+> cc ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
+/mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/init /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/envcheck /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/cat /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/sh /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/echo /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/ls /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkfs /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkdir /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/usertests /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mmaptest /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/dirtest /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/piotest 
+> /tmp/mkfs-host /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/fs.img /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/init /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/envcheck /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/cat /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/sh /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/echo /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/ls /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkfs /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mkdir /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/usertests /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/mmaptest /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/dirtest /mnt/g/GitHub/OS_LAB/os-kernel/build/src/user/piotest 
+> dd if=/dev/zero of=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img
+> dd if=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/boot.img of=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img seek=2048 conv=notrunc
+> dd if=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/fs.img of=/mnt/g/GitHub/OS_LAB/os-kernel/build/boot/sd.img seek=133120 conv=notrunc

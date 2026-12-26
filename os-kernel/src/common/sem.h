@@ -25,6 +25,14 @@ void _lock_sem(Semaphore *);
 void _unlock_sem(Semaphore *);
 int get_all_sem(Semaphore *);
 int post_all_sem(Semaphore *);
+/* Called with the predicate lock held. Hand it off to the wait queue
+ * before sleeping, so a concurrent broadcast cannot pass the waiter. */
+static inline bool wait_sem_unlock(Semaphore *sem, SpinLock *lock)
+{
+    _lock_sem(sem);
+    release_spinlock(lock);
+    return _wait_sem(sem, true);
+}
 #define wait_sem(sem)                                      \
     ({                                                     \
         _lock_sem(sem);                                    \

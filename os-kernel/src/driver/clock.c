@@ -5,7 +5,6 @@
 #include <driver/interrupt.h>
 #include <kernel/printk.h>
 #include <driver/timer.h>
-#include <driver/uart.h>
 
 static struct {
     ClockHandler handler;
@@ -38,11 +37,6 @@ void invoke_clock_handler()
     /* Reload before calling the handler: the timer is level-sensitive and
      * stays asserted until cntv_tval_el0 is reprogrammed. */
     reset_clock(10);
-    /* The PL011 data register is destructive on read. Polling it from every
-     * CPU's timer lets two CPUs pass the RX-not-empty check and inject a
-     * spurious byte. CPU 0 is the sole console input drainer. */
-    if (cpuid() == 0)
-        uart_poll();
     clock.handler();
 }
 

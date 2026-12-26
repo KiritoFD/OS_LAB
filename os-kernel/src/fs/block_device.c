@@ -8,6 +8,12 @@
 u32 fs_partition_lba = 0;
 u32 fs_partition_sectors = 0;
 
+static bool io_failed;
+
+bool block_device_failed(void) {
+    return __atomic_load_n(&io_failed, __ATOMIC_ACQUIRE);
+}
+
 /**
     @brief a simple implementation of reading a block from SD card.
 
@@ -18,7 +24,11 @@ static void sd_read(usize block_no, u8 *buffer) {
     Buf b;
     b.block_no = (u32)(block_no + fs_partition_lba);
     b.flags = 0;
-    virtio_blk_rw(&b);
+    if (virtio_blk_rw(&b) != 0) {
+        __atomic_store_n(&io_failed, true, __ATOMIC_RELEASE);
+        memset(buffer, 0, BLOCK_SIZE);
+        return;
+    }
     memcpy(buffer, b.data, BLOCK_SIZE);
 }
 
@@ -29,11 +39,16 @@ static void sd_read(usize block_no, u8 *buffer) {
     @param[in] buffer the buffer to write from
  */
 static void sd_write(usize block_no, u8 *buffer) {
+    /* A failed journal write must not be followed by publication of a bad
+     * header, nor a failed checkpoint by clearing the recovery record. */
+    if (block_device_failed())
+        return;
     Buf b;
     b.block_no = (u32)(block_no + fs_partition_lba);
     b.flags = B_DIRTY | B_VALID;
     memcpy(b.data, buffer, BLOCK_SIZE);
-    virtio_blk_rw(&b);
+    if (virtio_blk_rw(&b) != 0)
+        __atomic_store_n(&io_failed, true, __ATOMIC_RELEASE);
 }
 
 /**

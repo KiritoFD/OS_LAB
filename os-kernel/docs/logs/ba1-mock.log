@@ -1,0 +1,121 @@
+[file_io_test]
+file_io_test: positional ENOSPC, rollback, short count and reuse OK
+file_io_test: OK
+[file_table_test]
+file_table_exhaustion: capacity=65536 recycled=LIFO dup=delayed
+file_table_drain: unique=65536 exhaustion=OK
+file_table_concurrent: workers=8 rounds=5000 allocations=40000 duplicates=0 post_stress=65536
+file_table_test: OK
+[inode_map_test]
+read_indirect_128: acquires=129 releases=129 indirect_acquires=1 syncs=0
+write_indirect_8: acquires=9 releases=9 indirect_acquires=1 syncs=8
+write_append_1: acquires=3 releases=3 syncs=3
+parallel_inodes: 2 workers x 10 max-file round trips
+inode_map_test: OK
+[inode_write_test]
+inode_write_test: OK
+[inode_directory_test]
+directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+[inode_clear_test]
+boundary: write(6142,4) size=6146 read(6140,10)=xxABCD freed=13+1
+max_file_clear: blocks=141 acquires=2 releases=2 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+duplicate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1
+immediate_clear: acquires=1 releases=1 syncs=1 free_calls=0 free_many_calls=1 bitmap_syncs=0 inode_syncs=1 writes=2
+immediate_max_clear: writes=2 free_many_calls=1
+cross_bitmap_clear: writes=3 free_many_calls=1
+inode_clear_test: OK
+[inode_test]
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "dir" passed.
+[cache_crash_test]
+checkpoint write 1/22: recovered
+checkpoint write 2/22: recovered
+checkpoint write 3/22: recovered
+checkpoint write 4/22: recovered
+checkpoint write 5/22: recovered
+checkpoint write 6/22: recovered
+checkpoint write 7/22: recovered
+checkpoint write 8/22: recovered
+checkpoint write 9/22: recovered
+checkpoint write 10/22: recovered
+checkpoint write 11/22: recovered
+checkpoint write 12/22: recovered
+checkpoint write 13/22: recovered
+checkpoint write 14/22: recovered
+checkpoint write 15/22: recovered
+checkpoint write 16/22: recovered
+checkpoint write 17/22: recovered
+checkpoint write 18/22: recovered
+checkpoint write 19/22: recovered
+checkpoint write 20/22: recovered
+checkpoint write 21/22: recovered
+checkpoint write 22/22: recovered
+cache_crash_test: OK
+[cache_test]
+(info) "init" passed.
+(info) "read_write" passed.
+(info) "loop_read" passed.
+(info) "reuse" passed.
+(debug) #cached = 20, #read = 154
+(info) "lru" passed.
+(info) "atomic_op" passed.
+(fatal) 
+(info) "overflow" passed.
+(info) "resident" passed.
+(info) "local_absorption" passed.
+(info) "global_absorption" passed.
+(info) "replay" passed.
+(fatal) 
+(info) "alloc" passed.
+(info) "alloc_free" passed.
+(info) "concurrent_acquire" passed.
+(info) "concurrent_sync" passed.
+(info) "concurrent_alloc" passed.
+(info) "simple_crash" passed.
+(info) "single" passed.
+(info) "parallel_1" passed.
+(info) "parallel_2" passed.
+(info) "parallel_3" passed.
+(info) "parallel_4" passed.
+[K(trace) throughput = 89329.00 txn/s
+[K(trace) throughput = 94856.00 txn/s
+[K(trace) throughput = 98418.50 txn/s
+[K(trace) throughput = 86161.00 txn/s
+[K(trace) throughput = 83882.50 txn/s
+[K(trace) throughput = 92477.00 txn/s
+[K(trace) throughput = 95326.00 txn/s
+[K(trace) throughput = 94905.00 txn/s
+[K(trace) throughput = 88153.00 txn/s
+[K(trace) throughput = 95376.50 txn/s
+[K(trace) throughput = 85479.00 txn/s
+[K(trace) throughput = 94947.03 txn/s
+[K(trace) throughput = 85577.50 txn/s
+[K(trace) throughput = 86660.17 txn/s
+[K(trace) throughput = 94622.50 txn/s
+[K(trace) throughput = 90642.50 txn/s
+[K(trace) throughput = 98643.50 txn/s
+[K(trace) throughput = 89256.50 txn/s
+[K(trace) throughput = 92464.50 txn/s
+[K(trace) throughput = 80171.50 txn/s
+[K(trace) throughput = 74615.00 txn/s
+[K(trace) throughput = 76963.50 txn/s
+[K(trace) throughput = 84476.50 txn/s
+[K(trace) throughput = 86725.64 txn/s
+[K(trace) throughput = 59366.50 txn/s
+[K(trace) throughput = 64187.41 txn/s
+[K(trace) throughput = 64573.21 txn/s
+[K(trace) throughput = 76077.96 txn/s
+[K(trace) throughput = 70910.50 txn/s
+[K(trace) throughput = 61157.50 txn/s
+(info) "banker" passed.
+(info) OK: 23 tests passed.

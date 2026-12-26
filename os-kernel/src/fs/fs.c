@@ -17,6 +17,7 @@ void init_filesystem() {
            sblock->num_blocks, sblock->inode_start, sblock->num_inodes,
            sblock->log_start, sblock->bitmap_start);
     init_bcache(sblock, &block_device);
+    init_space_accounting();
     printk("[fs] bcache ok\n");
     init_inodes(sblock, &bcache);
     printk("[fs] inodes ok\n");

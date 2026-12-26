@@ -1,0 +1,46 @@
+file_io_test: OK
+file_table_exhaustion: capacity=65536 recycled=LIFO dup=delayed
+file_table_drain: unique=65536 exhaustion=OK
+file_table_concurrent: workers=8 rounds=5000 allocations=40000 duplicates=0 post_stress=65536
+file_table_test: OK
+directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
+(info) "init" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "init" passed.
+(info) "alloc" passed.
+(info) "sync" passed.
+(info) "touch" passed.
+(info) "share" passed.
+(info) "small_file" passed.
+(info) "large_file" passed.
+(info) "dir" passed.
