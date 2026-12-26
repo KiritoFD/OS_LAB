@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <kernel/syscall.h>
 #include <kernel/sched.h>
 #include <kernel/printk.h>
@@ -24,7 +25,7 @@ void syscall_entry(UserContext *context)
     u64 id = context->x8;
     if (id >= NR_SYSCALL || syscall_table[id] == NULL) {
         printk("Unknown syscall %llu\n", id);
-        context->x0 = -1;
+        context->x0 = -ENOSYS;
         return;
     }
     u64 (*fn)(u64, u64, u64, u64, u64, u64) = syscall_table[id];

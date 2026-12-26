@@ -53,6 +53,13 @@ static int case_abi_layout(void)
                : 1;
 }
 
+static int case_unknown_syscall_errno(void)
+{
+    errno = 0;
+    long result = syscall(0x1ffffUL);
+    return result == -1 && errno == ENOSYS ? 0 : 1;
+}
+
 static int case_fd_dup_offset(void)
 {
     static const char path[] = "final-fd-dup";
@@ -1189,6 +1196,7 @@ static int case_pressure_resources(void)
 
 static const struct test_case cases[] = {
     {"abi-layout", "abi", case_abi_layout},
+    {"unknown-syscall-enosys", "abi", case_unknown_syscall_errno},
     {"stats-proc-snapshot", "abi", case_stats_proc_snapshot},
     {"fd-dup-offset", "fd", case_fd_dup_offset},
     {"fd-flags-closed", "fd", case_fd_flags_closed},
