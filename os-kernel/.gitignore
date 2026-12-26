@@ -9,6 +9,11 @@ kernel8.*
 *.img
 build/
 build-final-release/
+/official/
+/ext/
+/host/
+/sync-out/
+/ext-out/
 __pycache__/
 
 # Linker output

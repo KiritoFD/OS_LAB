@@ -2,7 +2,15 @@
 
 所有 QEMU 回归都从仓库根目录的 `build` 目录运行，依赖其中的 `src/kernel8.elf` 与 `boot/sd.img`。raw 镜像同一时间只能由一个 QEMU 实例访问，脚本必须串行执行。
 
-## 当前入口
+## Final 定向检查
+
+[当前验证记录](../FINAL-VALIDATION.md)给出两种构建、主机故障注入和三种 CPU 配置的命令。默认设置 `QTEST_DISABLE_PRESSURE=1`，进程用例调用 `proctest --functional`，跳过 PID 压力循环。传统 `verify_all.sh` 另有并发与基准负载，不能拿它代替定向检查。
+
+`qtests.py` 把 `QTEST_IMAGE` 当作只读来源。独立运行自动复制；由 `repeat_final.py` 管理时，先核对私有副本起始哈希，拒绝硬链接、符号链接、历史日志目录和不连续的复用镜像。每次运行结束再次检查源镜像。官方镜像没有 `rm`，只随私有镜像回收文件；扩展镜像会读回检查删除结果。
+
+`sync_reboot.py` 在私有副本中跨目录覆盖文件，分别同步两个 inode，保留随后未同步的修改，在进程尚未解除映射时停机。第二次启动检查名称、内容与 EOF，保存两个阶段的原始日志。输出目录需为新路径。
+
+## 工具索引
 
 - `verify_all.sh`：完整串行门禁。依次运行 Lab1 三次、Lab2、Lab3、干净 Mock 构建下的 Lab5 `cache_test`、Lab6 `inode_test`、目录块扫描与名称固定槽语义测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、inode 写入同步合并测试、普通文件大块 I/O 测试、文件表空闲栈正确性与并发测试、inode 清理批量释放测试、间接块映射保留测试、缓存事务对象池测试、缓存崩溃注入、缓存所有权交接压力测试和性能基准，最后重建镜像并执行 Final QEMU 回归。
 - `lab_gates.py`：运行指定 Lab 的 QEMU 门禁，解析原始输出并保存日志。
@@ -13,7 +21,7 @@
 - `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。
 - `image_capacity_test.py`：用真实 host `mkfs` 覆盖官方镜像可容纳、官方镜像超额拒绝、单文件上限及扩展镜像可容纳；每次 image generation 也运行容量预检。
 - `verify_mock_evidence.py`：为 release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
-- `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；这两种 rename shape 不替代间接目录边界/空目录覆盖切点或 create/truncate/link/unlink 全命名空间 crash matrix。
+- `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；其余形态分别通过 `rename-indirect`、`rename-empty` 和 `namespace-create/unlink/link/truncate` 选择。
 - `scripts/verify-final.sh --profile quick|full|release`：分层验证入口；stress profile 被拒绝。Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
 - `scripts/pressure_qemu.py`：混合压力 driver 保留在仓库中；当前验证入口不会调用它，G10 按用户要求保持 NOT RUN。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
@@ -21,13 +29,14 @@
 
 ## 用法
 
-在 WSL 原生工作副本 `/root/OS_LAB` 中执行：
+在 WSL 原生工作副本的 `os-kernel/` 目录执行：
 
 ```bash
 cmake -S . -B build -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0
 cmake --build build --target libc -j4
 cmake --build build --target image -j4
-bash docs/tools/verify_all.sh /root/OS_LAB
+# 以下传统全量命令含额外并发测试，仅供单独使用
+bash docs/tools/verify_all.sh "$PWD"
 ```
 
 单独运行官方 Final 回归（已构建 official image）：
@@ -57,7 +66,7 @@ Windows PowerShell 入口把源码复制到 WSL 原生 `/tmp`，并只把新生�
 一份私有镜像供重复 guest 启动，检查真实文件跨启动保留，并记录每轮镜像
 前后 SHA-256、QEMU 版本、CPU、commit 和退出状态。常规 `verify.sh` 使用
 原始 1000-block 镜像；`verify-final.sh` 的扩展 profile 使用独立的
-`build/final-extended/boot/sd.img`（4096 filesystem blocks）。QEMU/guest
+`build-final-release/final-extended/boot/sd.img`（4096 filesystem blocks）。QEMU/guest
 profile 需先生成可启动 image；profile 输出不会将缺镜像标成 PASS。
 
 扩展 Final 镜像重复运行 30 轮并保存独立镜像、逐轮 host/guest 证据：

@@ -1,22 +1,80 @@
-# LabFinal G00–G11 Validation Record
+# Lab Final 验证记录
 
-Each release claim below is tied to the exact integration commit and a raw log. Earlier M0/M1 entries remain historical diagnostics and are not used as current release proof.
+2026-12-26，在 `main` 的 `ee2c6ec9b44b12a7a98bc93c002c2a2134efc11b` 上验证。后续报告与证据提交不改变该版内核、用户程序或运行脚本。课程文档本地快照 `course_docs` 的 Lab Final 最近变更为 `4ad51b0`。课程框架基线 `1715f9b9df06add448bc58c4ab37def818a3d296` 的四份冻结样本哈希均匹配，当前工作版本都含扩展，详见[对照](logs/final-main/ee2c6ec/upstream.log)。
 
-## Current release evidence
+## 当前证据
 
-Current integration baseline: `d7ecc53f73c8f9bcb1a98f34b815062ef3e7a93b` (`final-hardening`). The isolated continuation is on branch `final/complete`; current implementation commit is `bf6d31a`. It includes boot-time unknown-syscall ENOSYS checking, non-mutating `pwd`, and checked tool PID/signal narrowing. The shortened release profile on parent `aad717e` stopped before CPU2/CPU4 and 30/10 repeat matrices finished.
+| 对象 | 结果与边界 | 原始记录 |
+|---|---|---|
+| 构建 | 两种镜像成功，均只有一个 sys_renameat 和一个初始化注册项 | [环境及哈希](logs/final-main/ee2c6ec/artifacts.log) · [官方](logs/final-main/ee2c6ec/official-build.log) · [扩展](logs/final-main/ee2c6ec/ext-build.log) |
+| 1 CPU、1000 块 | 官方镜像 8 项基础标记通过，包含 msync 重启；关闭专用扩展、故障注入 | [主机](logs/final-main/ee2c6ec/official-qtests.log) · [串口](logs/final-main/ee2c6ec/official-guest.log) |
+| 2 CPU、4096 块 | 覆盖式跨目录 rename、fsync、fdatasync、私有页隔离、EOF 与未同步修改检查通过。两次启动的镜像哈希连续 | [哈希](logs/final-main/ee2c6ec/sync.log) · [断电前](logs/final-main/ee2c6ec/sync/prepare.log) · [重启后](logs/final-main/ee2c6ec/sync/check.log) |
+| 4 CPU、4096 块 | 1 轮，59.97 秒。13 组 42 个注册用例通过，另含进程功能探针、目录流、定位读写、工具退出码、截断及 msync 重启 | [主机](logs/final-main/ee2c6ec/extended/run-01.log) · [串口](logs/final-main/ee2c6ec/extended/run-01.guest.log) · [汇总](logs/final-main/ee2c6ec/extended/summary.txt) |
+| 主机模拟 | 冷缓存、事务及日志分配失败后重试通过；四个数据块跨间接块边界时占 7/10 个日志目标块 | [Host Mock](logs/final-main/ee2c6ec/host.log) · [编译](logs/final-main/ee2c6ec/host-build.log) |
+| 验证器 | 成功样本、失败反例、注册表一致性检查通过，覆盖源镜像误用、硬链接、初始脏副本、复用时重置和命令缺失 | [自测记录](logs/final-main/ee2c6ec/harness.log) |
 
-The inherited guest release images in the earlier evidence directory were
-built at parent commit `1e466a3f802776344fbbcd679d7216613530ae3d`. Those historical
-results remain separate from the exact-source evidence below.
+内核 ELF 链接产生 LOAD 段 RWX 警告，来自教学内核链接布局。Host Mock 的 `exception.hpp` 通过非零层 `__builtin_return_address` 取得回溯，GCC 提示帧地址风险。均保留在编译日志中。两种镜像相互独立。扩展构建使用已有 libc 和增量编译，源码与 Git 导出逐文件核对，本轮未单独做全新 clone 验收。
 
-- Earlier native-WSL official, process/Exec and extended-image evidence remains historical under `docs/logs/release-20261222T220017Z-1e466a3/` and `docs/logs/final-verify/20261225T144353Z-quick/`; it is not release proof for `eb171b0`.
-- The first release profile on `eb171b0` passed official gates, Host Mock, image build, and all current write/rename/namespace WAL cuts, then stopped because its `-O0` performance-baseline guest did not reach the `envcheck` marker. That result is preserved in `docs/logs/final-verify/20261225T234453Z-release/` and is not a completed release result.
-- The parent-source run `docs/logs/final-verify/20261226T064246Z-release/` passed delivery audit, upstream/hash checks, harness negatives, image-capacity checks, official build/QEMU, Lab1/2/3 serial gates, the non-pressure Host Mock subset, extended image build, all listed guest WAL matrices, five A/B pairs, and one CPU1 extended run. It was stopped at the user's request while CPU2 run 1 was active. CPU2 completion, CPU4 repeats, and 30/10 image matrices remain incomplete. G10 and pressure were not run. Follow-up `bf6d31a` rebuilds the extended image and passes boot-time ENOSYS, nested `pwd`, the tools family (including integer-overflow argument cases) and `mmaptest` in `docs/logs/final-complete-functional-check.log`.
-- The next exact-source attempt `090e139` passed host audit, upstream comparison, harness negatives, official Lab gates, Host Mock, extended image build, and began crash cuts; the initial audit failed only because ANSI color bytes split a retained `23 tests passed` marker. The audit now strips ANSI control sequences before matching markers. A subsequent attempt passed audit and Host Mock but its guest crash driver could not open the just-built extended image; the profile now isolates release images under `build-final-release/` from the official verifier's clean-build path. Both failed attempts' raw logs are retained separately.
-- Release-verifier follow-up `02ec85b` contains ANSI normalization and a separate extended-build path. A `b35dc87` release attempt passed audit, official gates, Host Mock, image build and all guest crash cuts, but the CPU/repeat stage then used `build/boot/sd.img` after `verify.sh` had removed that file. Extended/performance builds now use `build-final-release/`; the stress profile is disabled by user request.
-- `QTEST_DISABLE_PRESSURE=1` skips the short `pressure-resources-1000` guest family, and the verifier rejects the stress profile. No release command invokes `pressure_qemu.py`. G10 is intentionally NOT RUN at the user's direction; the prior 2-hour summary remains historical.
-- Host Mock `inode_write_test` now captures the committed WAL header for a direct-to-indirect four-block write and asserts 7 distinct blocks against `OP_MAX_NUM_BLOCKS=10`; exact-current-source output is preserved at `docs/logs/shared-writeback-budget-host-20261226.log` and the case is part of `verify_all.sh`.
+## 复现
+
+在 WSL 原生文件系统内进入 `os-kernel/`。工具版本见上表。使用新输出目录，串行执行。示例将新证据写入临时目录，不改写归档日志。
+
+```bash
+set -eu
+export VERIFY_COMMIT=$(git rev-parse HEAD)
+export QTEST_DISABLE_PRESSURE=1 QTEST_BOOT_TIMEOUT=45 QTEST_COMMAND_TIMEOUT=55
+out=$(mktemp -d)
+echo "$out"
+for mode in official ext; do
+  enabled=OFF
+  if [ "$mode" = ext ]; then enabled=ON; fi
+  cmake -S . -B "$mode" -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 \
+    -DOS_LAB_EXTENDED_IMAGE="$enabled" -DOS_LAB_PROC_TESTS="$enabled" \
+    -DOS_LAB_FAULT_INJECTION="$enabled"
+  cmake --build "$mode" --target libc -j8
+  cmake --build "$mode" --target image -j8
+  aarch64-linux-gnu-nm "$mode/src/kernel8.elf" | grep renameat
+  sha256sum "$mode/src/kernel8.elf" "$mode/boot/sd.img"
+done
+cmake -S src/fs/test -B host -G Ninja
+cmake --build host --target cache_pool_test inode_write_test -j8
+host/cache_pool_test --oom-only
+host/inode_write_test
+python3 docs/tools/qtest_harness_selftest.py
+python3 docs/tools/sync_reboot.py --build ext --output-dir "$out/sync" --cpus 2
+OS_BUILD="$PWD/official" QTEST_EXTENSIONS=0 QTEST_PROC_TESTS=0 QTEST_CPUS=1 \
+  QTEST_FAULT_INJECTION=0 QTEST_GUEST_LOG="$out/official-guest.log" python3 docs/tools/qtests.py
+OS_BUILD="$PWD/ext" QTEST_EXTENSIONS=1 QTEST_PROC_TESTS=1 QTEST_FAULT_INJECTION=1 \
+  python3 docs/tools/repeat_final.py --runs 1 --cpus 4 --timeout 180 --output-dir "$out/extended"
+```
+
+## 材料完整性
+
+在 `os-kernel/docs` 下执行 `sha256sum -c logs/final-main/ee2c6ec/SHA256SUMS` 可核对报告 PDF、两张串口图及本轮原始证据。镜像和 ELF 的哈希另记于 [artifacts.log](logs/final-main/ee2c6ec/artifacts.log)，仓库中不重复存放这些构建产物。
+
+## 集成问题
+
+- `fe940e9` 发现 [F_SETFL 清掉同步位](logs/final-main/diagnostics/fe940e9-sync-flags.log)。现保留已开启的同步位，并在 O_DSYNC 下检查可清除非阻塞位。
+- `2deb4df` 的[官方串口](logs/final-main/diagnostics/2deb4df-missing-rm.log)出现 `exec rm failed`。官方镜像不安装 rm，现由主机回收私有副本。扩展镜像必须检查删除后不可再读取，主机拒绝缺失命令。
+- [双核启动](logs/final-main/diagnostics/2deb4df-boot-timeout.log)曾在磁盘自检达到 45 秒超时。修正了完成信号消费、信号量等待分配和空闲核返回调度，双核专用脚本采用 180 秒启动上限。两次启动通过，未用对照实验单独归因。
+
+## 工程验收与课程范围
+
+| 项目 | 本轮状态 |
+|---|---|
+| G00 构建与审计 | 两种镜像构建和交付审计通过，告警见上。 |
+| G01 历史实验 | 未整套重跑 Lab0–6。 |
+| G02 课程功能 | PASS，见单核官方及四核扩展记录。 |
+| G03–G05 缺陷、扩展、资源 | 已执行的注册与独立用例 PASS。完整分配点、并发顺序及联合耗尽未穷举。 |
+| G06 持久化 | 双核同步和改名重启、单核及四核 msync PASS。九组 WAL 切点属于 `aad717e`。 |
+| G07 多核 | 1/2/4 核分别检查不同场景，没有在每种核数上执行同一全套。 |
+| G08、G10 | NOT RUN，按要求不执行 30/10 矩阵、短压力、PID 压力、并行缓存负载和两小时压力。 |
+| G09 性能 | 五组 A/B 为 `aad717e` 的历史测量。本轮未重测。 |
+| G11 交付 | 报告、PDF、源码与日志按本轮版本整理。未执行完整 clone 发布流程，未代交课程平台。 |
+
+## 历史记录
+
+下文为归档，各节的“当前”只指该阶段。
 
 ### 2026-12-25 isolated VM integration preflight
 

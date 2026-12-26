@@ -55,11 +55,11 @@ docker run --rm -it -v "$PWD:/os" aarch64-os-lab
 
 需要重复验证间歇性竞态时，可从分层入口运行 `./scripts/verify-final.sh --profile release`。独立使用 repeat driver 时先构建 `OS_LAB_EXTENDED_IMAGE=ON` 的 `build/final-extended/`，再执行 `OS_BUILD=build/final-extended QTEST_BASE_IMAGE=build/final-extended/boot/sd.img QTEST_EXTENSIONS=1 python3 docs/tools/repeat_final.py --runs 30 --cpus 4`。脚本保存每轮 host/guest 日志和 image hashes，并要求官方 Final、`vm_bonus_test` 及所有注册扩展 family marker，同时核对 guest wait status。
 
-G00–G11 分层入口为 `./scripts/verify-final.sh --profile quick|full|stress|release`；Windows 用户使用外层 `scripts/verify-final-wsl.ps1`。源码/build/raw image 均在 WSL 原生 `/tmp` 的唯一 run 目录中处理，只有证据日志复制回工作区。`quick` 会明确停止在 build failure 并标记 QEMU 为 BLOCKED；不能把未生成镜像当作测试通过。
+G00–G11 分层入口为 `./scripts/verify-final.sh --profile quick|full|release`；Windows 用户使用外层 `scripts/verify-final-wsl.ps1`。源码/build/raw image 均在 WSL 原生 `/tmp` 的唯一 run 目录中处理，只有证据日志复制回工作区。`quick` 会明确停止在 build failure 并标记 QEMU 为 BLOCKED；不能把未生成镜像当作测试通过。
 
 官方磁盘镜像保持 1000 个文件系统块且不安装验证专用 runner。`OS_LAB_EXTENDED_IMAGE=ON` 仅供独立验证构建使用：安装 `finaltests` 并生成 4096-block 文件系统镜像；mkfs 预检列出所有二进制数据/间接块占用，并在超过可用空间或单文件上限时失败。
 
-最近一次完整串行门禁结果：
+本轮交付以 [Final 验证记录](docs/FINAL-VALIDATION.md)为准。下列串行结果属于历史版本。当前 Final 入口拒绝 stress，默认跳过短压力和 PID 压力循环。
 
 ```text
 Lab1: kalloc_test PASS × 3（Usage 1187 / 1185 / 1188）

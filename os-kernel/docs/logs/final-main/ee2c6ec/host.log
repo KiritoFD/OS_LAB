@@ -1,0 +1,4 @@
+cold_cache_oom: no victim, WAL, repeat and retry OK
+allocation_failure: recovered=OK
+shared_writeback_budget: boundary=direct-to-indirect distinct=7 limit=10
+inode_write_test: OK

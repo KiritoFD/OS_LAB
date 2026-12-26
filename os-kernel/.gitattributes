@@ -16,3 +16,6 @@ musl/**/*.sh text eol=lf
 # Preserve raw compiler/test logs, including diagram padding and fatal-message
 # whitespace, without treating generated output as source-code whitespace.
 docs/logs/*.log whitespace=-blank-at-eol
+# Serial evidence retains control characters, CRLF and trailing prompts.
+docs/logs/final-main/** -text whitespace=-blank-at-eol,-blank-at-eof
+docs/logs/final-main/**/SHA256SUMS text eol=lf

@@ -1,0 +1,47 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/.cache/os-final.FUyleiU4/host
+[0/2] Re-checking globbed directories...
+[1/25] Building CXX object CMakeFiles/mock.dir/mock/lock_config.cpp.o
+[2/25] Building CXX object CMakeFiles/mock.dir/mock/printk.cpp.o
+[3/25] Building CXX object CMakeFiles/mock.dir/mock/proc.cpp.o
+[4/25] Building CXX object CMakeFiles/mock.dir/mock/rc.cpp.o
+[5/25] Building CXX object CMakeFiles/mock.dir/mock/console.cpp.o
+[6/25] Building CXX object CMakeFiles/mock.dir/mock/virtio.cpp.o
+[7/25] Building CXX object CMakeFiles/mock.dir/mock/list.cpp.o
+[8/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/block_device.c.o
+[9/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/fs.c.o
+[10/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/file.c.o
+[11/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/pipe.c.o
+[12/25] Building C object CMakeFiles/fs.dir/instrument.c.o
+[13/25] Building CXX object CMakeFiles/mock.dir/mock/yield.cpp.o
+[14/25] Building CXX object CMakeFiles/inode_write_test.dir/mock/proc.cpp.o
+[15/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/cache.c.o
+[16/25] Building C object CMakeFiles/fs.dir/root/.cache/os-final.FUyleiU4/src/src/fs/inode.c.o
+[17/25] Linking C static library libfs.a
+[18/25] Building CXX object CMakeFiles/mock.dir/mock/panic.cpp.o
+[19/25] Building CXX object CMakeFiles/mock.dir/mock/arena.cpp.o
+[20/25] Building CXX object CMakeFiles/mock.dir/mock/lock.cpp.o
+In file included from /root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/map.hpp:7,
+                 from /root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/lock.cpp:2:
+In function ‘void backtrace()’,
+    inlined from ‘Value& Map<Key, Value>::operator[](const Key&) [with Key = void*; Value = {anonymous}::Mutex]’ at /root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/map.hpp:34:22:
+/root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/../exception.hpp:12:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   12 |     printf("1\n%p\n", __builtin_return_address(1));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/../exception.hpp:13:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   13 |     printf("2\n%p\n", __builtin_return_address(2));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/../exception.hpp:14:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   14 |     printf("3\n%p\n", __builtin_return_address(3));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/.cache/os-final.FUyleiU4/src/src/fs/test/mock/../exception.hpp:15:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   15 |     printf("4\n%p\n", __builtin_return_address(4));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[21/25] Linking CXX static library libmock.a
+[22/25] Building CXX object CMakeFiles/inode_write_test.dir/root/.cache/os-final.FUyleiU4/src/src/fs/bench/inode_write_test.cpp.o
+[23/25] Linking CXX executable inode_write_test
+[24/25] Building CXX object CMakeFiles/cache_pool_test.dir/root/.cache/os-final.FUyleiU4/src/src/fs/bench/cache_pool_test.cpp.o
+[25/25] Linking CXX executable cache_pool_test

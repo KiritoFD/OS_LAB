@@ -1,5 +1,11 @@
 # LabFinal Cross-Module Interfaces and Lock Order
 
+> 2026-12-26 · 当前开发与交付分支为 `main`。[交付计划](FINAL-PLAN.md)和[验证记录](FINAL-VALIDATION.md)列出本轮实现与实测范围。以下阶段记录保留当时的提交、路径与测试口径。
+
+## 当前约束
+
+每个 syscall 处理函数使用外部链接，重名在链接阶段报错。目录写操作先获取统一命名空间锁，再开始事务，最后释放目录锁和引用、结束事务、释放命名空间锁。信号量等待节点属于当前进程，只有入队进程恢复并持锁脱队后才可复用。VirtIO 复用 Buf 前必须消费对应的 IRQ 完成信号。
+
 This is the integration contract for G00–G11. It records the contract before parallel implementation; every agent handoff must update it when a signature or ownership rule changes.
 
 ## VM/user-memory contract

@@ -1,6 +1,8 @@
 # Lab Final 完成记录
 
-## 目标与验收
+> 2026-12-26 · 当前开发与交付分支为 `main`。[交付计划](FINAL-PLAN.md)和[验证记录](FINAL-VALIDATION.md)列出本轮实现与实测范围。以下阶段记录保留当时的提交、路径与测试口径。
+
+## 2026-12-22 阶段目标与验收
 
 依据课程页面 <https://osh2025.fducslg.com/lab/lab-final> 完成 File Descriptor、Fork/Exec、Shell、Console、Pipe、Memory Management 和 Mmap。自选 Bonus 为可选项。最终验收以当前源码构建成功，并在 QEMU Final 回归中启动 Shell、通过 `usertests` 与 `mmaptest`、验证文件系统命令/重定向、Console 编辑与 EOF、设备文件读写为准。
 

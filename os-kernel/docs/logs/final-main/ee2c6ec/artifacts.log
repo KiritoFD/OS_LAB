@@ -1,0 +1,27 @@
+source ee2c6ec9b44b12a7a98bc93c002c2a2134efc11b
+6.18.58.1-microsoft-standard-WSL2
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cmake version 3.28.3
+1.11.1
+official
+OS_LAB_EXTENDED_IMAGE:BOOL=OFF
+OS_LAB_FAULT_INJECTION:BOOL=OFF
+OS_LAB_GATE:STRING=0
+OS_LAB_PROC_TESTS:BOOL=OFF
+ae4392e9e0560c969b0bd5f0e5970cf6fd09f8855156886b17a41de9d6f94b64  official/src/kernel8.elf
+d8e9b07dd962b7609e8130168becd67fe501ef05bf49093e89c51ee2785faf6e  official/boot/sd.img
+ffff00004001e0b0 d __initcall___syscall_renameat
+ffff00004000cd98 t init___syscall_renameat
+ffff00004000f284 T sys_renameat
+ext
+OS_LAB_EXTENDED_IMAGE:BOOL=ON
+OS_LAB_FAULT_INJECTION:BOOL=ON
+OS_LAB_GATE:STRING=0
+OS_LAB_PROC_TESTS:BOOL=ON
+94cf0d2c48d768cbd93d8c7b5dc497265899eb87140dc7dc20c50ea44f10b4ed  ext/src/kernel8.elf
+807856cd02fd56a71287abf635948154e32066966fe105f10d9a34b365cefb68  ext/boot/sd.img
+ffff00004001e0b0 d __initcall___syscall_renameat
+ffff00004000ce48 t init___syscall_renameat
+ffff00004000f334 T sys_renameat

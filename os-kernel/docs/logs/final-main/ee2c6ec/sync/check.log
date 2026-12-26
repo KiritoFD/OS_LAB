@@ -1,0 +1,32 @@
+CPU 1: hello
+CPU 0: hello
+Hello, world! (Core 1)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 38855554 cycles, speed: 3.2 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 193181083 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+Unknown syscall 131071
+envcheck: unknown syscall ENOSYS verified
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ cat syncdir/b
+new
+$ cat a
+cat: cannot open a
+$ piotest --sync-check
+BA3: reboot verified fsync, fdatasync, private isolation and EOF OK
+$ 

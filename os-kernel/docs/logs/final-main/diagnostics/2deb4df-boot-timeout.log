@@ -1,0 +1,5 @@
+CPU 0: hello
+CPU 1: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m

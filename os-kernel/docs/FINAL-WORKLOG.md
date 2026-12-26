@@ -1,5 +1,13 @@
 # LabFinal G00–G11 Worklog
 
+> 2026-12-26 · 当前开发与交付分支为 `main`。[交付计划](FINAL-PLAN.md)和[验证记录](FINAL-VALIDATION.md)列出本轮实现与实测范围。以下阶段记录保留当时的提交、路径与测试口径。
+
+## 2026-12-26 · main 收尾
+
+清理与计划 `011a79e` → 目录锁、截断和缓存回收 `fe940e9` → 同步位与镜像身份 `2deb4df` → 重启和缺失命令检查 `2e99652` → VirtIO 完成通知、内嵌等待节点与空闲调度 `ee2c6ec`。
+
+[本轮原始记录](logs/final-main/ee2c6ec/) · [历史故障现场](logs/final-main/diagnostics/) · [结果与限制](FINAL-VALIDATION.md)
+
 ## Shortened release candidate — `aad717e`
 
 ### Focused follow-up — `bf6d31a`
@@ -38,7 +46,7 @@
   output is `docs/logs/final-complete-functional-check.log`.
 - This focused run did not start pressure or the long release matrices.
 
-### Bonus A focused continuation — pending commit
+### Bonus A focused continuation — 5a941b0
 
 - Extended image now installs `piotest` and `dirtest`, and the QEMU extension
   runner invokes them after the registered families.

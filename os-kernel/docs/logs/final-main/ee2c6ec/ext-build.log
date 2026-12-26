@@ -1,0 +1,280 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/.cache/os-final.FUyleiU4/ext
+[0/2] Re-checking globbed directories...
+[1/134] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[2/134] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[3/134] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[4/134] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[5/134] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[6/134] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[7/134] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[8/134] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/134] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[10/134] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[11/134] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[12/134] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[13/134] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[14/134] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[15/134] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[16/134] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[17/134] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[18/134] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[19/134] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/134] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[21/134] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[22/134] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[23/134] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[24/134] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[25/134] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[26/134] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/134] Linking C static library src/common/libcommon.a
+[28/134] Linking C static library src/aarch64/libaarch64.a
+[29/134] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[30/134] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[31/134] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[32/134] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[33/134] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[34/134] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[35/134] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[36/134] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[37/134] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[38/134] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[39/134] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
+[40/134] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
+[41/134] Building C object src/user/CMakeFiles/envcheck.dir/envcheck/main.c.o
+[42/134] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[43/134] Building C object src/user/CMakeFiles/init.dir/init/main.c.o
+[44/134] Linking ASM static library src/user/libuser.a
+[45/134] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
+[46/134] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[47/134] Linking C static library src/driver/libdriver.a
+[48/134] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
+[49/134] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[50/134] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[51/134] Linking C static library src/kernel/libkernelx.a
+[52/134] Linking C executable src/user/cat
+[53/134] Linking C executable src/user/echo
+[54/134] Linking C executable src/user/envcheck
+[55/134] Building C object src/user/CMakeFiles/usertests.dir/usertests/main.c.o
+[56/134] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
+[57/134] Linking C executable src/user/init
+[58/134] Linking C executable src/user/ls
+[59/134] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
+[60/134] Linking C executable src/user/mkdir
+[61/134] Building C object src/user/CMakeFiles/fdtest.dir/fdtest/main.c.o
+[62/134] Linking C executable src/user/sh
+[63/134] Building C object src/user/CMakeFiles/finaltests.dir/finaltests/main.c.o
+[64/134] Building C object src/user/CMakeFiles/tools.dir/tools/main.c.o
+[65/134] Building C object src/user/CMakeFiles/ipctest.dir/ipctest/main.c.o
+[66/134] Linking C executable src/user/usertests
+[67/134] Linking C executable src/user/mkfs
+[68/134] Building C object src/user/CMakeFiles/piotest.dir/piotest/main.c.o
+[69/134] Building C object src/user/CMakeFiles/dirtest.dir/dirtest/main.c.o
+[70/134] Building C object src/user/CMakeFiles/ps.dir/tools/main.c.o
+[71/134] Linking C executable src/user/mmaptest
+[72/134] Linking C executable src/user/fdtest
+[73/134] Linking C executable src/user/tools
+[74/134] Linking C executable src/user/finaltests
+[75/134] Linking C executable src/user/ipctest
+[76/134] Building C object src/user/CMakeFiles/kill.dir/tools/main.c.o
+[77/134] Building C object src/user/CMakeFiles/sleep.dir/tools/main.c.o
+[78/134] Building C object src/user/CMakeFiles/free.dir/tools/main.c.o
+[79/134] Building C object src/user/CMakeFiles/vmstat.dir/tools/main.c.o
+[80/134] Building C object src/user/CMakeFiles/df.dir/tools/main.c.o
+[81/134] Linking C executable src/user/piotest
+[82/134] Linking C executable src/user/ps
+[83/134] Linking C executable src/user/dirtest
+[84/134] Building C object src/user/CMakeFiles/iostat.dir/tools/main.c.o
+[85/134] Building C object src/user/CMakeFiles/pwd.dir/tools/main.c.o
+[86/134] Building C object src/user/CMakeFiles/rm.dir/tools/main.c.o
+[87/134] Linking C executable src/user/kill
+[88/134] Linking C executable src/user/sleep
+[89/134] Linking C executable src/user/free
+[90/134] Linking C executable src/user/vmstat
+[91/134] Building C object src/user/CMakeFiles/touch.dir/tools/main.c.o
+[92/134] Building C object src/user/CMakeFiles/wc.dir/tools/main.c.o
+[93/134] Building C object src/user/CMakeFiles/mv.dir/tools/main.c.o
+[94/134] Building C object src/user/CMakeFiles/ln.dir/tools/main.c.o
+[95/134] Linking C executable src/user/df
+[96/134] Building C object src/user/CMakeFiles/proctest.dir/proctest/main.c.o
+[97/134] Building ASM object src/user/CMakeFiles/proctest.dir/proctest/contextprobe.S.o
+[98/134] Building ASM object src/user/CMakeFiles/proctest.dir/proctest/execstate_launch.S.o
+[99/134] Linking C executable src/user/iostat
+[100/134] Linking C executable src/user/pwd
+[101/134] Building C object src/user/CMakeFiles/execprobe.dir/execprobe/main.c.o
+[102/134] Building ASM object src/user/CMakeFiles/estate.dir/execstateprobe/main.S.o
+[103/134] Linking C executable src/user/rm
+[104/134] Linking C executable src/user/wc
+[105/134] Linking C executable src/user/touch
+[106/134] Building C object src/user/CMakeFiles/oomtest.dir/oomtest/main.c.o
+[107/134] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[108/134] Linking C executable src/user/mv
+[109/134] Building C object src/user/CMakeFiles/crashtest.dir/crashtest/main.c.o
+[110/134] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[111/134] Linking C executable src/user/ln
+[112/134] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[113/134] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[114/134] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[115/134] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[116/134] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[117/134] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[118/134] Linking C executable src/user/proctest
+[119/134] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[120/134] Linking C static library src/test/libtest.a
+[121/134] Linking C executable src/user/execprobe
+[122/134] Linking ASM executable src/user/estate
+[123/134] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[124/134] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[125/134] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[126/134] Linking C executable src/user/oomtest
+[127/134] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[128/134] Linking C executable src/user/crashtest
+[129/134] Linking C static library src/fs/libfs.a
+[130/134] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+[131/134] Generating kernel8.hdr
+[132/134] Generating kernel8.img
+[133/134] Generating kernel8.asm
+[134/134] Generating sd.img
+1+0 records in
+1+0 records out
+512 bytes copied, 4.5215e-05 s, 11.3 MB/s
+mkfs.fat 4.2 (2021-01-31)
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/init bytes=13728 data_blocks=27
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/envcheck bytes=9576 data_blocks=19
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/cat bytes=9256 data_blocks=19
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/sh bytes=46704 data_blocks=92
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/echo bytes=34392 data_blocks=68
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/ls bytes=38488 data_blocks=76
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/mkfs bytes=42600 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/mkdir bytes=5160 data_blocks=11
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/usertests bytes=62832 data_blocks=123
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/mmaptest bytes=66936 data_blocks=131
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/finaltests bytes=71544 data_blocks=140
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/fdtest bytes=38256 data_blocks=75
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/ipctest bytes=50784 data_blocks=100
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/tools bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/piotest bytes=66944 data_blocks=131
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/dirtest bytes=54640 data_blocks=107
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/ps bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/kill bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/sleep bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/free bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/vmstat bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/df bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/iostat bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/pwd bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/rm bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/touch bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/wc bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/mv bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/ln bytes=42584 data_blocks=84
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/proctest bytes=54640 data_blocks=107
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/execprobe bytes=9576 data_blocks=19
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/estate bytes=3400 data_blocks=7
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/oomtest bytes=42352 data_blocks=83
+image_capacity_file name=/root/.cache/os-final.FUyleiU4/ext/src/user/crashtest bytes=46680 data_blocks=92
+image_capacity: files=34 data_blocks=2687 indirect_blocks=32 root_blocks=2 root_indirect=0 required=2721 available=4004 free=1283 total=4096
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 4004 total 4096
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/init' -> 'init'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/envcheck' -> 'envcheck'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/cat' -> 'cat'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/sh' -> 'sh'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/echo' -> 'echo'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/ls' -> 'ls'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/mkfs' -> 'mkfs'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/mkdir' -> 'mkdir'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/usertests' -> 'usertests'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/mmaptest' -> 'mmaptest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/finaltests' -> 'finaltests'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/fdtest' -> 'fdtest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/ipctest' -> 'ipctest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/tools' -> 'tools'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/piotest' -> 'piotest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/dirtest' -> 'dirtest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/ps' -> 'ps'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/kill' -> 'kill'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/sleep' -> 'sleep'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/free' -> 'free'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/vmstat' -> 'vmstat'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/df' -> 'df'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/iostat' -> 'iostat'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/pwd' -> 'pwd'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/rm' -> 'rm'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/touch' -> 'touch'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/wc' -> 'wc'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/mv' -> 'mv'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/ln' -> 'ln'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/proctest' -> 'proctest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/execprobe' -> 'execprobe'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/estate' -> 'estate'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/oomtest' -> 'oomtest'
+input: '/root/.cache/os-final.FUyleiU4/ext/src/user/crashtest' -> 'crashtest'
+balloc: first 2813 blocks have been allocated
+balloc: write bitmap block at sector 91
+1+0 records in
+1+0 records out
+512 bytes copied, 2.9566e-05 s, 17.3 MB/s
+Checking that no-one is using this disk right now ... OK
+
+Disk /root/.cache/os-final.FUyleiU4/ext/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0xe98b0c29
+
+Old situation:
+
+Device                                          Boot  Start    End Sectors Size Id Type
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+>>> Created a new DOS (MBR) disklabel with disk identifier 0x7d6f6da4.
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+Partition #1 contains a vfat signature.
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0x7d6f6da4
+
+Device                                          Boot  Start    End Sectors Size Id Type
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/root/.cache/os-final.FUyleiU4/ext/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+131072+0 records in
+131072+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 1.16073 s, 57.8 MB/s
+4096+0 records in
+4096+0 records out
+2097152 bytes (2.1 MB, 2.0 MiB) copied, 0.0451851 s, 46.4 MB/s
+> dd if=/dev/zero of=/root/.cache/os-final.FUyleiU4/ext/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /root/.cache/os-final.FUyleiU4/ext/boot/boot.img
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img /root/.cache/os-final.FUyleiU4/ext/src/kernel8.img ::kernel8.img;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img config.txt ::config.txt;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img start.elf ::start.elf;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /root/.cache/os-final.FUyleiU4/ext/boot/boot.img start4cd.elf ::start4cd.elf;
+> cc -DOS_LAB_EXTENDED_IMAGE=1 ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
+/root/.cache/os-final.FUyleiU4/ext/src/user/init /root/.cache/os-final.FUyleiU4/ext/src/user/envcheck /root/.cache/os-final.FUyleiU4/ext/src/user/cat /root/.cache/os-final.FUyleiU4/ext/src/user/sh /root/.cache/os-final.FUyleiU4/ext/src/user/echo /root/.cache/os-final.FUyleiU4/ext/src/user/ls /root/.cache/os-final.FUyleiU4/ext/src/user/mkfs /root/.cache/os-final.FUyleiU4/ext/src/user/mkdir /root/.cache/os-final.FUyleiU4/ext/src/user/usertests /root/.cache/os-final.FUyleiU4/ext/src/user/mmaptest /root/.cache/os-final.FUyleiU4/ext/src/user/finaltests /root/.cache/os-final.FUyleiU4/ext/src/user/fdtest /root/.cache/os-final.FUyleiU4/ext/src/user/ipctest /root/.cache/os-final.FUyleiU4/ext/src/user/tools /root/.cache/os-final.FUyleiU4/ext/src/user/piotest /root/.cache/os-final.FUyleiU4/ext/src/user/dirtest /root/.cache/os-final.FUyleiU4/ext/src/user/ps /root/.cache/os-final.FUyleiU4/ext/src/user/kill /root/.cache/os-final.FUyleiU4/ext/src/user/sleep /root/.cache/os-final.FUyleiU4/ext/src/user/free /root/.cache/os-final.FUyleiU4/ext/src/user/vmstat /root/.cache/os-final.FUyleiU4/ext/src/user/df /root/.cache/os-final.FUyleiU4/ext/src/user/iostat /root/.cache/os-final.FUyleiU4/ext/src/user/pwd /root/.cache/os-final.FUyleiU4/ext/src/user/rm /root/.cache/os-final.FUyleiU4/ext/src/user/touch /root/.cache/os-final.FUyleiU4/ext/src/user/wc /root/.cache/os-final.FUyleiU4/ext/src/user/mv /root/.cache/os-final.FUyleiU4/ext/src/user/ln /root/.cache/os-final.FUyleiU4/ext/src/user/proctest /root/.cache/os-final.FUyleiU4/ext/src/user/execprobe /root/.cache/os-final.FUyleiU4/ext/src/user/estate /root/.cache/os-final.FUyleiU4/ext/src/user/oomtest /root/.cache/os-final.FUyleiU4/ext/src/user/crashtest 
+> /tmp/mkfs-host /root/.cache/os-final.FUyleiU4/ext/boot/fs.img /root/.cache/os-final.FUyleiU4/ext/src/user/init /root/.cache/os-final.FUyleiU4/ext/src/user/envcheck /root/.cache/os-final.FUyleiU4/ext/src/user/cat /root/.cache/os-final.FUyleiU4/ext/src/user/sh /root/.cache/os-final.FUyleiU4/ext/src/user/echo /root/.cache/os-final.FUyleiU4/ext/src/user/ls /root/.cache/os-final.FUyleiU4/ext/src/user/mkfs /root/.cache/os-final.FUyleiU4/ext/src/user/mkdir /root/.cache/os-final.FUyleiU4/ext/src/user/usertests /root/.cache/os-final.FUyleiU4/ext/src/user/mmaptest /root/.cache/os-final.FUyleiU4/ext/src/user/finaltests /root/.cache/os-final.FUyleiU4/ext/src/user/fdtest /root/.cache/os-final.FUyleiU4/ext/src/user/ipctest /root/.cache/os-final.FUyleiU4/ext/src/user/tools /root/.cache/os-final.FUyleiU4/ext/src/user/piotest /root/.cache/os-final.FUyleiU4/ext/src/user/dirtest /root/.cache/os-final.FUyleiU4/ext/src/user/ps /root/.cache/os-final.FUyleiU4/ext/src/user/kill /root/.cache/os-final.FUyleiU4/ext/src/user/sleep /root/.cache/os-final.FUyleiU4/ext/src/user/free /root/.cache/os-final.FUyleiU4/ext/src/user/vmstat /root/.cache/os-final.FUyleiU4/ext/src/user/df /root/.cache/os-final.FUyleiU4/ext/src/user/iostat /root/.cache/os-final.FUyleiU4/ext/src/user/pwd /root/.cache/os-final.FUyleiU4/ext/src/user/rm /root/.cache/os-final.FUyleiU4/ext/src/user/touch /root/.cache/os-final.FUyleiU4/ext/src/user/wc /root/.cache/os-final.FUyleiU4/ext/src/user/mv /root/.cache/os-final.FUyleiU4/ext/src/user/ln /root/.cache/os-final.FUyleiU4/ext/src/user/proctest /root/.cache/os-final.FUyleiU4/ext/src/user/execprobe /root/.cache/os-final.FUyleiU4/ext/src/user/estate /root/.cache/os-final.FUyleiU4/ext/src/user/oomtest /root/.cache/os-final.FUyleiU4/ext/src/user/crashtest 
+> dd if=/dev/zero of=/root/.cache/os-final.FUyleiU4/ext/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /root/.cache/os-final.FUyleiU4/ext/boot/sd.img
+> dd if=/root/.cache/os-final.FUyleiU4/ext/boot/boot.img of=/root/.cache/os-final.FUyleiU4/ext/boot/sd.img seek=2048 conv=notrunc
+> dd if=/root/.cache/os-final.FUyleiU4/ext/boot/fs.img of=/root/.cache/os-final.FUyleiU4/ext/boot/sd.img seek=133120 conv=notrunc

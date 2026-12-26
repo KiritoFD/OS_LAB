@@ -1,6 +1,23 @@
 # LabFinal Coverage Matrix
 
-Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires current source, current command, current log, and the commit SHA that produced it.
+## 2026-12-26 · main / `ee2c6ec`
+
+[课程评分表](24300240055-final.md) · [扩展逐项记录](FINAL-BONUS.md) · [G00–G11 与复现命令](FINAL-VALIDATION.md)
+
+| 本轮项目 | 对应实现和检查 | 结果 |
+|---|---|---|
+| C-FD、C-SHELL、C-CON、C-PIPE | file.c、sysfs_bonus.c、sh、console、pipe；usertests、命令读回、端点 EOF 与编辑 | [单核官方 PASS](logs/final-main/ee2c6ec/official-guest.log) |
+| C-FORK、C-EXEC、C-VM、C-MMAP | proc.c、exec.c、paging.c；envcheck、section_fork_test、mmaptest、heap_test | [官方 PASS](logs/final-main/ee2c6ec/official-qtests.log) |
+| BA、BB、BC | 13 组 42 个注册用例，独立工具、目录、文件及进程检查另计 | [四核定向 PASS](logs/final-main/ee2c6ec/extended/run-01.guest.log) |
+| D21 事务与锁 | 父目录别名拒绝、顺序加锁、统一命名空间锁，跨目录替换、ENOSPC 及日志预算通过 | PARTIAL，未穷举锁交错和多资源耗尽 |
+| D24 镜像 | 私有副本起点与源镜像哈希相同，复用时两阶段哈希相接，源镜像未被写入 | [双核 PASS](logs/final-main/ee2c6ec/sync.log) · [负例 PASS](logs/final-main/ee2c6ec/harness.log)，不含长矩阵 |
+| D26 分配失败 | pipe、fork、Exec、缓存、共享页及 VMA 分割回滚，Host 冷缓存备用槽 | [定向 PASS](logs/final-main/ee2c6ec/host.log)，未穷举分配点 |
+| D27 证据 | 课程报告引用源码提交、镜像、日志、截图与失败记录 | [归档索引](FINAL-VALIDATION.md) |
+| D28 生命周期 | piotest、mmaptest 与 fs 组一致要求完整越界页 SIGSEGV，增长后读零 | [四核 PASS](logs/final-main/ee2c6ec/extended/run-01.log) |
+
+## 历史缺陷与测试出处
+
+下表 D01–D28 保留原始关闭依据，表内的状态只对应所列版本。本轮更新以上表为准。
 
 ## Historical release-commit guest evidence
 
@@ -19,11 +36,9 @@ separate official and 4096-block extended images. The exact logs are under
   protocol. These results cover the registered matrix below, not the separate
   release-scale G05–G10 requirements.
 
-## Course items and known defects
+## 历史课程项目与用例出处
 
-Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`. The
-current exact-commit G01 rerun is part of the active release profile; the
-historical rows below remain useful source/test coverage references.
+Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`. The following rows refer to their original commits.
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
@@ -36,7 +51,7 @@ historical rows below remain useful source/test coverage references.
 | C-VM | sbrk/lazy/COW/permissions | A1 | VM1/VM2 | `head-9ae6b9e-20261223T112402Z/{official,extended-cpu{1,2,4}-guest}.log` | `9ae6b9e` | PASS for registered suite |
 | C-MMAP | mmap/munmap/private/shared/fork | A1/A3 | VM3 | `head-9ae6b9e-20261223T112402Z/{official,extended-cpu{1,2,4}-guest}.log` | `9ae6b9e` | PASS for registered suite |
 
-## Defects D01–D28
+## 历史 D01–D28 记录（本轮 D21、D24、D26–28 的结果见页首）
 
 | ID | Owner | Required closure evidence | Status |
 |---|---|---|---|
@@ -69,21 +84,9 @@ historical rows below remain useful source/test coverage references.
 | D27 | A5 | Reports/logs match current release implementation | IN PROGRESS |
 | D28 | A1/A3 | Mapping/inode lifecycle, truncate/unlink and cache identity | PASS on exact commit `3b869f1`: stable inode identity, unlink/path recreation, truncate routes, EOF-gap coherence, fsync/ENOSPC, and resident whole-page-after-EOF PTE revocation with child fault and parent cleanup (`head-3b869f1-final-20261224T053456Z/extended-cpu4-guest.log`) |
 
-## Bonus groups
+## 历史测试索引
 
-| Group | Items | Status |
-|---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: exact `aad717e` WAL matrix passes all tested rename/namespace shapes; current continuation focused guest log passes BA1/BA2/BA4/BA5/BA6/BA7/BA8/BA9/BA10 behavior. BA11 joint stress and broader boundary matrix remain open |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: historical `a49e258` VM/V2/msync evidence remains historical; exact `aad717e` Host Mock writeback test verifies 7 distinct blocks at the direct-to-indirect boundary against budget 10, and CPU1 registered VM suite passes once. Remaining shared-alias/error lifecycle and rubric cases remain open |
-| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: exact `aad717e` CPU1 registered ABI/process/tools suite passes once; full BC tool/error matrix and broader repeat coverage remain open |
-
-## Gates G00–G11
-
-| Gate | Status | Current evidence |
-|---|---|---|
-| G00–G11 | PARTIAL | Candidate `bf6d31a` includes focused ENOSYS boot validation and tool argument/cwd fixes. The parent `aad717e` stopped run and current focused logs are recorded in `FINAL-VALIDATION.md`. G10, the short pressure family and parallel cache workloads remain NOT RUN; CPU2 completion, CPU4 repeat and 30/10 matrix remain incomplete. |
-
-## A5 baseline and executable extension inventory
+以下用例表保留原阶段版本和日志，当前 42 项由四核串口重新计数。
 
 The machine-readable registry is [`docs/tools/final-test-cases.json`](tools/final-test-cases.json).
 Every `finaltests` case runs in a guest child and its parent emits a result only
@@ -112,19 +115,4 @@ requires these records plus the expected case IDs.
 | Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; release image logs | Host scenarios PASS; exact official and extended release images built and booted |
 | Harness negative tests | echo-only, missing marker, guest failure, panic, unexpected QEMU error, timeout, abnormal host exit; guest/host/registry ID equality | `docs/tools/qtest_harness_selftest.py` | PASS on exact commit `bc87998`: `docs/logs/head-bc87998-20261223T185906Z/harness-selftest.log` |
 
-The upstream snapshots and exact byte hashes are produced by
-`docs/tools/compare_upstream.py`; current extensions remain separate from the
-frozen blobs. Guest crash hooks, broad deterministic allocation failure
-injection and pressure counter snapshots remain open; pressure testing is not
-represented as passing test cases. The versioned stats and process-info
-syscalls have implementations and registered guest coverage, but their full
-error/resource matrix remains incomplete. Historical host Mock evidence at
-`docs/logs/host-fs-20261222T213002Z/` includes the 23-case cache suite and
-file-table concurrency/exhaustion. The exact `aad717e` release profile runs
-the 14-case non-pressure cache subset, inode and file-I/O checks, the direct-to-
-indirect writeback budget regression, and 22 cache crash cuts; it does not run
-the parallel cache workloads. These host results do not substitute for guest
-crash/recovery testing.
-
-The patch reuse audit and original-test preservation record is
-[`docs/FINAL-TEST-PRESERVATION.md`](FINAL-TEST-PRESERVATION.md).
+[上游快照与保留策略](FINAL-TEST-PRESERVATION.md) · [当前扩展及边界](FINAL-BONUS.md)

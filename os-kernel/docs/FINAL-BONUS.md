@@ -1,50 +1,26 @@
-# LabFinal Bonus A/B/C Plan and Evidence
+# 自选扩展验证清单
 
-No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
+本轮使用 `main` 源码 `ee2c6ec`。表中四核证据来自[扩展串口](logs/final-main/ee2c6ec/extended/run-01.guest.log)和[退出状态](logs/final-main/ee2c6ec/extended/run-01.log)。完整命令见[验证记录](FINAL-VALIDATION.md)。三个方向共用课程自选分值。
 
-The current implementation candidate is `bf6d31a` on `final/complete`, based on the isolated integration and release-hardening work. The stopped `aad717e` release evidence and focused follow-ups are recorded separately below. Per user instruction, pressure tests (including the short pressure family) remain NOT RUN; CPU2/CPU4 and 30/10 release-scale matrices are incomplete.
-
-## Bonus A — Unix filesystem
-
-BA1 `pread64/pwrite64`; BA2 `ftruncate/truncate`; BA3 `fsync/fdatasync`; BA4 `getcwd`; BA5 `linkat`; BA6 atomic `renameat`; BA7 `statfs/fstatfs`; BA8 `O_SYNC/O_DSYNC`; BA9 `getdents64`; BA10 strengthened `*at`/FD extension; BA11 bounded resource recovery.
-
-A3 source/test record: `docs/A3-FSFD-IMPLEMENTATION.md`. Guest BA assertions are in `src/user/usertests/main.c`; host inode/cache/file-I/O/file-table regressions are under `src/fs/bench/`.
-
-Static rename transaction accounting gives a seven-distinct-home-block upper bound. Cross-directory insertion at an indirect-map boundary uses three directory-content blocks, two parent inode-table blocks, one indirect-mapping block, and one bitmap block. Cross-directory replacement of an empty directory uses three directory-content blocks, three inode-table blocks, and one bitmap block. `OP_MAX_NUM_BLOCKS=10`; both the 1000- and 4096-filesystem-block layouts use one bitmap block. This source-level budget is separate from crash-recovery evidence and does not close untested rename boundary cases.
-
-| Item | Evidence | Status |
+| 功能 | 代码与试验 | 本轮观察 |
 |---|---|---|
-| BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` plus `piotest`/`dirtest` focused guest matrix | PASS for focused current continuation; raw output `docs/logs/bonus-a-guest-tests.log` |
-| BA3 | `fsync/fdatasync` sync the shared-page registry and commit through the teaching block-device model; registered `fs-shared-fsync-inode` and `fs-shared-fsync-enospc` cases | PASS for registered cases; broad release rerun pending |
-| BA6 crash injection | `docs/logs/final-verify/20261226T064246Z-release/guest*-crash-cuts/` | PASS for tested shapes on exact `aad717e`: directory move 10/4, file replacement 8/3, indirect-boundary insertion 14/6, empty-directory overwrite 12/5, and namespace create/unlink/link/truncate 6/8/6/6 writes with 2/3/2/2 distinct home blocks; all budgets are below 10 |
-| BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases; joint stress matrix pending |
+| BA1 定位 I/O | sysfs_bonus.c、piotest --fixture | 跨页 COW、共享偏移、64 位边界、并发写、短写、映射双向一致通过。 |
+| BA2 截断 | paging.c 的 shared_page_truncate、piotest --truncate | 尾页清零、整页 SIGSEGV、再增长读零通过。 |
+| BA3 同步 | fs-shared-fsync-inode、fs-shared-fsync-enospc | inode 范围同步和 ENOSPC 重试通过；[双核重启](logs/final-main/ee2c6ec/sync/check.log)检查 fsync、fdatasync、私有页及 EOF。 |
+| BA4 当前目录 | getcwd、piotest --cwd | 深层、短缓冲、删除后 ENOENT、改名追踪通过。 |
+| BA5–6 链接与改名 | sysfs_bonus.c、piotest --link-fixture | 硬链接、覆盖、非空目录、环、父目录别名、脱离目录树的 dirfd、重启后新旧名称检查通过。 |
+| BA7 空间统计 | cache.c、inode.c、piotest --statfs | 空闲块、最后一个 inode、硬链接最后关闭、并发目录记账与回收通过。 |
+| BA8 同步标志 | sysfile.c、piotest --sync-flags | 追加及非阻塞标志变化不会清除既有同步模式。同步边界为课程日志提交。 |
+| BA9 目录流 | getdents64、dirtest | 记录对齐、类型、偏移、失效目录及 musl 遍历通过。 |
+| BA10 描述符 | fdtest、piotest --fd-exhaust | EMFILE 下打开失败不会提前截断或创建文件，释放后可继续使用。 |
+| BA11 资源回收 | oomtest、[缓存冷分配](logs/final-main/ee2c6ec/host.log) | 5 项 Guest 故障和 Host Mock 冷分配重试通过。联合压力未运行。 |
+| BB1–4 权限与对象 | paging.c、mmaptest | VMA 分割 OOM 回滚、共享匿名、空洞重用及 msync 重启读回通过。 |
+| BB5–6 脏页与丢弃 | shared_page_truncate、mmaptest、fs 组 | EOF、共享写回、DONTNEED、重试及别名生命周期定向检查通过。直接到间接边界日志预算为 7/10。 |
+| BB7–8 观测与隔离 | vm_page_allocation_experiment、vm_memory_boundary_checks | 64 MiB 预约、稀疏触页、fork/COW 增量依次为 0、5、13 次帧分配，含页表。保护页与执行权限异常由子进程触发。 |
+| BC 观测及工具 | tools/main.c、proctest --functional、piotest --tool-errors | ps、kill、sleep、free、vmstat、df、iostat、pwd、rm、touch、wc、mv、ln 正常路径通过。13 项参数错误返回 2，两项操作失败返回 1。 |
 
-## Bonus B — VM mapping
+## 证据边界
 
-BB1 `mprotect`; BB2 `msync`; BB3 shared anonymous backing objects; BB4 per-process hole allocator; BB5 shared file dirty/coherence; BB6 `madvise(MADV_DONTNEED)`; BB7 VM/fault/page statistics; BB8 guard/NX/permission behavior.
+`aad717e` 中 write、四种 rename、create、unlink、link、truncate 共九组 WAL 切点以及五组性能配对结果保存在[历史目录](logs/final-verify/20261226T064246Z-release/)。本次对新实现检查正常提交后的重启状态，没有逐个重做 WAL 中途断电。
 
-Historical exact-candidate evidence: `a49e258` passed `VM_BONUS`, `EXTENSION_VM`, V2 stats, the allocation experiment and the two-boot `MSYNC_REBOOT` check in `docs/logs/final-verify/20261225T144353Z-quick/`. Exact `aad717e` CPU1 registered VM suite and Host Mock shared-writeback budget test pass once. CPU2 was interrupted; remaining shared-alias/error lifecycle cases remain open.
-
-Outstanding BB acceptance evidence confirmed against `spec.md`:
-
-- Versioned `os_stats_v2` (288-byte V1-prefix ABI) appends `physical_page_allocations` while preserving the 280-byte V1 snapshot. Historical candidate `a49e258` measured a 64 MiB lazy reservation, sparse touches and fork/COW as `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=4 fork_cow_workload_alloc=13`. The focused current continuation run measured `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=5 fork_cow_workload_alloc=13` in `docs/logs/final-complete-functional-check.log`.
-- BB2 has same-boot `msync(MS_SYNC/MS_ASYNC)` behavior and boundary/flag checks plus a dedicated raw-image two-boot test. The guest writes a shared mapping, calls `msync(MS_SYNC)`, then blocks; the host kills QEMU before `munmap`/exit; the second boot checks the file bytes on the same private image. Exact candidate evidence appears in the QEMU log above.
-- BB5 writeback is chunked to at most four data blocks per transaction, with current `OP_MAX_NUM_BLOCKS=10`. The exact `aad717e` Host Mock `inode_write_test` captures the committed log header and verifies a four-data-block transaction uses exactly 7 distinct blocks (four data, indirect, bitmap and inode-table). Its release log is `docs/logs/final-verify/20261226T064246Z-release/host-shared-writeback-budget.log`; the complete shared-alias/error lifecycle matrix remains open.
-
-BB1–BB8 have implementations and registered guest cases, but remain `PARTIAL`
-until the full current-source rubric/error matrix and quantitative experiments
-are covered.
-
-## Bonus C — observability and tools
-
-Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
-
-The `tools-commands` guest case passes on the current continuation. It rejects
-out-of-range PID/signal arguments before narrowing to the kernel ABI. `pwd` now
-uses the non-mutating `getcwd` syscall; a focused nested-cwd probe printed
-`/pwd-check`. Exact guest output records real `ps`, `free`, `vmstat`, `df`,
-`iostat`, process-control and filesystem-tool behavior in
-`docs/logs/final-complete-functional-check.log`. The full BC error/resource
-matrix and release-scale repeat gates remain open.
-
-Other subsystem evidence tables are maintained by their owners. A3 logs are copied into `docs/logs/` only after the final rerun on the current source.
+Host 测试令动态分配持续失败时通过 384 个共享备用槽取得缓存块与 WAL 对象。备用槽耗尽且无可淘汰块、持续设备故障及所有并发组合不在本次证明范围内。没有把教学块设备的同步提交外推到实体磁盘掉电。

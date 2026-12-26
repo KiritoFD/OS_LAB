@@ -1,0 +1,13 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=1 persistent=0 extensions=0 fault_injection=0 proc_tests=0 boot_timeout=45 image_owned=1 image=/root/.cache/os-final.FUyleiU4/official/qtest-j23dckk8.img source_sha256=d8e9b07dd962b7609e8130168becd67fe501ef05bf49093e89c51ee2785faf6e commit=ee2c6ec9b44b12a7a98bc93c002c2a2134efc11b
+QTEST_RUN_META persistent_run=0
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK
+QTEST_SOURCE_UNCHANGED: OK
