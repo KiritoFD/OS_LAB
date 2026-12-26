@@ -1,0 +1,7 @@
+PROFILE=release
+SOURCE_COMMIT=aad717eff00d4b7293b0aae3277cc68ee52ddf88
+STATUS=INTERRUPTED_AFTER_USER_REQUEST_TO_LIMIT_LONG_TESTING
+COMPLETED=delivery-audit,upstream-compare,harness-negative,image-capacity,coverage-registry,official-build,official-qemu,lab1-lab2-lab3,host-nonpressure-mock,extended-image,all-guest-crash-cut-matrices,performance-ab-5-pairs,cpu1-extended-run
+INCOMPLETE=cpu2-extended-run (interrupted during run 1)
+NOT_RUN=cpu4-extended-repeat,30-independent-image-runs,10-persistent-image-runs,short-pressure-family,G10
+DETAIL=All guest WAL cut matrices completed: write 10; rename 10/4 home blocks; rename-file 8/3; rename-indirect 14/6; rename-empty 12/5; namespace create/unlink/link/truncate 6/8/6/6 writes and 2/3/2/2 home blocks. Each stayed within OP_MAX_NUM_BLOCKS=10.

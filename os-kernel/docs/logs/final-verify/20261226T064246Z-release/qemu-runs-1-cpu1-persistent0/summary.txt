@@ -1,0 +1,12 @@
+runs=1
+failures=[]
+cpus=1
+persistent=0
+commit=aad717eff00d4b7293b0aae3277cc68ee52ddf88
+base_commit=1b72045
+qemu_version=QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+extensions=1
+fault_injection=1
+proc_tests=1
+persistent_stats_consistent=none
+persistent_image_final_sha256=none

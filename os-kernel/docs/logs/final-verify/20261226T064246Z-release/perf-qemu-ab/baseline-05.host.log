@@ -1,0 +1,38 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+EXTENSION_ABI: OK
+QTEST_FAMILY_TIME family=abi seconds=0.153849
+EXTENSION_FD: OK
+QTEST_FAMILY_TIME family=fd seconds=0.296575
+EXTENSION_PATH: OK
+QTEST_FAMILY_TIME family=path seconds=0.195563
+EXTENSION_IO: OK
+QTEST_FAMILY_TIME family=io seconds=0.211900
+EXTENSION_PIPE: OK
+QTEST_FAMILY_TIME family=pipe seconds=0.201576
+EXTENSION_VM: OK
+QTEST_FAMILY_TIME family=vm seconds=0.199367
+PROCTEST: OK
+EXTENSION_PROC: OK
+QTEST_FAMILY_TIME family=proc seconds=1.384688
+EXTENSION_EXEC: OK
+QTEST_FAMILY_TIME family=exec seconds=0.294360
+EXTENSION_COURSE: OK
+QTEST_FAMILY_TIME family=course seconds=6.852727
+EXTENSION_FS: OK
+QTEST_FAMILY_TIME family=fs seconds=6.275424
+EXTENSION_POLL: OK
+QTEST_FAMILY_TIME family=poll seconds=0.153411
+EXTENSION_TOOLS: OK
+QTEST_FAMILY_TIME family=tools seconds=1.135333
+EXTENSION_PRESSURE: NOT RUN
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=1 fault_injection=0 proc_tests=1 boot_timeout=180 image_owned=1 image=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/qtest-vdpsybhe.img image_sha256=a63f1002e6a05a863b719ed46f96a34301ca4ac014d29828b00d405c9af9d6f4 commit=aad717eff00d4b7293b0aae3277cc68ee52ddf88-O1
+QTEST_RUN_META persistent_run=0
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK

@@ -1,0 +1,101 @@
+{
+  "operation": "rename-file",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "b3fc122e637a57fe3ac87a7f183ec704c47779310a473e7f1b254201026e21ad"
+    },
+    {
+      "cut": 2,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "b3fc122e637a57fe3ac87a7f183ec704c47779310a473e7f1b254201026e21ad"
+    },
+    {
+      "cut": 3,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 3,
+      "block": 5,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "b3fc122e637a57fe3ac87a7f183ec704c47779310a473e7f1b254201026e21ad"
+    },
+    {
+      "cut": 4,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 4,
+      "block": 2,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "8c221c665cbc833b510868cfc71f3456025d2f5effc7938d3b17f94a1f6ecce6"
+    },
+    {
+      "cut": 5,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 5,
+      "block": 2656,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "8c221c665cbc833b510868cfc71f3456025d2f5effc7938d3b17f94a1f6ecce6"
+    },
+    {
+      "cut": 6,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 6,
+      "block": 69,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "8c221c665cbc833b510868cfc71f3456025d2f5effc7938d3b17f94a1f6ecce6"
+    },
+    {
+      "cut": 7,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 7,
+      "block": 2655,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "8c221c665cbc833b510868cfc71f3456025d2f5effc7938d3b17f94a1f6ecce6"
+    },
+    {
+      "cut": 8,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 8,
+      "block": 2,
+      "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "8c221c665cbc833b510868cfc71f3456025d2f5effc7938d3b17f94a1f6ecce6"
+    },
+    {
+      "cut": 9,
+      "operation": "rename-file",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": false,
+      "output": "crashtest rename-file-cut 9\r\nG06_RENAME_CUT_NOT_REACHED cut=9 result=0 errno=0\r\n$ "
+    }
+  ],
+  "cpus": 1
+}

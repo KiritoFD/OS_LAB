@@ -1,10 +1,10 @@
 # LabFinal G00–G11 Worklog
 
-## Current release candidate — `b35dc87`
+## Current release candidate — `aad717e`
 
-- The latest exact source is `b35dc879cf8aece3489691bccb6f7b21616f8d86`.
-  It includes kernel/guest source `1dd94e0`, the Host Mock weak VirtIO stub,
-  ANSI-safe evidence-marker checking, release build-path isolation, and the
+- The latest exact source is `aad717eff00d4b7293b0aae3277cc68ee52ddf88`.
+  It includes kernel/guest source `1dd94e0`, rename boundary crash cases,
+  pressure-safe Host Mock selection, release build isolation, and the
   shared-writeback budget regression.
 - Rebuilt Host Mock targets `cache_test`, `inode_test`, `cache_crash_test`,
   `inode_clear_test`, `file_io_test`, `file_table_test` and `file_table_bench`
@@ -26,10 +26,11 @@
   observing 7 distinct home blocks for four data blocks (data + indirect +
   bitmap + inode-table), with `OP_MAX_NUM_BLOCKS=10`. Its current working-tree
   output is archived in `docs/logs/shared-writeback-budget-host-20261226.log`.
-- The next exact-commit release command is:
-  `bash scripts/verify-final.sh --profile release --runs 30 --reuse-runs 10
-  --duration-seconds 7200`. Its G00–G11 result remains pending until raw stage
-  logs are preserved and reviewed.
+- The exact-source release run at `docs/logs/final-verify/20261226T064246Z-release/`
+  was stopped at the user's request to reduce test time. Official QEMU, Lab1–3,
+  Host Mock non-pressure subset, all nine WAL-cut suites, five A/B pairs and one
+  CPU1 extended run passed. CPU2 was interrupted; CPU4 and 30/10 repeat matrices
+  were not run. G10 and pressure remain NOT RUN.
 - Release-verifier commit `02ec85b6bde27c65ccf192088e78b6f90f07790c`
   normalizes ANSI escape sequences before checking retained test markers and
   places extended/performance builds under `build-final-release/`, outside the
@@ -46,7 +47,24 @@
 - A subsequent `b35dc87` attempt passed the audit, official gates, Host Mock,
   extended image and all base/rename/namespace crash cuts. The CPU/repeat stage
   then found that `verify.sh` removes the old `build/` directory; extended,
-  perf and stress stages now use `build-final-release/` to avoid that collision.
+  performance and crash-cut stages now use `build-final-release/` to avoid that collision.
+- Pressure execution, including the short pressure family and long G10 driver,
+  is disabled per user request. The verifier rejects the `stress` profile.
+
+### Exact-source non-pressure run `aad717e` — 2026-12-26
+
+- Completed stages: delivery audit, upstream comparison, harness negative tests,
+  image capacity, official image/QEMU, Lab1/2/3 serial gates, non-pressure Host
+  Mock subset, extended image, guest WAL cuts, five A/B pairs and one CPU1 run.
+- Host evidence: cache 14/14 non-pressure, inode 8/8, cache crash 22/22,
+  inode clear, file I/O and shared-writeback budget (7 distinct blocks / 10).
+- Guest crash evidence: base write 10 cuts; rename 10/4 blocks; rename-file
+  8/3; rename-indirect 14/6; rename-empty 12/5; namespace create/unlink/link/
+  truncate 6/8/6/6 writes and 2/3/2/2 blocks. All recovered atomically and fit
+  the transaction budget.
+- Stopped during CPU2 repeat run 1 at user request. CPU2 did not complete;
+  CPU4 repeat and 30/10 independent/persistent matrices were not run. This is a
+  partial release result, not an all-gates pass.
 
 ## BA6 rename crash-cut evidence — December 26, 2026
 
@@ -54,10 +72,8 @@
 - Directory move reached all 10 WAL writes over four distinct home blocks; regular-file replacement with a retained old-target hard link reached all 8 writes over three distinct home blocks. Every cut recovered the complete OLD state before log-header publication or NEW state after publication, then accepted a post-recovery write and verified it after a third boot.
 - The driver also re-ran the existing writeback WAL cuts (10/10). Static source accounting bounds the rename transaction at seven distinct home blocks under `OP_MAX_NUM_BLOCKS=10`; that bound is not a guest test at the indirect-directory or empty-directory-overwrite boundaries.
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
-- The student report and interim PDF describe the `1dd94e0` source changes and
-  pending exact-release status; PDF SHA-256 is
-  `f0218d3d6b8eb88bee67d6d7d210281b522afcc233fe7eed14b95b9beeea57dc`. Regenerate
-  the artifact hash after the final release record is updated.
+- The final PDF was regenerated after the exact-source run status was recorded.
+  SHA-256: `d8dbfc6bcdb7b114109ec4a6d64e5a595069f8bc165d7100280a9f4ea263d677`.
 
 ## Exact release verification — December 24, 2026
 

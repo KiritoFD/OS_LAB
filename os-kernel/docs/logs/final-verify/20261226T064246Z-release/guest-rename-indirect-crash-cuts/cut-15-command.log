@@ -1,0 +1,3 @@
+crashtest rename-indirect-cut 15
+G06_RENAME_CUT_NOT_REACHED cut=15 result=0 errno=0
+$ 

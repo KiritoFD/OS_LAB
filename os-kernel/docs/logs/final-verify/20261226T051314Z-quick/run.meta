@@ -1,0 +1,23 @@
+PROFILE=quick
+COMMIT=117b6718f875c24d05fecdd5a3ee0ed3fb4fb0f9
+BASE_COMMIT=117b6718f875c24d05fecdd5a3ee0ed3fb4fb0f9
+CPUS=4
+DATE_UTC=20261226T051314Z
+STAGE_START name=delivery-audit command=python3 /root/os-lab-final-current-e6d989/scripts/audit.py 
+STAGE_RESULT name=delivery-audit status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/delivery-audit.log
+STAGE_START name=upstream-compare command=python3 /root/os-lab-final-current-e6d989/docs/tools/compare_upstream.py 
+STAGE_RESULT name=upstream-compare status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/upstream-compare.log
+STAGE_START name=harness-negative command=python3 /root/os-lab-final-current-e6d989/docs/tools/qtest_harness_selftest.py 
+STAGE_RESULT name=harness-negative status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/harness-negative.log
+STAGE_START name=image-capacity command=python3 /root/os-lab-final-current-e6d989/docs/tools/image_capacity_test.py 
+STAGE_RESULT name=image-capacity status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/image-capacity.log
+STAGE_START name=coverage-registry command=python3 -m json.tool /root/os-lab-final-current-e6d989/docs/tools/final-test-cases.json 
+STAGE_RESULT name=coverage-registry status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/coverage-registry.log
+STAGE_START name=extended-configure command=cmake -S /root/os-lab-final-current-e6d989 -B /root/os-lab-final-current-e6d989/build-final-release/final-extended -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON -DOS_LAB_FAULT_INJECTION=ON 
+STAGE_RESULT name=extended-configure status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/extended-configure.log
+STAGE_START name=extended-libc command=cmake --build /root/os-lab-final-current-e6d989/build-final-release/final-extended --target libc -j4 
+STAGE_RESULT name=extended-libc status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/extended-libc.log
+STAGE_START name=extended-image command=cmake --build /root/os-lab-final-current-e6d989/build-final-release/final-extended --target image -j4 
+STAGE_RESULT name=extended-image status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/extended-image.log
+STAGE_START name=qemu-runs-1-cpu4-persistent0 command=python3 /root/os-lab-final-current-e6d989/docs/tools/repeat_final.py --runs 1 --cpus 4 --output-dir /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/qemu-runs-1-cpu4-persistent0 --timeout 360 
+STAGE_RESULT name=qemu-runs-1-cpu4-persistent0 status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T051314Z-quick/qemu-runs-1-cpu4-persistent0.log

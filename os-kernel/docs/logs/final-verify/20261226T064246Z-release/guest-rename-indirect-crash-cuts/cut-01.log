@@ -1,0 +1,11 @@
+{
+  "cut": 1,
+  "operation": "rename-indirect",
+  "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+  "reached": true,
+  "ordinal": 1,
+  "block": 3,
+  "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+  "image_sha256_after": "c83fa2793a3d815f1d12a9e9d16a34b5f4f5f2d3887d4850d1cdf7b583bb44ef"
+}

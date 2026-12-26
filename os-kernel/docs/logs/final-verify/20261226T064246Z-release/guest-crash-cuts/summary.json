@@ -1,0 +1,116 @@
+{
+  "operation": "write",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=OLD\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "019f17f015cd957509b535e6896033583b84d5f09a3e48839f5d84087610c5b8"
+    },
+    {
+      "cut": 2,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=OLD\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKec\r\nho $?\r\n$ ",
+      "image_sha256_after": "019f17f015cd957509b535e6896033583b84d5f09a3e48839f5d84087610c5b8"
+    },
+    {
+      "cut": 3,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 3,
+      "block": 5,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=OLD\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "019f17f015cd957509b535e6896033583b84d5f09a3e48839f5d84087610c5b8"
+    },
+    {
+      "cut": 4,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 4,
+      "block": 6,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=OLD\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "019f17f015cd957509b535e6896033583b84d5f09a3e48839f5d84087610c5b8"
+    },
+    {
+      "cut": 5,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 5,
+      "block": 2,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    },
+    {
+      "cut": 6,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 6,
+      "block": 2655,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    },
+    {
+      "cut": 7,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 7,
+      "block": 2656,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    },
+    {
+      "cut": 8,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 8,
+      "block": 2657,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    },
+    {
+      "cut": 9,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 9,
+      "block": 2658,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    },
+    {
+      "cut": 10,
+      "operation": "write",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 10,
+      "block": 2,
+      "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "7cbf707c8cd00ed38064c1a4218e1ded447a78508e22cfc9a4f5710f42f6cdbb"
+    }
+  ],
+  "cpus": 1
+}

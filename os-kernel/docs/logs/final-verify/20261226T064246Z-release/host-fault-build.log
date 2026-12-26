@@ -1,0 +1,20 @@
+[ 38%] Built target fs
+[ 90%] Built target mock
+[ 95%] Building CXX object CMakeFiles/cache_test.dir/cache_test.cpp.o
+[100%] Linking CXX executable cache_test
+[100%] Built target cache_test
+[ 36%] Built target fs
+[ 86%] Built target mock
+[100%] Built target inode_test
+[ 38%] Built target fs
+[ 90%] Built target mock
+[100%] Built target cache_crash_test
+[ 36%] Built target fs
+[ 86%] Built target mock
+[100%] Built target inode_clear_test
+[ 36%] Built target fs
+[ 86%] Built target mock
+[100%] Built target inode_write_test
+[ 36%] Built target fs
+[ 86%] Built target mock
+[100%] Built target file_io_test

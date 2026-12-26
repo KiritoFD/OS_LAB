@@ -1,0 +1,52 @@
+RUN=01 CPUS=1 PERSISTENT=0
+COMMIT=b35dc879cf8aece3489691bccb6f7b21616f8d86
+BASE_COMMIT=b35dc879cf8aece3489691bccb6f7b21616f8d86
+QEMU_VERSION=QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+SEED=none
+IMAGE_SOURCE=/root/os-lab-final-current-e6d989/build-final-release/final-extended/boot/sd.img
+IMAGE_SHA256_BEFORE=9574a4dcc8f784baf40b8361ce9c76361410eaa7349107230d54e9802d3facca
+IMAGE_SHA256_AFTER=182daab4651368c26b552086f2462fa83243e75716486151cca57fcf9e15bf1f
+SECONDS=54.12
+QTEST_EXIT=0
+GUEST_LOG=run-01.guest.log
+
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+EXTENSION_ABI: OK
+QTEST_FAMILY_TIME family=abi seconds=0.090739
+EXTENSION_FD: OK
+QTEST_FAMILY_TIME family=fd seconds=0.294024
+EXTENSION_PATH: OK
+QTEST_FAMILY_TIME family=path seconds=0.201488
+EXTENSION_IO: OK
+QTEST_FAMILY_TIME family=io seconds=0.100974
+EXTENSION_PIPE: OK
+QTEST_FAMILY_TIME family=pipe seconds=0.158749
+EXTENSION_VM: OK
+QTEST_FAMILY_TIME family=vm seconds=0.083530
+PROCTEST: OK
+EXTENSION_PROC: OK
+QTEST_FAMILY_TIME family=proc seconds=3.368344
+EXTENSION_EXEC: OK
+QTEST_FAMILY_TIME family=exec seconds=0.163508
+EXTENSION_COURSE: OK
+QTEST_FAMILY_TIME family=course seconds=4.368314
+EXTENSION_FS: OK
+QTEST_FAMILY_TIME family=fs seconds=4.719859
+EXTENSION_POLL: OK
+QTEST_FAMILY_TIME family=poll seconds=0.131148
+EXTENSION_TOOLS: OK
+QTEST_FAMILY_TIME family=tools seconds=0.787623
+EXTENSION_PRESSURE: NOT RUN
+EXTENSION_OOM: OK
+QTEST_FAMILY_TIME family=oom seconds=0.484783
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=1 persistent=0 extensions=1 fault_injection=1 proc_tests=1 boot_timeout=180 image_owned=0 image=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T045032Z-quick/qemu-runs-1-cpu1-persistent0/image-01-u8gc7kfb.img image_sha256=182daab4651368c26b552086f2462fa83243e75716486151cca57fcf9e15bf1f commit=b35dc879cf8aece3489691bccb6f7b21616f8d86
+QTEST_RUN_META persistent_run=1
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK

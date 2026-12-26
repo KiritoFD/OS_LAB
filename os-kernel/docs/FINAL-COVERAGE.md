@@ -73,15 +73,15 @@ historical rows below remain useful source/test coverage references.
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Exact `b35dc87` release rerun, indirect-boundary/empty-directory overwrite rename cases, and full BA evidence matrix remain pending |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: historical exact candidate `a49e258` passes registered VM/V2/msync evidence. Host Mock `inode_write_test` at commit `b35dc87` records 7 distinct blocks for a four-block direct-to-indirect transaction against the 10-block log budget (`docs/logs/shared-writeback-budget-host-20261226.log`). Exact release-commit rerun and remaining rubric/error cases are pending |
-| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: exact `aad717e` G06 matrix passes directory move, file replacement, indirect-boundary insertion, empty-directory overwrite and namespace create/unlink/link/truncate cuts; registered CPU1 FS/FD cases pass once. Full BA boundary/error matrix remains open |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: historical `a49e258` VM/V2/msync evidence remains historical; exact `aad717e` Host Mock writeback test verifies 7 distinct blocks at the direct-to-indirect boundary against budget 10, and CPU1 registered VM suite passes once. Remaining shared-alias/error lifecycle and rubric cases remain open |
+| BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: exact `aad717e` CPU1 registered ABI/process/tools suite passes once; full BC tool/error matrix and broader repeat coverage remain open |
 
 ## Gates G00–G11
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact-source release run on `b35dc879cf8aece3489691bccb6f7b21616f8d86` is pending; it includes the current kernel/guest, verifier and transaction-budget regression. Prior `eb171b0` stopped at the `-O0` baseline startup failure; `-O1` baseline smoke and one A/B pair pass. See `FINAL-VALIDATION.md`. |
+| G00–G11 | PARTIAL | Exact-source results and the interrupted run outcome are recorded at `docs/logs/final-verify/20261226T064246Z-release/`. G10, the short pressure family and parallel cache workloads remain NOT RUN; CPU2 completion, CPU4 repeat and 30/10 matrix remain incomplete. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 
@@ -106,7 +106,7 @@ requires these records plus the expected case IDs.
 | IPC / Console | CRLF, ring wrap, full and long input recovery; `ppoll` timeout/readiness/errors; ioctl errors and winsize | `ipctest`; `docs/tools/ipc_qtests.py` | PASS on exact commit `3b869f1`: `docs/logs/head-3b869f1-final-20261224T053456Z/ipc-guest.log` |
 | Poll: `poll-pipe-ready`, `poll-pipe-hup` | empty/readable readiness and writer-closed HUP | `finaltests poll` | PASS: exact extended guest log |
 | Tools: `tools-commands` | stats/process commands and real filesystem utility aliases | `finaltests tools` | PASS: exact extended guest log |
-| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure`; release profile | READY: registered for current release verification; long-duration mixed pressure is recorded separately |
+| Pressure: `pressure-resources-1000` | 1000 create/write/read/close/unlink and pipe lifecycles | `finaltests pressure`; release profile | NOT RUN by user request; the short family is disabled and no pressure pass is claimed |
 | Fault injection: `vm_split_oom_atomicity`; `oom-pipe2-rollback`, `oom-fork-rollback`, `oom-exec-preserves-process`, `oom-cache-object-reclaim`, `oom-shared-page-cleanup` | Fail the second VMA split-node allocation; fail object/page allocation at pipe2, fork, Exec and shared-file fault sites; verify errno, surviving mappings/process state, FD counts, cache reclaim and retry | `mmaptest` and test-only `oomtest`; build with `OS_LAB_FAULT_INJECTION=ON`, run with `QTEST_FAULT_INJECTION=1` | PASS on exact commit `3b869f1`, CPUs 1/2/4: `docs/logs/head-3b869f1-final-20261224T053456Z/extended-cpu{1,2,4}-guest.log` |
 | Crash recovery: `G06_CRASH_CUT` ordinals 1–10 | Kill QEMU after each completed WAL data/header/home write on an independent raw image; reboot the same image; require a whole OLD/NEW 2 KiB file, a durable post-recovery write, and a third-boot check | Test-only `crashtest`, cache checkpoint hook and `g06_crash_qemu.py`; course block-device model, no hardware power-loss claim | PASS on exact commit `3b869f1`: 10 valid cuts and third-boot checks in `docs/logs/g06-3b869f1-20261224T051008Z/cuts/`; cut 11 correctly reports no further checkpoint write. Rename/create/truncate/link/unlink crash matrix remains open |
 | Image capacity: official and extended | root directory, direct/indirect data blocks, inode count and per-file maximum; preserve 1000-block official image and fit 4096-block extension image | `mkfs` preflight; `image_capacity_test.py`; release image logs | Host scenarios PASS; exact official and extended release images built and booted |
@@ -118,11 +118,13 @@ frozen blobs. Guest crash hooks, broad deterministic allocation failure
 injection and pressure counter snapshots remain open; pressure testing is not
 represented as passing test cases. The versioned stats and process-info
 syscalls have implementations and registered guest coverage, but their full
-error/resource matrix remains incomplete. Exact host Mock verification at the
-release source reports cache 23/23, inode 8/8, file I/O and file-table
-concurrency/exhaustion PASS, plus 22/22 crash cuts; logs are under
-`docs/logs/host-fs-20261222T213002Z/`. These host results do not substitute for
-guest crash/recovery testing.
+error/resource matrix remains incomplete. Historical host Mock evidence at
+`docs/logs/host-fs-20261222T213002Z/` includes the 23-case cache suite and
+file-table concurrency/exhaustion. The exact `aad717e` release profile runs
+the 14-case non-pressure cache subset, inode and file-I/O checks, the direct-to-
+indirect writeback budget regression, and 22 cache crash cuts; it does not run
+the parallel cache workloads. These host results do not substitute for guest
+crash/recovery testing.
 
 The patch reuse audit and original-test preservation record is
 [`docs/FINAL-TEST-PRESERVATION.md`](FINAL-TEST-PRESERVATION.md).
