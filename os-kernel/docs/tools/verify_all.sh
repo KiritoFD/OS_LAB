@@ -136,6 +136,8 @@ if "inode_index_test: OK" not in inode_index:
     raise SystemExit("in-memory inode index test did not pass")
 if "inode_write_test: OK" not in inode_write:
     raise SystemExit("inode write sync coalescing test did not pass")
+if "shared_writeback_budget: boundary=direct-to-indirect distinct=7 limit=10" not in inode_write:
+    raise SystemExit("shared mmap writeback transaction budget test did not pass")
 if "inode_clear_test: OK" not in inode_clear:
     raise SystemExit("inode clear batch-free test did not pass")
 if "inode_map_test: OK" not in inode_map:
