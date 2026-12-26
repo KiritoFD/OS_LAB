@@ -290,5 +290,7 @@ Inode* namei_at(Inode* base, const char* path, OpContext* ctx);
 Inode* namei_at_status(Inode* base, const char* path, OpContext* ctx,
                        int *error);
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx);
+Inode* nameiparent_at_status(Inode* base, const char* path, char* name,
+                             OpContext* ctx, int *error);
 void stati(Inode* ip, struct stat* st);
 void inode_stats_fill(struct os_stats_v1 *stats);

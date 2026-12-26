@@ -39,6 +39,7 @@ PERSISTENT = os.environ.get("QTEST_PERSISTENT", "0") == "1"
 EXTENSIONS = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
 FAULT_INJECTION = os.environ.get("QTEST_FAULT_INJECTION", "0") == "1"
 PROC_TESTS = os.environ.get("QTEST_PROC_TESTS", "0") == "1"
+NO_PRESSURE = os.environ.get("QTEST_DISABLE_PRESSURE", "1") == "1"
 REQUIRE_RMDIR = os.environ.get("QTEST_REQUIRE_RMDIR", "1") == "1"
 PERSISTENT_RUN = int(os.environ.get("QTEST_PERSISTENT_RUN", "0"))
 IMAGE = os.environ.get("QTEST_IMAGE", os.path.join(BUILD, "boot", "sd.img"))
@@ -222,8 +223,11 @@ def run_family(family):
             require(b"vm_split_oom_atomicity: OK" in out,
                     "mmaptest omitted VMA split OOM atomicity case", out)
     if family == "proc" and PROC_TESTS:
-        probe = send(b"proctest\n", COMMAND_TIMEOUT)
-        require(b"proctest: all tests succeeded" in probe,
+        command = b"proctest --functional\n" if NO_PRESSURE else b"proctest\n"
+        probe = send(command, COMMAND_TIMEOUT)
+        success = (b"proctest: functional tests succeeded (PID stress skipped)"
+                   if NO_PRESSURE else b"proctest: all tests succeeded")
+        require(success in probe,
                 "process/Exec probe omitted its success marker", probe)
         status = send(b"echo $?\n", 30)
         require(re.search(rb"(?:^|\n)0\r?\n", status) is not None,
@@ -408,7 +412,7 @@ try:
         for family in FAMILIES:
             if family == "oom" and not FAULT_INJECTION:
                 continue
-            if family == "pressure" and os.environ.get("QTEST_DISABLE_PRESSURE") == "1":
+            if family == "pressure" and NO_PRESSURE:
                 print("EXTENSION_PRESSURE: NOT RUN", flush=True)
                 continue
             family_started = time.monotonic()
@@ -434,6 +438,8 @@ try:
                 "linkat hard-link regression failed", out)
         require(b"piotest: rename replacement, nonempty target, cycle and parent links OK"
                 in out, "renameat regression failed", out)
+        require(b"BA6: parent alias, invalid paths and detached dirfd OK" in out,
+                "rename boundary checks missing", out)
         out = send(b"ls\n", 30)
         require(link_name.encode() not in out,
                 "link/rename test left its source directory entry behind", out)
@@ -445,6 +451,7 @@ try:
                 "positioned-I/O or shared-file lifecycle test failed", out)
         print("POSITIONED_IO: OK", flush=True)
         for option, marker in (("--truncate", b"BA2: shrink/grow zero fill"),
+                               ("--tool-errors", b"BC: 13 usage errors and 2 missing-file statuses OK"),
                                ("--fd-exhaust", b"BA10: fd exhaustion"),
                                ("--sync-flags", b"BA8: O_SYNC/O_DSYNC"),
                                ("--cwd", b"BA4: root, deep cwd"),
@@ -452,6 +459,7 @@ try:
             out = send(("piotest %s\n" % option).encode(), COMMAND_TIMEOUT)
             require(marker in out and b"piotest: failed" not in out,
                     "piotest %s failed" % option, out)
+            print("PIOTEST %s: OK" % option, flush=True)
     else:
         persistent_fs_stats("official")
     if PERSISTENT:

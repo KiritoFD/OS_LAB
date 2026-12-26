@@ -159,6 +159,39 @@ static usize num_free_ops;
 static LogRecord *free_logs;
 static usize num_free_logs;
 
+/* acquire/sync cannot return ENOMEM after an inode mutation. Keep enough
+ * independent storage for a cold miss and a complete WAL operation per
+ * cache-op pool slot. All accesses, including eviction, hold the cache lock. */
+typedef union {
+    CacheOp op;
+    LogRecord record;
+    Block block;
+} CacheReserve;
+
+#define RESERVE_SLOTS (CACHE_OP_POOL_MAX * (OP_MAX_NUM_BLOCKS + 2))
+static CacheReserve reserve[RESERVE_SLOTS];
+static bool reserve_used[RESERVE_SLOTS];
+
+static void *reserve_take_locked(void) {
+    for (usize i = 0; i < RESERVE_SLOTS; ++i) {
+        if (!reserve_used[i]) {
+            reserve_used[i] = true;
+            return &reserve[i];
+        }
+    }
+    return NULL;
+}
+
+static bool reserve_return_locked(void *obj) {
+    usize addr = (usize)obj;
+    if (addr < (usize)reserve || addr >= (usize)(reserve + RESERVE_SLOTS))
+        return false;
+    usize slot = (addr - (usize)reserve) / sizeof(CacheReserve);
+    ASSERT(obj == &reserve[slot] && reserve_used[slot]);
+    reserve_used[slot] = false;
+    return true;
+}
+
 static CacheOp *cache_op_alloc_locked(void) {
     CacheOp *op;
     if (free_ops != NULL) {
@@ -167,11 +200,15 @@ static CacheOp *cache_op_alloc_locked(void) {
         num_free_ops--;
     } else {
         op = kalloc(sizeof(*op));
+        if (op == NULL)
+            op = reserve_take_locked();
     }
     return op;
 }
 
 static void cache_op_recycle_locked(CacheOp *op) {
+    if (reserve_return_locked(op))
+        return;
     if (num_free_ops < CACHE_OP_POOL_MAX) {
         op->next_free = free_ops;
         free_ops = op;
@@ -189,11 +226,15 @@ static LogRecord *cache_log_alloc_locked(void) {
         num_free_logs--;
     } else {
         record = kalloc(sizeof(*record));
+        if (record == NULL)
+            record = reserve_take_locked();
     }
     return record;
 }
 
 static void cache_log_recycle_locked(LogRecord *record) {
+    if (reserve_return_locked(record))
+        return;
     if (num_free_logs < CACHE_LOG_POOL_MAX) {
         record->next_free = free_logs;
         free_logs = record;
@@ -277,7 +318,8 @@ static bool try_evict_one() {
             !block->pinned) {
             cache_hash_remove(block);
             _detach_from_list(node);
-            kfree(block);
+            if (!reserve_return_locked(block))
+                kfree(block);
             ASSERT(cached_blocks > 0);
             cached_blocks--;
             return true;
@@ -316,6 +358,8 @@ static Block *cache_acquire(usize block_no) {
         block = kalloc(sizeof(Block));
         while (block == NULL && try_evict_one())
             block = kalloc(sizeof(Block));
+        if (block == NULL)
+            block = reserve_take_locked();
         if (block == NULL)
             PANIC();
         init_block(block);
@@ -364,6 +408,7 @@ void init_bcache(const SuperBlock *_sblock, const BlockDevice *_device) {
     device = _device;
     ASSERT(sblock->num_log_blocks >= 2);
     cache_pool_reset();
+    memset(reserve_used, 0, sizeof(reserve_used));
 
     init_spinlock(&lock);
     init_list_node(&head);

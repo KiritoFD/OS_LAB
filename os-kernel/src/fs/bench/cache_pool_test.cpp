@@ -9,6 +9,7 @@ extern "C" {
 
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <sys/wait.h>
 #include <thread>
@@ -20,7 +21,7 @@ namespace {
 std::atomic<usize> alloc_calls{0};
 std::atomic<usize> free_calls{0};
 std::atomic<usize> live_allocs{0};
-std::atomic<bool> fail_next_alloc{false};
+std::atomic<bool> fail_allocations{false};
 
 void require(bool condition, const char *message)
 {
@@ -34,7 +35,7 @@ void reset_counts()
 {
     alloc_calls = 0;
     free_calls = 0;
-    fail_next_alloc = false;
+    fail_allocations = false;
 }
 
 usize allocation_count()
@@ -255,45 +256,19 @@ void test_allocation_failure()
     initialize(OP_MAX_NUM_BLOCKS + 8, 256);
     const usize first = sblock.num_blocks - 2;
     const usize second = first + 1;
-    warm_blocks({first, second});
-
-    fail_next_alloc = true;
-    bool panicked = false;
-    try {
-        OpContext ctx;
-        bcache.begin_op(&ctx);
-    } catch (const Panic &) {
-        panicked = true;
+    // No cached victim or recycled transaction object exists on this path.
+    fail_allocations = true;
+    for (usize i = 0; i < 2; ++i) {
+        write_transaction({first, second}, 0x71 + i);
+        require_value(first, 0x71 + i);
+        require_value(second, 0x71 + i);
     }
-    require(panicked, "CacheOp allocation failure did not panic");
-    write_transaction({first}, 0x71);
-    require_value(first, 0x71);
-
-    reset_counts();
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    Block *block = bcache.acquire(first);
-    block->data[0] = 0x82;
-    bcache.sync(&ctx, block);
-    bcache.release(block);
-
-    // The first record reuses the warm pool. The second distinct block must
-    // allocate and observes the injected failure.
-    fail_next_alloc = true;
-    block = bcache.acquire(second);
-    block->data[0] = 0x83;
-    panicked = false;
-    try {
-        bcache.sync(&ctx, block);
-    } catch (const Panic &) {
-        panicked = true;
-    }
-    bcache.release(block);
-    require(panicked, "LogRecord allocation failure did not panic");
-    bcache.end_op(&ctx);
+    require(allocation_count() >= 5, "cold allocation failures not exercised");
+    fail_allocations = false;
     write_transaction({first, second}, 0x93);
     require_value(first, 0x93);
     require_value(second, 0x93);
+    std::puts("cold_cache_oom: no victim, WAL, repeat and retry OK");
     std::printf("allocation_failure: recovered=OK\n");
 }
 
@@ -317,7 +292,7 @@ extern "C" {
 void *kalloc(unsigned long long size)
 {
     alloc_calls.fetch_add(1);
-    if (fail_next_alloc.exchange(false))
+    if (fail_allocations.load())
         return nullptr;
     void *object = std::malloc(static_cast<size_t>(size));
     if (object != nullptr)
@@ -337,8 +312,14 @@ void kfree(void *object)
 
 } // extern "C"
 
-int main()
+int main(int argc, char **argv)
 {
+    if (argc == 2 && std::strcmp(argv[1], "--oom-only") == 0) {
+        test_allocation_failure();
+        return 0;
+    }
+    if (argc != 1)
+        return 2;
     run_test("sequential_reuse", test_sequential_reuse);
     run_test("concurrent_reuse", test_concurrent_reuse);
     run_test("pool_bounds", test_pool_bounds);

@@ -1,5 +1,6 @@
 #include <fcntl.h>
 #include <errno.h>
+#include <signal.h>
 #include <limits.h>
 #include <common/os_stats.h>
 #ifdef OS_LAB_FAULT_INJECTION
@@ -776,7 +777,7 @@ static void shared_truncate_whole_page_fault_test(void)
     }
     int status = -1;
     int waited = waitpid(child, &status, 0);
-    if (waited != child || !child_failed(status))
+    if (waited != child || !WIFSIGNALED(status) || WTERMSIG(status) != SIGSEGV)
         err("resident shared page beyond EOF remained accessible");
     if (munmap(mapping, 2 * PGSIZE) != 0)
         err("unmap whole-page truncate mapping");

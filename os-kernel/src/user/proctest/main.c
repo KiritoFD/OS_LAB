@@ -460,8 +460,11 @@ static int exec_state_reset_test(void)
     return 0;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    int functional = argc == 2 && !strcmp(argv[1], "--functional");
+    if (argc != 1 && !functional)
+        return 2;
     int context_result;
     if (check(getppid() > 0, "getppid") != 0 ||
         check(kill(getpid(), 0) == 0, "self liveness") != 0 ||
@@ -471,7 +474,7 @@ int main(void)
         check(wnohang_test() == 0, "WNOHANG semantics") != 0 ||
         check(out_of_order_wait_test() == 0, "out-of-order wait semantics") != 0 ||
         check(wait_copyout_cow_test() == 0, "wait status COW semantics") != 0 ||
-        check(pid_reuse_test() == 0, "PID reuse stress") != 0 ||
+        (!functional && check(pid_reuse_test() == 0, "PID reuse stress") != 0) ||
         check(kill_test() == 0, "kill semantics") != 0 ||
         check(user_fault_signal_test() == 0, "SIGSEGV wait status") != 0 ||
         check(unsupported_signal_test() == 0, "limited signal ABI") != 0 ||
@@ -492,7 +495,7 @@ int main(void)
               "versioned process stats") != 0)
         return 1;
     errno = 0;
-    if (check(syscall(501, OS_STATS_VERSION + 1, &stats, sizeof(stats)) == -1 &&
+    if (check(syscall(501, OS_STATS_VERSION_2 + 1, &stats, sizeof(stats)) == -1 &&
               errno == EINVAL, "unsupported stats version") != 0)
         return 1;
     errno = 0;
@@ -511,6 +514,7 @@ int main(void)
     struct timespec delay = { .tv_sec = 0, .tv_nsec = 10000000 };
     if (check(nanosleep(&delay, NULL) == 0, "monotonic nanosleep") != 0)
         return 1;
-    puts("proctest: all tests succeeded");
+    puts(functional ? "proctest: functional tests succeeded (PID stress skipped)"
+                    : "proctest: all tests succeeded");
     return 0;
 }

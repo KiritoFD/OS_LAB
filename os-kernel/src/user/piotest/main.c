@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -318,6 +319,19 @@ static void sync_test(void)
     SAY("BA3: fd errors, sparse ENOSPC, delayed error and retry OK");
 }
 
+static void check_eof_fault(volatile char *address)
+{
+    int child = fork();
+    CHECK(child >= 0);
+    if (child == 0) {
+        (void)*address;
+        _exit(0);
+    }
+    int status;
+    CHECK(waitpid(child, &status, 0) == child &&
+          WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV);
+}
+
 static void truncate_test(void)
 {
     const char *path = "ba2-data";
@@ -333,7 +347,8 @@ static void truncate_test(void)
     struct stat st;
     CHECK(fstat(fd, &st) == 0 && st.st_size == 1000 &&
           lseek(fd, 0, SEEK_CUR) == 123);
-    CHECK(map[999] == 'T' && map[1000] == 0 && map[PAGE] == 0);
+    CHECK(map[999] == 'T' && map[1000] == 0 && map[PAGE - 1] == 0);
+    check_eof_fault(map + PAGE);
 
     CHECK(ftruncate(fd, 6000) == 0);
     CHECK(fstat(fd, &st) == 0 && st.st_size == 6000);
@@ -342,7 +357,9 @@ static void truncate_test(void)
     map[4096] = 'M';
     CHECK(fsync(fd) == 0);
     CHECK(ftruncate(fd, 0) == 0 && fstat(fd, &st) == 0 && st.st_size == 0);
-    CHECK(map[4096] == 0 && truncate(path, 3000) == 0 &&
+    check_eof_fault(map);
+    check_eof_fault(map + PAGE);
+    CHECK(truncate(path, 3000) == 0 &&
           fstat(fd, &st) == 0 && st.st_size == 3000 && map[2999] == 0);
     CHECK(munmap(map, sizeof(pages)) == 0);
     memset(pages, 'X', sizeof(pages));
@@ -577,6 +594,19 @@ static void hard_link_test(const char *source)
 
     CHECK(mkdir("ba6-a", 0700) == 0 && mkdir("ba6-b", 0700) == 0 &&
           mkdir("ba6-a/sub", 0700) == 0);
+    CHECK(rename("ba6-a/sub", "ba6-a") == -1 && errno == ENOTEMPTY);
+    CHECK(rename("ba6-a/sub", "ba6-a/.") == -1 && errno == EINVAL);
+    char too_long[257];
+    memset(too_long, 'x', sizeof(too_long) - 1);
+    too_long[sizeof(too_long) - 1] = 0;
+    CHECK(rename("ba6-a/sub", too_long) == -1 && errno == ENAMETOOLONG);
+    CHECK(chdir(too_long) == -1 && errno == ENAMETOOLONG);
+    CHECK(mkdir("ba6-gone", 0700) == 0);
+    int gone = open("ba6-gone", O_DIRECTORY | O_RDONLY);
+    CHECK(gone >= 0 && rmdir("ba6-gone") == 0);
+    CHECK(renameat(AT_FDCWD, "ba6-a/sub", gone, "lost") == -1 && errno == ENOENT);
+    CHECK(close(gone) == 0 && stat("ba6-a/sub", &first) == 0);
+    SAY("BA6: parent alias, invalid paths and detached dirfd OK");
     CHECK(mkdir("ba6-b/occupied", 0700) == 0);
     int child = open("ba6-b/occupied/file", O_CREAT | O_WRONLY, 0600);
     CHECK(child >= 0 && close(child) == 0);
@@ -608,11 +638,40 @@ static void hard_link_test(const char *source)
     SAY("piotest: rename replacement, nonempty target, cycle and parent links OK");
 }
 
+static void tool_errors(void)
+{
+    static const struct {
+        char *command, *argument;
+        int expected;
+    } errors[] = {
+        {"ps", "bad", 2}, {"free", "bad", 2}, {"vmstat", "bad", 2},
+        {"df", "bad", 2}, {"iostat", "bad", 2}, {"pwd", "bad", 2},
+        {"kill", "NaN", 2}, {"sleep", "-1", 2}, {"rm", NULL, 2},
+        {"touch", NULL, 2}, {"wc", "-x", 2}, {"ln", NULL, 2},
+        {"mv", NULL, 2}, {"wc", "bc-missing", 1}, {"rm", "bc-missing", 1},
+    };
+    for (size_t i = 0; i < sizeof(errors) / sizeof(errors[0]); ++i) {
+        int child = fork();
+        CHECK(child >= 0);
+        if (!child) {
+            char *args[] = {errors[i].command, errors[i].argument, NULL};
+            execve(args[0], args, NULL);
+            _exit(127);
+        }
+        int status;
+        CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+              WEXITSTATUS(status) == errors[i].expected);
+    }
+    SAY("BC: 13 usage errors and 2 missing-file statuses OK");
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 2) {
         if (!strcmp(argv[1], "--statfs"))
             statfs_test();
+        else if (!strcmp(argv[1], "--tool-errors"))
+            tool_errors();
         else if (!strcmp(argv[1], "--sync"))
             sync_test();
         else if (!strcmp(argv[1], "--sync-prepare"))

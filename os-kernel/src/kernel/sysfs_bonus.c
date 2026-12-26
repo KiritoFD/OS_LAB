@@ -58,7 +58,7 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
     if (f->type != FD_INODE)
         return -ENOTDIR;
 
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     acquire_sleeplock(&f->lock);
     Inode *ip = f->ip;
     inodes.lock(ip);
@@ -304,14 +304,15 @@ define_syscall(truncate, const char *path, u64 length)
     if (block_device_failed())
         return -EIO;
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
     if ((i64)length < 0)
         return -EINVAL;
     if (length > INODE_MAX_BYTES)
         return -EFBIG;
 
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     int path_error = 0;
     Inode *ip = namei_at_status(NULL, kpath, NULL, &path_error);
     release_sleeplock(&fs_namespace_lock);
@@ -334,7 +335,7 @@ define_syscall(getcwd, char *buffer, usize size)
         return -EINVAL;
 
     const usize path_capacity = PAGE_SIZE / 2;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     char *path = kalloc(path_capacity);
     if (path == NULL) {
         release_sleeplock(&fs_namespace_lock);
@@ -476,7 +477,7 @@ define_syscall(statfs, const char *path, struct statfs *st)
         return path_result;
     if (!user_writeable(st, sizeof(*st)))
         return -EFAULT;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     int path_error = 0;
     Inode *ip = namei_at_status(NULL, kpath, NULL, &path_error);
     release_sleeplock(&fs_namespace_lock);
@@ -518,9 +519,11 @@ define_syscall(linkat, int olddirfd, const char *oldpath,
     if (flags & ~AT_SYMLINK_FOLLOW)
         return -EINVAL;
     char oldnamepath[256], newnamepath[256];
-    if (copy_path(oldpath, oldnamepath, sizeof(oldnamepath)) != 0 ||
-        copy_path(newpath, newnamepath, sizeof(newnamepath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(oldpath, oldnamepath, sizeof(oldnamepath));
+    if (path_result == 0)
+        path_result = copy_path(newpath, newnamepath, sizeof(newnamepath));
+    if (path_result != 0)
+        return path_result;
     int oldcheck = validate_at_dirfd(olddirfd, oldnamepath);
     if (oldcheck != 0)
         return oldcheck;
@@ -528,7 +531,7 @@ define_syscall(linkat, int olddirfd, const char *oldpath,
     if (newcheck != 0)
         return newcheck;
 
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     OpContext ctx;
     bcache.begin_op(&ctx);
     Inode *oldbase = at_base(olddirfd, oldnamepath);
@@ -604,9 +607,10 @@ static int rename_would_cycle(Inode *new_parent, usize source_no)
     Inode *cur = inodes.share(new_parent);
     if (cur == NULL)
         return -ENOMEM;
+    usize remaining = get_super_block()->num_inodes;
     inodes.lock(cur);
     while (cur->inode_no != ROOT_INODE_NO) {
-        if (cur->inode_no == source_no) {
+        if (remaining-- == 0 || cur->inode_no == source_no) {
             inodes.unlock(cur);
             inodes.put(NULL, cur);
             return 1;
@@ -638,9 +642,11 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
     if (block_device_failed())
         return -EIO;
     char oldnamepath[256], newnamepath[256];
-    if (copy_path(oldpath, oldnamepath, sizeof(oldnamepath)) != 0 ||
-        copy_path(newpath, newnamepath, sizeof(newnamepath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(oldpath, oldnamepath, sizeof(oldnamepath));
+    if (path_result == 0)
+        path_result = copy_path(newpath, newnamepath, sizeof(newnamepath));
+    if (path_result != 0)
+        return path_result;
     int oldcheck = validate_at_dirfd(olddirfd, oldnamepath);
     if (oldcheck != 0)
         return oldcheck;
@@ -648,25 +654,30 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
     if (newcheck != 0)
         return newcheck;
 
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     OpContext ctx;
     bcache.begin_op(&ctx);
     Inode *oldbase = at_base(olddirfd, oldnamepath);
     Inode *newbase = at_base(newdirfd, newnamepath);
     char oldname[FILE_NAME_MAX_LENGTH], newname[FILE_NAME_MAX_LENGTH];
-    Inode *old_dp = nameiparent_at(oldbase, oldnamepath, oldname, &ctx);
-    if (old_dp != NULL)
+    int result;
+    Inode *old_dp = nameiparent_at_status(oldbase, oldnamepath, oldname, &ctx,
+                                          &result);
+    Inode *new_dp = NULL;
+    if (old_dp != NULL) {
         inodes.unlock(old_dp);
-    Inode *new_dp = nameiparent_at(newbase, newnamepath, newname, &ctx);
-    if (new_dp != NULL)
-        inodes.unlock(new_dp);
-    int result = 0;
+        new_dp = nameiparent_at_status(newbase, newnamepath, newname, &ctx,
+                                       &result);
+        if (new_dp != NULL)
+            inodes.unlock(new_dp);
+    }
     Inode *src = NULL, *dst = NULL;
     bool old_locked = false, new_locked = false;
     bool src_locked = false, dst_locked = false;
-    if (old_dp == NULL || new_dp == NULL || bad_final_name(oldname) ||
-        bad_final_name(newname)) {
-        result = -ENOENT;
+    if (old_dp == NULL || new_dp == NULL)
+        goto rename_done;
+    if (bad_final_name(oldname) || bad_final_name(newname)) {
+        result = -EINVAL;
         goto rename_done;
     }
 
@@ -685,6 +696,11 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
     inodes.lock(src);
     src_locked = true;
     bool source_is_dir = src->entry.type == INODE_DIRECTORY;
+    if (!source_is_dir && (oldnamepath[strlen(oldnamepath) - 1] == '/' ||
+                           newnamepath[strlen(newnamepath) - 1] == '/')) {
+        result = -ENOTDIR;
+        goto rename_done;
+    }
     if (source_no == ROOT_INODE_NO) {
         result = -EBUSY;
         goto rename_done;
@@ -724,6 +740,11 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
         result = 0;
         goto rename_done;
     }
+    /* Moving a child onto its own parent would reacquire a held lock. */
+    if (dest_no == old_dp->inode_no || dest_no == new_dp->inode_no) {
+        result = source_is_dir ? -ENOTEMPTY : -EISDIR;
+        goto rename_done;
+    }
     inodes.lock(src);
     src_locked = true;
     if (dest_no != 0) {
@@ -749,10 +770,18 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
             goto rename_done;
         }
     }
-    if (src->entry.type == INODE_DIRECTORY && old_dp != new_dp &&
-        new_dp->entry.num_links == (u16)-1) {
-        result = -EMLINK;
-        goto rename_done;
+    /* Check the existing slot before publishing either directory change. */
+    DirEntry dotdot;
+    if (source_is_dir && old_dp != new_dp) {
+        if (dst == NULL && new_dp->entry.num_links == (u16)-1) {
+            result = -EMLINK;
+            goto rename_done;
+        }
+        if (inodes.read(src, (u8 *)&dotdot, sizeof(DirEntry), sizeof(dotdot)) !=
+                sizeof(dotdot) || dotdot.inode_no != old_dp->inode_no) {
+            result = -EIO;
+            goto rename_done;
+        }
     }
 
     if (dest_no != 0) {
@@ -799,12 +828,6 @@ define_syscall(renameat, int olddirfd, const char *oldpath,
     if (old_dp != new_dp || dest_no != 0)
         inodes.remove(&ctx, old_dp, old_index);
     if (src->entry.type == INODE_DIRECTORY && old_dp != new_dp) {
-        DirEntry dotdot;
-        if (inodes.read(src, (u8 *)&dotdot, sizeof(DirEntry), sizeof(dotdot)) !=
-            sizeof(dotdot)) {
-            result = -EIO;
-            goto rename_done;
-        }
         dotdot.inode_no = new_dp->inode_no;
         if (inodes.write(&ctx, src, (u8 *)&dotdot, sizeof(DirEntry),
                          sizeof(dotdot)) != sizeof(dotdot)) {
@@ -822,10 +845,16 @@ rename_done:
         inodes.unlock(dst);
     if (src_locked)
         inodes.unlock(src);
-    if (old_locked)
-        inodes.unlock(old_dp);
-    if (new_locked && new_dp != old_dp)
+    if (old_locked && new_locked && old_dp != new_dp &&
+        old_dp->inode_no < new_dp->inode_no) {
         inodes.unlock(new_dp);
+        inodes.unlock(old_dp);
+    } else {
+        if (old_locked)
+            inodes.unlock(old_dp);
+        if (new_locked && new_dp != old_dp)
+            inodes.unlock(new_dp);
+    }
     if (dst != NULL)
         inodes.put(&ctx, dst);
     if (src != NULL)
@@ -851,14 +880,17 @@ define_syscall(newfstatat, int dirfd, const char *path, struct stat *st,
                int flags)
 {
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0 || !user_writeable(st, sizeof(*st)))
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
+    if (!user_writeable(st, sizeof(*st)))
         return -EFAULT;
     if (flags & ~AT_SYMLINK_NOFOLLOW)
         return -EINVAL;
     int dirfd_result = validate_at_dirfd(dirfd, kpath);
     if (dirfd_result != 0)
         return dirfd_result;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     OpContext ctx;
     bcache.begin_op(&ctx);
     Inode *base = at_base(dirfd, kpath);
@@ -927,12 +959,13 @@ define_syscall(unlinkat, int fd, const char *path, int flag)
     if (flag & ~AT_REMOVEDIR)
         return -EINVAL;
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
     int dirfd_result = validate_at_dirfd(fd, kpath);
     if (dirfd_result != 0)
         return dirfd_result;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     Inode *base = at_base(fd, kpath);
     if (base == NULL && kpath[0] != '/' && fd != AT_FDCWD) {
         release_sleeplock(&fs_namespace_lock);
@@ -1145,8 +1178,9 @@ define_syscall(openat, int dirfd, const char *path, int omode)
     if ((omode & (O_CREAT | O_TRUNC)) && block_device_failed())
         return -EIO;
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
     int acc = omode & O_ACCMODE;
     if (acc > O_RDWR)
         return -EINVAL;
@@ -1178,7 +1212,7 @@ define_syscall(openat, int dirfd, const char *path, int omode)
         file_close(f);
         return -EMFILE;
     }
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
 
     OpContext ctx;
     bcache.begin_op(&ctx);
@@ -1272,12 +1306,13 @@ define_syscall(mkdirat, int dirfd, const char *path, int mode)
         return -EIO;
     (void)mode; /* The teaching filesystem does not persist permissions. */
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
     int dirfd_result = validate_at_dirfd(dirfd, kpath);
     if (dirfd_result != 0)
         return dirfd_result;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     OpContext ctx;
     bcache.begin_op(&ctx);
     Inode *base = at_base(dirfd, kpath);
@@ -1315,12 +1350,13 @@ define_syscall(mknodat, int dirfd, const char *path, mode_t mode, dev_t dev)
         return -EIO;
     (void)mode; /* Device major/minor fully describe this inode type. */
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0)
-        return -EFAULT;
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
     int dirfd_result = validate_at_dirfd(dirfd, kpath);
     if (dirfd_result != 0)
         return dirfd_result;
-    acquire_sleeplock(&fs_namespace_lock);
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     unsigned int ma = major(dev);
     unsigned int mi = minor(dev);
     OpContext ctx;
@@ -1356,16 +1392,19 @@ define_syscall(mknodat, int dirfd, const char *path, mode_t mode, dev_t dev)
 
 define_syscall(chdir, const char *path)
 {
-    if (!user_strlen(path, 256))
-        return -1;
-    acquire_sleeplock(&fs_namespace_lock);
+    char kpath[256];
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
+    unalertable_acquire_sleeplock(&fs_namespace_lock);
     OpContext ctx;
     bcache.begin_op(&ctx);
-    Inode *ip = namei(path, &ctx);
+    int error;
+    Inode *ip = namei_at_status(NULL, kpath, &ctx, &error);
     if (ip == NULL) {
         bcache.end_op(&ctx);
         release_sleeplock(&fs_namespace_lock);
-        return -ENOENT;
+        return error;
     }
     if (ip->entry.type != INODE_DIRECTORY) {
         inodes.unlock(ip);

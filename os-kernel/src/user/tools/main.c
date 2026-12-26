@@ -321,6 +321,12 @@ int main(int argc, char **argv)
         argc--;
     }
 
+    if (argc != 1 && (!strcmp(name, "ps") || !strcmp(name, "free") ||
+                      !strcmp(name, "vmstat") || !strcmp(name, "df") ||
+                      !strcmp(name, "iostat") || !strcmp(name, "pwd"))) {
+        fprintf(stderr, "usage: %s\n", name);
+        return 2;
+    }
     if (strcmp(name, "ps") == 0)
         return tool_ps();
     if (strcmp(name, "kill") == 0)

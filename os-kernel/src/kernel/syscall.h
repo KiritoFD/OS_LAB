@@ -18,13 +18,15 @@ void init_syscall();
             &init_##name;                                                 \
     static void init_##name()
 
+/* External linkage makes duplicate handlers a link error instead of
+ * letting early-init order silently choose the implementation. */
 #define define_syscall(name, ...)                \
-    static u64 sys_##name(__VA_ARGS__);          \
+    u64 sys_##name(__VA_ARGS__);                 \
     define_early_init(__syscall_##name)          \
     {                                            \
         syscall_table[SYS_##name] = &sys_##name; \
     }                                            \
-    static u64 sys_##name(__VA_ARGS__)
+    u64 sys_##name(__VA_ARGS__)
 
 bool user_readable(const void *start, usize size);
 bool user_writeable(const void *start, usize size);

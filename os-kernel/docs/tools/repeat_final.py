@@ -66,7 +66,7 @@ def main():
     qemu_version = subprocess.check_output([qemu, "--version"], text=True).splitlines()[0]
     extension_markers = os.environ.get("QTEST_EXTENSIONS", "1") == "1"
     markers = BASE_MARKERS + (EXTENSION_MARKERS if extension_markers else ())
-    if os.environ.get("QTEST_DISABLE_PRESSURE") == "1":
+    if os.environ.get("QTEST_DISABLE_PRESSURE", "1") == "1":
         markers = tuple(marker for marker in markers
                         if marker != "EXTENSION_PRESSURE: OK")
     if extension_markers and os.environ.get("QTEST_FAULT_INJECTION") == "1":

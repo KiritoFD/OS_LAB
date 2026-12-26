@@ -758,8 +758,10 @@ static Inode* namex_status(Inode* base, const char* path, bool nameiparent,
         ip = inodes.share(base);
     else
         ip = inodes.share(thisproc()->cwd);
-    if (ip == NULL)
+    if (ip == NULL) {
+        *error = -ENOMEM;
         return NULL;
+    }
     inodes.lock(ip);
     if (ip->entry.num_links == 0) {
         inodes.unlock(ip);
@@ -853,6 +855,11 @@ Inode* namei_at_status(Inode* base, const char* path, OpContext* ctx,
 
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx) {
     return namex(base, path, true, name, ctx);
+}
+
+Inode* nameiparent_at_status(Inode* base, const char* path, char* name,
+                             OpContext* ctx, int *error) {
+    return namex_status(base, path, true, name, ctx, error);
 }
 
 /**

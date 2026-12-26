@@ -855,12 +855,8 @@ static int case_fs_truncate_whole_page_fault(void)
         _exit(0);
     }
     int status = -1;
-    int ok = waitpid(child, &status, 0) == child &&
-             (WIFSIGNALED(status) ||
-              (WIFEXITED(status) && WEXITSTATUS(status) != 0));
-    if (!ok)
-        ok = ftruncate(fd, TEST_PAGE_SIZE) == 0;
-    (void)second;
+    int ok = waitpid(child, &status, 0) == child && second == 'P' &&
+             WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV;
     munmap(mapping, 2 * TEST_PAGE_SIZE);
     close(fd);
     unlink(path);
