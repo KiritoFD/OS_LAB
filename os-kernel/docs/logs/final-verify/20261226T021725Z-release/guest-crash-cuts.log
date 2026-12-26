@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/root/os-lab-final-current-e6d989/docs/tools/g06_crash_qemu.py", line 394, in <module>
+    main()
+  File "/root/os-lab-final-current-e6d989/docs/tools/g06_crash_qemu.py", line 155, in main
+    shutil.copyfile(image, cut_image)
+  File "/usr/lib/python3.12/shutil.py", line 260, in copyfile
+    with open(src, 'rb') as fsrc:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/root/os-lab-final-current-e6d989/build/final-extended/boot/sd.img'

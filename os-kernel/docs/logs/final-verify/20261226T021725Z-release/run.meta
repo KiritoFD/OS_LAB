@@ -1,0 +1,37 @@
+PROFILE=release
+COMMIT=090e1397b0210027670999cdefda0aa267b0ad05
+BASE_COMMIT=090e1397b0210027670999cdefda0aa267b0ad05
+CPUS=4
+DATE_UTC=20261226T021725Z
+STAGE_START name=delivery-audit command=python3 /root/os-lab-final-current-e6d989/scripts/audit.py 
+STAGE_RESULT name=delivery-audit status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/delivery-audit.log
+STAGE_START name=upstream-compare command=python3 /root/os-lab-final-current-e6d989/docs/tools/compare_upstream.py 
+STAGE_RESULT name=upstream-compare status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/upstream-compare.log
+STAGE_START name=harness-negative command=python3 /root/os-lab-final-current-e6d989/docs/tools/qtest_harness_selftest.py 
+STAGE_RESULT name=harness-negative status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/harness-negative.log
+STAGE_START name=image-capacity command=python3 /root/os-lab-final-current-e6d989/docs/tools/image_capacity_test.py 
+STAGE_RESULT name=image-capacity status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/image-capacity.log
+STAGE_START name=coverage-registry command=python3 -m json.tool /root/os-lab-final-current-e6d989/docs/tools/final-test-cases.json 
+STAGE_RESULT name=coverage-registry status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/coverage-registry.log
+STAGE_START name=official-full command=/root/os-lab-final-current-e6d989/scripts/verify.sh 
+STAGE_RESULT name=official-full status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/official-full.log
+STAGE_START name=host-fault-configure command=cmake -S /root/os-lab-final-current-e6d989/src/fs/test -B /root/os-lab-final-current-e6d989/build/verify-host -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ 
+STAGE_RESULT name=host-fault-configure status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-fault-configure.log
+STAGE_START name=host-fault-build command=cmake --build /root/os-lab-final-current-e6d989/build/verify-host --target cache_test inode_test cache_crash_test -j4 
+STAGE_RESULT name=host-fault-build status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-fault-build.log
+STAGE_START name=host-cache-test command=stdbuf -oL /root/os-lab-final-current-e6d989/build/verify-host/cache_test 
+STAGE_RESULT name=host-cache-test status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-cache-test.log
+STAGE_START name=host-inode-test command=stdbuf -oL /root/os-lab-final-current-e6d989/build/verify-host/inode_test 
+STAGE_RESULT name=host-inode-test status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-inode-test.log
+STAGE_START name=host-crash-injection command=/root/os-lab-final-current-e6d989/build/verify-host/cache_crash_test 
+STAGE_RESULT name=host-crash-injection status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-crash-injection.log
+STAGE_START name=host-mock-evidence command=python3 /root/os-lab-final-current-e6d989/docs/tools/verify_mock_evidence.py /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-cache-test.log /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-inode-test.log /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-crash-injection.log 
+STAGE_RESULT name=host-mock-evidence status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/host-mock-evidence.log
+STAGE_START name=extended-configure command=cmake -S /root/os-lab-final-current-e6d989 -B /root/os-lab-final-current-e6d989/build/final-extended -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON -DOS_LAB_FAULT_INJECTION=ON 
+STAGE_RESULT name=extended-configure status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/extended-configure.log
+STAGE_START name=extended-libc command=cmake --build /root/os-lab-final-current-e6d989/build/final-extended --target libc -j4 
+STAGE_RESULT name=extended-libc status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/extended-libc.log
+STAGE_START name=extended-image command=cmake --build /root/os-lab-final-current-e6d989/build/final-extended --target image -j4 
+STAGE_RESULT name=extended-image status=PASS log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/extended-image.log
+STAGE_START name=guest-crash-cuts command=python3 /root/os-lab-final-current-e6d989/docs/tools/g06_crash_qemu.py --build /root/os-lab-final-current-e6d989/build/final-extended --output-dir /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/guest-crash-cuts --cuts 10 --cpus 1 
+STAGE_RESULT name=guest-crash-cuts status=FAIL exit=1 log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021725Z-release/guest-crash-cuts.log

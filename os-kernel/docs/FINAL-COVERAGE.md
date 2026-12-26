@@ -5,7 +5,7 @@ Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires c
 ## Historical release-commit guest evidence
 
 The following evidence is inherited from an earlier candidate and is not a
-pass claim for the current `1dd94e0` release profile.
+pass claim for the pending current-source release profile.
 
 Commit `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426` was built in native WSL with
 separate official and 4096-block extended images. The exact logs are under
@@ -73,7 +73,7 @@ historical rows below remain useful source/test coverage references.
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Exact `1dd94e0` release rerun, indirect-boundary/empty-directory overwrite rename cases, and full BA evidence matrix remain pending |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Exact current-source release rerun, indirect-boundary/empty-directory overwrite rename cases, and full BA evidence matrix remain pending |
 | BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `a49e258` run `docs/logs/final-verify/20261225T144353Z-quick/` passes VM markers, V2 stats, the `msync`-only reboot check and allocation experiment; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. Worst-case shared-writeback budget evidence and remaining rubric cases are pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
@@ -81,7 +81,7 @@ historical rows below remain useful source/test coverage references.
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact-source release run on `1dd94e0cc850660fbbb5a036801ec39344e9d479` is pending. The prior `eb171b0` run passed through crash cuts and stopped at an `-O0` performance-baseline startup failure; the stable `-O1` baseline has now passed a full extended QEMU smoke and one A/B pair. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | Exact-source release run on `090e1397b0210027670999cdefda0aa267b0ad05` is pending; this adds the Host Mock weak VirtIO stub over kernel/guest source `1dd94e0`. The prior `eb171b0` run stopped at an `-O0` performance-baseline startup failure; the stable `-O1` baseline has passed an extended QEMU smoke and one A/B pair. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

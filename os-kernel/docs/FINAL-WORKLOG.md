@@ -1,7 +1,14 @@
 # LabFinal G00–G11 Worklog
 
-## Current committed release candidate — `1dd94e0`
+## Current release candidate — `final/vm-release`
 
+- The latest exact candidate commit is `02ec85b6bde27c65ccf192088e78b6f90f07790c`.
+  It includes the Host Mock weak VirtIO stub so `file_io_test` can use its own
+  strong stub, ANSI-safe evidence-marker checking, and isolated release build
+  directories.
+- Rebuilt Host Mock targets `cache_test`, `inode_test`, `cache_crash_test`,
+  `inode_clear_test`, `file_io_test`, `file_table_test` and `file_table_bench`
+  successfully after that fix.
 - Commit `1dd94e0cc850660fbbb5a036801ec39344e9d479` includes shared VM/FS
   synchronization, precise path errors, a stable `-O1` performance baseline,
   the on-disk `u32` inode block list, and a bounded static pool for VirtIO
@@ -19,6 +26,19 @@
   `bash scripts/verify-final.sh --profile release --runs 30 --reuse-runs 10
   --duration-seconds 7200`. Its G00–G11 result remains pending until raw stage
   logs are preserved and reviewed.
+- Release-verifier commit `02ec85b6bde27c65ccf192088e78b6f90f07790c`
+  normalizes ANSI escape sequences before checking retained test markers and
+  places extended/performance builds under `build-final-release/`, outside the
+  official verifier's clean-build directory. The exact release rerun is pending.
+- Release profile on `1dd94e0` stopped at the Host Mock build because the
+  shared `virtio_blk_rw` stub collided with `file_io_test`'s strong test stub.
+  The Host Mock stub is now weak; the official Host FS/Mock targets including
+  `file_io_test` rebuild successfully. Exact release rerun is pending.
+- A later `090e139` release attempt exposed a stale colored Lab5 marker in the
+  audit; after ANSI normalization it passed the audit. Another `090e139` attempt
+  passed official gates and Host Mock but failed opening the extended image at
+  the first crash-cut stage. `02ec85b` contains fixes for both verifier issues;
+  the exact current-source release profile remains pending.
 
 ## BA6 rename crash-cut evidence — December 26, 2026
 
@@ -28,7 +48,7 @@
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
 - The student report and interim PDF describe the `1dd94e0` source changes and
   pending exact-release status; PDF SHA-256 is
-  `463edd729f49b735fb6f9d7bf4aeaf3570105ee1a854f0a4877aed08f91c226e`. Regenerate
+  `118e396ee13011832df901e34126b5b2bf70a03da69fe7af9e3ef838d0149ebf`. Regenerate
   the artifact hash after the final release record is updated.
 
 ## Exact release verification — December 24, 2026

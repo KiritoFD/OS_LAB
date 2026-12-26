@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-The current committed source is `1dd94e0cc850660fbbb5a036801ec39344e9d479`. Earlier `a49e258` and `eb171b0` guest evidence below is historical; the namespace create/unlink/link/truncate cuts passed at `eb171b0` and await an exact `1dd94e0` rerun. The full current release profile is pending after an `-O0` performance-baseline startup failure was corrected to use a stable `-O1` baseline.
+The current kernel/guest source is `1dd94e0cc850660fbbb5a036801ec39344e9d479`; current release source commit `090e1397b0210027670999cdefda0aa267b0ad05` adds the Host Mock weak VirtIO stub override. Earlier `a49e258` and `eb171b0` guest evidence below is historical; namespace create/unlink/link/truncate cuts passed at `eb171b0` and await an exact current-source rerun. The full release profile is pending after an `-O0` performance-baseline startup failure was corrected to use a stable `-O1` baseline.
 
 ## Bonus A — Unix filesystem
 
@@ -16,7 +16,7 @@ Static rename transaction accounting gives a seven-distinct-home-block upper bou
 |---|---|---|
 | BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` and course markers | PASS for registered QEMU case set |
 | BA3 | `fsync/fdatasync` sync the shared-page registry and commit through the teaching block-device model; registered `fs-shared-fsync-inode` and `fs-shared-fsync-enospc` cases | PASS for registered cases; exact release rerun pending |
-| BA6 crash injection | Earlier exact candidate `5bffd4d` rename logs plus historical `docs/logs/final-verify/eb171b0-namespace/` | IN PROGRESS: namespace operations pass at `eb171b0` (6/8/6/6 writes; 2/3/2/2 distinct home blocks); exact `1dd94e0` rerun is pending. Earlier directory-move and regular-file-replacement cuts pass. Indirect-boundary and empty-directory-overwrite rename cases remain open |
+| BA6 crash injection | Earlier exact candidate `5bffd4d` rename logs plus historical `docs/logs/final-verify/eb171b0-namespace/` | IN PROGRESS: namespace operations pass at `eb171b0` (6/8/6/6 writes; 2/3/2/2 distinct home blocks); exact `090e139` release rerun is pending. Earlier directory-move and regular-file-replacement cuts pass. Indirect-boundary and empty-directory-overwrite rename cases remain open |
 | BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases |
 
 ## Bonus B — VM mapping
