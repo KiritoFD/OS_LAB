@@ -419,12 +419,13 @@ static void arm_sched_timer()
 void sched_before_return()
 {
     int cpu = cpuid();
-    if (!resched_pending[cpu]) {
+    Proc *this = thisproc();
+    /* A device IRQ can make work runnable just before idle's WFI. Check
+     * after EOI rather than waiting a whole timer quantum for each completion. */
+    if (!resched_pending[cpu] && !this->idle)
         return;
-    }
     resched_pending[cpu] = false;
 
-    Proc *this = thisproc();
     if (proc_is_killed(this) || this->state != RUNNING) {
         return;
     }
@@ -433,6 +434,10 @@ void sched_before_return()
      * between the check above and sched(). As usual, sched() releases the
      * lock on both the switch-away and the resume paths. */
     acquire_sched_lock();
+    if (this->idle && _empty_list(&run_queue)) {
+        release_sched_lock();
+        return;
+    }
     sched(RUNNABLE);
 }
 

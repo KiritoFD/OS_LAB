@@ -12,10 +12,7 @@ typedef struct {
     u8 data[BSIZE];
     u32 block_no;
 
-    /* Driver completion protocol (Lab 4): the IRQ handler marks the request
-     * done, copies the device status here and posts `sem`; virtio_blk_rw
-     * sleeps on `sem` until `done` is observed. */
-    volatile bool done;
+    /* The IRQ publishes dev_status before posting the completion token. */
     volatile u8 dev_status;
     Semaphore sem;
 } Buf;

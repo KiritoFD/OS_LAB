@@ -61,6 +61,7 @@ typedef struct Proc {
     enum procstate state;
     u64 magic; /* canary: catches use-after-free of the Proc struct */
     Semaphore childexit;
+    WaitData sem_wait;
     ListNode children;
     ListNode ptnode;
     ListNode sleep_node;

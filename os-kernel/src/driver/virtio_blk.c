@@ -153,8 +153,6 @@ int virtio_blk_rw(Buf *b)
 
     disk.virtq.info[d0].buf = b;
     disk.virtq.info[d0].status = VIRTIO_BLK_S_OK;
-    disk.virtq.info[d0].done = 0;
-    b->done = 0;
     b->dev_status = VIRTIO_BLK_S_OK;
 
     arch_fence();
@@ -166,20 +164,11 @@ int virtio_blk_rw(Buf *b)
     else
         __atomic_add_fetch(&write_request_count, 1, __ATOMIC_RELAXED);
 
-    /* LAB 4 TODO 1: sleep until the completion interrupt marks the request
-     * done. disk.lk is RELEASED above so the handler can take it; the
-     * semaphore carries the "request finished" notification, and waiting
-     * being interrupted does NOT imply completion, hence the loop on
-     * b->done. */
     release_spinlock(&disk.lk);
-    /* Once submitted, the device still DMA-reads the request and buffer.
-     * Finish this bounded I/O even if kill is pending; returning early could
-     * let the caller recycle storage still in flight. */
-    while (!b->done)
-        unalertable_wait_sem(&b->sem);
+    /* Exactly one IRQ posts per request. Even if it completed immediately,
+     * consume the token before the caller can reinitialize b->sem. */
+    unalertable_wait_sem(&b->sem);
 
-    /* Done: the handler copied the device status into the Buf before
-     * posting, and the descriptors were freed there as well. */
     if (b->dev_status != VIRTIO_BLK_S_OK) {
         printk("[virtio] blk %d io error status=%d\n", b->block_no,
                b->dev_status);
@@ -221,8 +210,6 @@ static void virtio_blk_intr()
         /* Publish the result into the caller-owned Buf BEFORE waking it:
          * info[id] may be reused as soon as we post free_slots below. */
         b->dev_status = disk.virtq.info[id].status;
-        b->done = 1;
-        disk.virtq.info[id].done = 1;
 
         free_desc(&disk.virtq, (u16)id);
         disk.virtq.last_used_idx++;

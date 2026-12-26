@@ -101,7 +101,6 @@ struct virtq {
 
     struct {
         volatile u8 status;
-        volatile u8 done;
         void *buf; /* the waiting Buf; the IRQ posts its semaphore */
         /* The request header lives here, NOT on the caller's stack: the
          * caller sleeps while the device DMA-reads it. */

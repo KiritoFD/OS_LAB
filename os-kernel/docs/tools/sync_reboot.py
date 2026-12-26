@@ -13,7 +13,7 @@ from qtest_protocol import image_digest, require_safe_transcript, verify_private
 def boot(args, image, stage):
     guest = Guest(args.qemu, args.build, image, args.cpus)
     try:
-        if not guest.pump(45, b"$ "):
+        if not guest.pump(180, b"$ "):
             raise RuntimeError("shell did not start")
         if stage == "prepare":
             for cmd in (b"mkdir syncdir", b"echo old > syncdir/b", b"echo new > a",

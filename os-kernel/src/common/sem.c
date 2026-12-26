@@ -1,5 +1,4 @@
 #include <common/sem.h>
-#include <kernel/mem.h>
 #include <kernel/sched.h>
 #include <common/list.h>
 
@@ -53,13 +52,11 @@ bool _wait_sem(Semaphore *sem, bool alertable)
         release_spinlock(&sem->lock);
         return true;
     }
-    WaitData *wait = kalloc(sizeof(WaitData));
-    if (wait == NULL) {
-        sem->val++;
-        release_spinlock(&sem->lock);
-        return false;
-    }
-    wait->proc = thisproc();
+    /* A sleeping process can be on only one semaphore queue. Its own slot
+     * survives the context switch, including waits during allocation failure. */
+    Proc *proc = thisproc();
+    WaitData *wait = &proc->sem_wait;
+    wait->proc = proc;
     wait->up = false;
     _insert_into_list(&sem->sleeplist, &wait->slnode);
     acquire_sched_lock();
@@ -71,9 +68,8 @@ bool _wait_sem(Semaphore *sem, bool alertable)
         ASSERT(++sem->val <= 0);
         _detach_from_list(&wait->slnode);
     }
-    release_spinlock(&sem->lock);
     bool ret = wait->up;
-    kfree(wait);
+    release_spinlock(&sem->lock);
     return ret;
 }
 
