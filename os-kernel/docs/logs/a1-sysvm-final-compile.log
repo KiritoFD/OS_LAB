@@ -1,0 +1,4 @@
+ninja: Entering directory `/tmp/os-lab-final-vm/build-a1'
+[0/2] Re-checking globbed directories...
+[1/2] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[2/2] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o

@@ -1,0 +1,11 @@
+{
+  "cut": 5,
+  "operation": "write",
+  "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+  "reached": true,
+  "ordinal": 5,
+  "block": 2,
+  "recovery": "crashtest crash-recover\r\nG06_RECOVER result=NEW\r\nG06_STAGE open=3 errno=0\r\nG06_STAGE postwrite=OK\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+  "image_sha256_after": "e77ff23affb9a9a14912a82a30a5c9b97c9387b341ad6e3d2f3be6bfef434135"
+}

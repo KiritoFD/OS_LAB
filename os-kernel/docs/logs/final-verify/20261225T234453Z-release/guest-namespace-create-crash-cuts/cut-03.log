@@ -1,0 +1,11 @@
+{
+  "cut": 3,
+  "operation": "namespace-create",
+  "image_sha256_before": "475f74b00e01c7a6fccc80fdcf150799f04b6d64d6141dc034889f0eee5f2a51",
+  "reached": true,
+  "ordinal": 3,
+  "block": 2,
+  "recovery": "crashtest namespace-recover create\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+  "image_sha256_after": "38d6220b56d3eed1df5910cb6ec044c7656f2f3af74f76e59f522b4233c774d9"
+}

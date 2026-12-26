@@ -75,4 +75,6 @@ typedef struct {
 } LogHeader;
 
 // mkfs only
-#define FSSIZE 1000 // Size of file system in blocks
+#ifndef FSSIZE
+#define FSSIZE 1000 // Size of the course filesystem image in blocks
+#endif

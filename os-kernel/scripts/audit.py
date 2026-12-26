@@ -33,6 +33,43 @@ REQUIRED = [
     "docs/reliability-final-races.md",
     "scripts/setup-wsl.sh", "scripts/build.sh", "scripts/run.sh", "scripts/verify.sh",
     "docs/tools/repeat_final.py",
+    "docs/FINAL-BASELINE.md", "docs/FINAL-M1-LAB2-REPRO.md",
+    "docs/tools/compare_upstream.py",
+    "docs/tools/qtest_protocol.py", "docs/tools/qtest_harness_selftest.py",
+    "docs/tools/image_capacity_test.py",
+    "docs/tools/verify_mock_evidence.py",
+    "docs/tools/final-test-cases.json", "docs/tools/upstream/README.md",
+    "docs/logs/final-verify/image-capacity-tests.log",
+    "docs/logs/final-verify/fresh-clone-host.log",
+    *[f"docs/logs/final-verify/binary-image-capacity/{name}"
+      for name in ("run.meta", "configure.log", "libc.log", "user-bin.log",
+                   "official-capacity.log", "extended-capacity.log")],
+    *[f"docs/logs/final-verify/20261222T190916Z-quick/{name}"
+      for name in ("run.meta", "delivery-audit.log", "upstream-compare.log",
+                   "harness-negative.log", "image-capacity.log",
+                   "coverage-registry.log", "extended-configure.log",
+                   "extended-libc.log", "extended-image.log", "qemu-blocked.log")],
+    *[f"docs/logs/final-verify/current-extension-build-final/{name}"
+      for name in ("run.meta", "audit.log", "upstream.log", "harness.log",
+                   "capacity.log", "configure.log", "libc.log", "finaltests.log",
+                   "finaltests-latest.log", "logs.sha256")],
+    "docs/tools/upstream/final/src/user/usertests/main.c",
+    "docs/tools/upstream/final/src/user/mmaptest/main.c",
+    "docs/tools/upstream/final/src/user/CMakeLists.txt",
+    "docs/tools/upstream/final/boot/CMakeLists.txt",
+    "docs/tools/upstream/manifest.json", "docs/FINAL-TEST-PRESERVATION.md",
+    "src/user/finaltests/main.c", "scripts/verify-final.sh",
+    "scripts/pressure_qemu.py",
+    "docs/logs/final-baseline-c977f51.log",
+    "docs/logs/final-baseline-build-c977f51.log",
+    "docs/logs/final-verify/image-capacity-tests.log",
+    *[f"docs/logs/final-verify/host-mock-base/{name}"
+      for name in ("run.meta", "configure.log", "build.log", "cache_test.log",
+                   "inode_test.log", "cache_crash_test.log", "mock-verification.log",
+                   "logs.sha256")],
+    *[f"docs/logs/final-verify/m1-lab2-rebuilt-424388f5cfc745c48b6e0021b5f43003/{name}"
+      for name in ("source.meta", "image-build.log", "image.sha256", "serial.log",
+                   "serial.raw.bin", "driver.meta.json")],
     "src/main.c", "src/start.S", "src/linker.ld", "boot/generate-image.py",
     "src/fs/cache.c", "src/fs/cache.h", "src/fs/bench/cache_bench.cpp",
     "src/fs/bench/cache_crash_test.cpp", "src/fs/bench/cache_alloc_bench.cpp",
@@ -186,6 +223,10 @@ for name in REQUIRED:
 executable_required = [
     "scripts/setup-wsl.sh", "scripts/build.sh", "scripts/run.sh",
     "scripts/verify.sh", "docs/tools/verify_all.sh", "docs/tools/repeat_final.py",
+    "scripts/verify-final.sh", "scripts/pressure_qemu.py",
+    "docs/tools/compare_upstream.py",
+    "docs/tools/qtest_harness_selftest.py", "docs/tools/image_capacity_test.py",
+    "docs/tools/verify_mock_evidence.py",
     "scripts/inode_index_ab.sh", "scripts/inode_alloc_scan_ab.sh",
     "scripts/cache_alloc_scan_ab.sh", "scripts/cache_alloc_scan_repeat.sh",
     "scripts/inode_write_ab.sh", "scripts/inode_write_repeat.sh",
@@ -641,7 +682,8 @@ markers = {
         "VIRTIO_REG_INTERRUPT_STATUS = 0x0"],
     "docs/logs/final-uart-race-evidence.log": [
         "t$ cat qt-io.txt", "exec tcat failed"],
-    "docs/logs/lab5-cache-test.log": ["(info) OK: 23 tests passed."],
+    "docs/logs/lab5-cache-test.log": [
+        "(info) OK: 14 non-pressure tests passed; parallel tests not run."],
     "docs/logs/lab6-inode-test.log": [
         f'(info) "{case}" passed.' for case in
         ("init", "alloc", "sync", "touch", "share", "small_file", "large_file", "dir")
@@ -665,6 +707,7 @@ for name, required in markers.items():
     if preflight and name in stale_final_logs:
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
+    text = re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]", "", text)
     if name == "docs/logs/lab6-inode-test.log" and ("(error)" in text or "(fatal)" in text):
         errors.append("inode_test emitted error/fatal output")
     for marker in required:

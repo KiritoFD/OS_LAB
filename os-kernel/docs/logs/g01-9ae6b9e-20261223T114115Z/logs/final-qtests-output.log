@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-g01-9ae6b9e-retry-20261223T114115Z/os-kernel/build/qtest-1squms6v.img image_sha256=1959b3deba5181ba99d0b86b77ea15e0e4c6ca6a0f66760ac52542af368adf86 commit=9ae6b9e
+QTEST_RUN_META persistent_run=0

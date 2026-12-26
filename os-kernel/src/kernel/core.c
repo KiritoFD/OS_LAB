@@ -53,23 +53,25 @@ NO_RETURN void idle_entry()
  * sleeping virtio_blk_rw() is legal here (unlike the early init code). */
 static void parse_mbr()
 {
-    Buf b;
-    b.flags = 0;
-    b.block_no = 0;
-    virtio_blk_rw(&b);
+    Buf *b = virtio_buf_alloc();
+    b->flags = 0;
+    b->block_no = 0;
+    virtio_blk_rw(b);
 
-    if (b.data[0x1FE] != 0x55 || b.data[0x1FF] != 0xAA) {
-        printk("[mbr] signature missing: %x %x\n", b.data[0x1FE],
-               b.data[0x1FF]);
+    if (b->data[0x1FE] != 0x55 || b->data[0x1FF] != 0xAA) {
+        printk("[mbr] signature missing: %x %x\n", b->data[0x1FE],
+               b->data[0x1FF]);
+        virtio_buf_free(b);
         PANIC();
     }
-    u8 *e = &b.data[0x1CE]; /* partition entry 2 */
+    u8 *e = &b->data[0x1CE]; /* partition entry 2 */
     fs_partition_lba = e[0x8] | (e[0x9] << 8) | (e[0xa] << 16) |
                        ((u32)e[0xb] << 24);
     fs_partition_sectors = e[0xc] | (e[0xd] << 8) | (e[0xe] << 16) |
                            ((u32)e[0xf] << 24);
     printk("[mbr] partition 2: lba=%u sectors=%u (%uMB)\n", fs_partition_lba,
            fs_partition_sectors, fs_partition_sectors * 512 >> 20);
+    virtio_buf_free(b);
 }
 
 NO_RETURN void kernel_entry()

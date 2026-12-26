@@ -1,0 +1,9 @@
+COMMIT=eb171b0e2540bc7adcc8abb8ab2d5ddbff98ce4e
+CPUS=1
+QEMU_IMAGE=4096-block extended image
+OPERATIONS=namespace-create namespace-unlink namespace-link namespace-truncate
+COMMAND=python3 docs/tools/g06_crash_qemu.py --operation=<operation> --cuts 20 --cpus 1
+RESULT=create writes=6 distinct_home_blocks=2 budget=10
+RESULT=unlink writes=8 distinct_home_blocks=3 budget=10
+RESULT=link writes=6 distinct_home_blocks=2 budget=10
+RESULT=truncate writes=6 distinct_home_blocks=2 budget=10

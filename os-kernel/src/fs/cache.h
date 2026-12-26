@@ -3,6 +3,7 @@
 #include <common/sem.h>
 #include <fs/block_device.h>
 #include <fs/defines.h>
+#include <common/os_stats.h>
 
 /**
     @brief maximum number of distinct blocks that one atomic operation can hold.
@@ -236,9 +237,7 @@ typedef struct {
         @throw panic if there is no free block on disk.
      */
     usize (*alloc)(OpContext *ctx);
-
-    /* Recoverable allocation for file growth. Returns (usize)-1 on ENOSPC;
-     * the original Lab5 alloc() contract still panics on exhaustion. */
+    /* Fallible counterpart for user-reachable allocations; zero means ENOSPC. */
     usize (*try_alloc)(OpContext *ctx);
 
     /**
@@ -268,8 +267,12 @@ typedef struct {
         @param block_nos array of block numbers to free.
         @param count number of entries in `block_nos`.
      */
-    void (*free_many)(OpContext *ctx, const usize *block_nos, usize count);
+    void (*free_many)(OpContext *ctx, const u32 *block_nos, usize count);
 } BlockCache;
+
+#ifdef OS_LAB_FAULT_INJECTION
+void cache_crash_cut_arm(int write_ordinal);
+#endif
 
 /**
     @brief the global block cache instance.
@@ -290,8 +293,5 @@ extern BlockCache bcache;
     @note You may want to put it into `*_init` method groups.
  */
 void init_bcache(const SuperBlock *sblock, const BlockDevice *device);
-
-/* Mount after log replay, before the first transaction. Queries return the
- * free data blocks and usable inode slots of one completed checkpoint. */
-void init_space_accounting(void);
-bool cache_free_space(usize *blocks, usize *inodes);
+void cache_stats_fill(struct os_stats_v1 *stats);
+void cache_abort_device_error(void);

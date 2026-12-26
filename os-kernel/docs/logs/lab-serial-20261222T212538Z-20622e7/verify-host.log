@@ -1,0 +1,656 @@
+Toolchain OK. Next: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/scripts/build.sh
+-- The C compiler identification is GNU 14.3.0
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done (2.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/2] cd /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build && /usr/bin/cmake -E env CROSS_COMPILE=aarch64-linux-gnu- /usr/bin/cmake -E chdir /tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl ./configure --target=aarch64
+checking for C compiler... aarch64-linux-gnu-gcc
+checking whether C compiler works... yes
+checking whether compiler accepts -Werror=unknown-warning-option... no
+checking whether compiler accepts -Werror=unused-command-line-argument... no
+checking whether compiler accepts -Werror=ignored-optimization-argument... no
+checking whether linker accepts -Werror=unknown-warning-option... no
+checking whether linker accepts -Werror=unused-command-line-argument... no
+checking for C compiler family... gcc
+checking for toolchain wrapper to build... gcc
+checking target system type... aarch64
+checking whether compiler accepts -std=c99... yes
+checking whether compiler accepts -nostdinc... yes
+checking whether compiler accepts -ffreestanding... yes
+checking whether compiler accepts -fexcess-precision=standard... yes
+checking whether compiler accepts -frounding-math... yes
+checking whether compiler accepts -fno-strict-aliasing... yes
+checking whether compiler needs attribute((may_alias)) suppression... no
+checking whether compiler accepts -Wa,--noexecstack... yes
+checking whether compiler accepts -fno-stack-protector... yes
+checking whether compiler accepts -fno-tree-loop-distribute-patterns... yes
+checking whether we should preprocess assembly to add debugging information... no
+checking for optimization settings... using defaults
+checking whether compiler accepts -Os... yes
+components to be optimized for speed: internal malloc string
+checking whether compiler accepts -pipe... yes
+checking whether compiler accepts -fomit-frame-pointer... yes
+checking whether compiler accepts -fno-unwind-tables... yes
+checking whether compiler accepts -fno-asynchronous-unwind-tables... yes
+checking whether compiler accepts -ffunction-sections... yes
+checking whether compiler accepts -fdata-sections... yes
+checking whether compiler accepts -Wno-pointer-to-int-cast... yes
+checking whether compiler accepts -Werror=implicit-function-declaration... yes
+checking whether compiler accepts -Werror=implicit-int... yes
+checking whether compiler accepts -Werror=pointer-sign... yes
+checking whether compiler accepts -Werror=pointer-arith... yes
+checking whether compiler accepts -Werror=int-conversion... yes
+checking whether compiler accepts -Werror=incompatible-pointer-types... yes
+checking whether compiler accepts -Werror=discarded-qualifiers... yes
+checking whether compiler accepts -Werror=discarded-array-qualifiers... yes
+checking whether compiler accepts -Waddress... yes
+checking whether compiler accepts -Warray-bounds... yes
+checking whether compiler accepts -Wchar-subscripts... yes
+checking whether compiler accepts -Wduplicate-decl-specifier... yes
+checking whether compiler accepts -Winit-self... yes
+checking whether compiler accepts -Wreturn-type... yes
+checking whether compiler accepts -Wsequence-point... yes
+checking whether compiler accepts -Wstrict-aliasing... yes
+checking whether compiler accepts -Wunused-function... yes
+checking whether compiler accepts -Wunused-label... yes
+checking whether compiler accepts -Wunused-variable... yes
+checking preprocessor condition __PIC__... true
+checking whether linker accepts -Wl,--sort-section,alignment... yes
+checking whether linker accepts -Wl,--sort-common... yes
+checking whether linker accepts -Wl,--gc-sections... yes
+checking whether linker accepts -Wl,--hash-style=both... yes
+checking whether linker accepts -Wl,--no-undefined... yes
+checking whether linker accepts -Wl,--exclude-libs=ALL... yes
+checking whether linker accepts -Wl,--dynamic-list=./dynamic.list... yes
+checking whether linker accepts -lgcc... yes
+checking whether linker accepts -lgcc_eh... yes
+using compiler runtime libraries: -lgcc -lgcc_eh
+checking preprocessor condition __AARCH64EB__... false
+checking whether compiler's long double definition matches float.h... yes
+checking preprocessor condition __FAST_MATH__... false
+creating config.mak... done
+[2/2] cd /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build && make -C /tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl -j12 && sed -e "s|[[:cntrl:]]\$||" -e "s|/usr/local/musl|/tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl|g" /tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl/lib/musl-gcc.specs > /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/musl-gcc.specs
+make: Entering directory '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl'
+sh tools/musl-gcc.specs.sh "/usr/local/musl/include" "/usr/local/musl/lib" "/lib/ld-musl-aarch64.so.1" > lib/musl-gcc.specs
+printf '#!/bin/sh\nexec "${REALGCC:-aarch64-linux-gnu-gcc}" "$@" -specs "%s/musl-gcc.specs"\n' "/usr/local/musl/lib" > obj/musl-gcc
+chmod +x obj/musl-gcc
+make: Leaving directory '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/musl'
+[0/2] Re-checking globbed directories...
+[1/84] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/84] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/84] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/84] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[5/84] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[6/84] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/84] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/84] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[9/84] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[10/84] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[11/84] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[12/84] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[13/84] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/84] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/84] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[16/84] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[17/84] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[18/84] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[19/84] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[20/84] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[21/84] Linking C static library src/aarch64/libaarch64.a
+[22/84] Linking C static library src/common/libcommon.a
+[23/84] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[24/84] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[25/84] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/84] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[27/84] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[28/84] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[29/84] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[30/84] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[31/84] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[32/84] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[33/84] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[34/84] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[35/84] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[36/84] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[37/84] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[38/84] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[39/84] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[40/84] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[41/84] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[42/84] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
+[43/84] Linking ASM static library src/user/libuser.a
+[44/84] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
+[45/84] Linking C static library src/driver/libdriver.a
+[46/84] Linking C static library src/kernel/libkernelx.a
+[47/84] Building C object src/user/CMakeFiles/envcheck.dir/envcheck/main.c.o
+[48/84] Building C object src/user/CMakeFiles/init.dir/init/main.c.o
+[49/84] Linking C executable src/user/cat
+[50/84] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
+[51/84] Linking C executable src/user/echo
+[52/84] Linking C executable src/user/envcheck
+[53/84] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
+[54/84] Linking C executable src/user/init
+[55/84] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[56/84] Building C object src/user/CMakeFiles/usertests.dir/usertests/main.c.o
+[57/84] Linking C executable src/user/ls
+[58/84] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
+[59/84] Linking C executable src/user/mkdir
+[60/84] Linking C executable src/user/sh
+[61/84] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[62/84] Linking C executable src/user/usertests
+[63/84] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
+[64/84] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[65/84] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[66/84] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[67/84] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[68/84] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[69/84] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[70/84] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[71/84] Linking C executable src/user/mkfs
+[72/84] Linking C static library src/test/libtest.a
+[73/84] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[74/84] Linking C executable src/user/mmaptest
+[75/84] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[76/84] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[77/84] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[78/84] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[79/84] Linking C static library src/fs/libfs.a
+[80/84] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+[81/84] Generating kernel8.img
+[82/84] Generating kernel8.hdr
+[83/84] Generating kernel8.asm
+[84/84] Generating sd.img
+1+0 records in
+1+0 records out
+512 bytes copied, 3.8831e-05 s, 13.2 MB/s
+mkfs.fat 4.2 (2021-01-31)
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/init bytes=13728 data_blocks=27
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/envcheck bytes=9576 data_blocks=19
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/cat bytes=34632 data_blocks=68
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/sh bytes=46704 data_blocks=92
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/echo bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/ls bytes=34392 data_blocks=68
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkfs bytes=42600 data_blocks=84
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkdir bytes=30056 data_blocks=59
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/usertests bytes=54632 data_blocks=107
+image_capacity_file name=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mmaptest bytes=54648 data_blocks=107
+image_capacity: files=10 data_blocks=699 indirect_blocks=10 root_blocks=1 root_indirect=0 required=710 available=908 free=198 total=1000
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 908 total 1000
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/init' -> 'init'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/envcheck' -> 'envcheck'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/cat' -> 'cat'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/sh' -> 'sh'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/echo' -> 'echo'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/ls' -> 'ls'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkfs' -> 'mkfs'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkdir' -> 'mkdir'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/usertests' -> 'usertests'
+input: '/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mmaptest' -> 'mmaptest'
+balloc: first 802 blocks have been allocated
+balloc: write bitmap block at sector 91
+1+0 records in
+1+0 records out
+512 bytes copied, 3.3884e-05 s, 15.1 MB/s
+Checking that no-one is using this disk right now ... OK
+
+Disk /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Created a new DOS (MBR) disklabel with disk identifier 0x47536d01.
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0x47536d01
+
+Device                                                              Boot  Start    End Sectors Size Id Type
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+131072+0 records in
+131072+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 0.234259 s, 286 MB/s
+1000+0 records in
+1000+0 records out
+512000 bytes (512 kB, 500 KiB) copied, 0.00153658 s, 333 MB/s
+> dd if=/dev/zero of=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/kernel8.img ::kernel8.img;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img config.txt ::config.txt;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img start.elf ::start.elf;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img start4cd.elf ::start4cd.elf;
+> cc  ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/init /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/envcheck /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/cat /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/sh /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/echo /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/ls /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkfs /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkdir /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/usertests /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mmaptest 
+> /tmp/mkfs-host /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/fs.img /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/init /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/envcheck /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/cat /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/sh /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/echo /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/ls /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkfs /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mkdir /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/usertests /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/src/user/mmaptest 
+> dd if=/dev/zero of=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img
+> dd if=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/boot.img of=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img seek=2048 conv=notrunc
+> dd if=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/fs.img of=/tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img seek=133120 conv=notrunc
+Image: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build/boot/sd.img
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/60] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[5/60] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[6/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/60] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[10/60] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[11/60] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[12/60] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[13/60] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/60] Linking C static library src/aarch64/libaarch64.a
+[15/60] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[16/60] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/60] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/60] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/60] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/60] Linking C static library src/common/libcommon.a
+[21/60] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[22/60] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/60] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[24/60] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[25/60] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/60] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/60] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[28/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[29/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[30/60] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[31/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[32/60] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[33/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[34/60] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[35/60] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[36/60] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[37/60] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[38/60] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[39/60] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[40/60] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[41/60] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[42/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[43/60] Linking ASM static library src/user/libuser.a
+[44/60] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[45/60] Linking C static library src/driver/libdriver.a
+[46/60] Linking C static library src/kernel/libkernelx.a
+[47/60] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[48/60] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[49/60] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[50/60] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[51/60] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[52/60] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[53/60] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[54/60] Linking C static library src/test/libtest.a
+[55/60] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[56/60] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[57/60] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[58/60] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[59/60] Linking C static library src/fs/libfs.a
+[60/60] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab1-gate-run1.log: PASS
+Total: 3665447
+Usage: 1185
+lab1-gate-run2.log: PASS
+Total: 3665447
+Usage: 1185
+lab1-gate-run3.log: PASS
+Total: 3665447
+Usage: 1188
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/60] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/60] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/60] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[10/60] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[11/60] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/60] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/60] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/60] Linking C static library src/aarch64/libaarch64.a
+[15/60] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[16/60] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/60] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/60] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/60] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/60] Linking C static library src/common/libcommon.a
+[21/60] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[22/60] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[23/60] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[24/60] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[25/60] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/60] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[27/60] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[28/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[29/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[30/60] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[31/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[32/60] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[33/60] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[34/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[35/60] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[36/60] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[37/60] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[38/60] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[39/60] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[40/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[41/60] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[42/60] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[43/60] Linking ASM static library src/user/libuser.a
+[44/60] Linking C static library src/kernel/libkernelx.a
+[45/60] Linking C static library src/driver/libdriver.a
+[46/60] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[47/60] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[48/60] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[49/60] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[50/60] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[51/60] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[52/60] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[53/60] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[54/60] Linking C static library src/test/libtest.a
+[55/60] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[56/60] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[57/60] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[58/60] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[59/60] Linking C static library src/fs/libfs.a
+[60/60] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab2-gate-run1.log: PASS
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/build
+[0/2] Re-checking globbed directories...
+[1/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/60] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/60] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/60] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/60] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[9/60] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/60] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[11/60] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[12/60] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[13/60] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/60] Linking C static library src/aarch64/libaarch64.a
+[15/60] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[16/60] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[17/60] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[18/60] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[19/60] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[20/60] Linking C static library src/common/libcommon.a
+[21/60] Building C object src/kernel/CMakeFiles/kernelx.dir/ipc.c.o
+[22/60] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[23/60] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[24/60] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[25/60] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[26/60] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[27/60] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[28/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[29/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+[30/60] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[31/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+[32/60] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[33/60] Building C object src/driver/CMakeFiles/driver.dir/interrupt.c.o
+[34/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysvm.c.o
+[35/60] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[36/60] Building C object src/driver/CMakeFiles/driver.dir/timer.c.o
+[37/60] Building C object src/driver/CMakeFiles/driver.dir/uart.c.o
+[38/60] Building ASM object src/user/CMakeFiles/user.dir/init.S.o
+[39/60] Building ASM object src/user/CMakeFiles/user.dir/loop.S.o
+[40/60] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[41/60] Building C object src/driver/CMakeFiles/driver.dir/virtio_blk.c.o
+[42/60] Building C object src/test/CMakeFiles/test.dir/io_test.c.o
+[43/60] Linking ASM static library src/user/libuser.a
+[44/60] Linking C static library src/kernel/libkernelx.a
+[45/60] Linking C static library src/driver/libdriver.a
+[46/60] Building C object src/test/CMakeFiles/test.dir/kalloc_test.c.o
+[47/60] Building C object src/test/CMakeFiles/test.dir/rand.c.o
+[48/60] Building C object src/test/CMakeFiles/test.dir/proc_test.c.o
+[49/60] Building C object src/test/CMakeFiles/test.dir/rbtree_test.c.o
+[50/60] Building C object src/fs/CMakeFiles/fs.dir/block_device.c.o
+[51/60] Building C object src/test/CMakeFiles/test.dir/slab_select_test.c.o
+[52/60] Building C object src/test/CMakeFiles/test.dir/user_proc_test.c.o
+[53/60] Building C object src/fs/CMakeFiles/fs.dir/fs.c.o
+[54/60] Linking C static library src/test/libtest.a
+[55/60] Building C object src/fs/CMakeFiles/fs.dir/file.c.o
+[56/60] Building C object src/fs/CMakeFiles/fs.dir/cache.c.o
+[57/60] Building C object src/fs/CMakeFiles/fs.dir/pipe.c.o
+[58/60] Building C object src/fs/CMakeFiles/fs.dir/inode.c.o
+[59/60] Linking C static library src/fs/libfs.a
+[60/60] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+lab3-gate-run1.log: PASS
+Runtime:
+CPU 0: 64827
+CPU 1: 64759
+CPU 2: 64007
+CPU 3: 64327
+Proc 0: 12204
+Proc 1: 12097
+Proc 2: 12149
+Proc 3: 11531
+Proc 4: 12320
+Proc 5: 12346
+Proc 6: 12240
+Proc 7: 11599
+Proc 8: 11415
+Proc 9: 11484
+Proc 10: 11606
+Proc 11: 11591
+Proc 12: 11608
+Proc 13: 11561
+Proc 14: 11349
+Proc 15: 11509
+Proc 16: 11624
+Proc 17: 11601
+Proc 18: 11508
+Proc 19: 11441
+Proc 20: 11642
+Proc 21: 11495
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+
+-- The C compiler identification is GNU 14.3.0
+-- The CXX compiler identification is GNU 14.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (2.7s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/build
+[  5%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/block_device.c.o
+[ 10%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/cache.c.o
+[ 15%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/file.c.o
+[ 20%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/fs.c.o
+[ 25%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/inode.c.o
+[ 30%] Building C object CMakeFiles/fs.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/pipe.c.o
+In file included from /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscall.h:2,
+                 from /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/pipe.c:4:
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:9:9: warning: "SYS_brk" redefined
+    9 | #define SYS_brk 214
+      |         ^~~~~~~
+In file included from /usr/include/x86_64-linux-gnu/sys/syscall.h:29,
+                 from /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:3:
+/usr/include/x86_64-linux-gnu/bits/syscall.h:135:10: note: this is the location of the previous definition
+  135 | # define SYS_brk __NR_brk
+      |          ^~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:10:9: warning: "SYS_mprotect" redefined
+   10 | #define SYS_mprotect 226
+      |         ^~~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:1003:10: note: this is the location of the previous definition
+ 1003 | # define SYS_mprotect __NR_mprotect
+      |          ^~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:11:9: warning: "SYS_getpid" redefined
+   11 | #define SYS_getpid 172
+      |         ^~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:627:10: note: this is the location of the previous definition
+  627 | # define SYS_getpid __NR_getpid
+      |          ^~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:12:9: warning: "SYS_getppid" redefined
+   12 | #define SYS_getppid 173
+      |         ^~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:635:10: note: this is the location of the previous definition
+  635 | # define SYS_getppid __NR_getppid
+      |          ^~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:13:9: warning: "SYS_kill" redefined
+   13 | #define SYS_kill 129
+      |         ^~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:831:10: note: this is the location of the previous definition
+  831 | # define SYS_kill __NR_kill
+      |          ^~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:14:9: warning: "SYS_nanosleep" redefined
+   14 | #define SYS_nanosleep 101
+      |         ^~~~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:1087:10: note: this is the location of the previous definition
+ 1087 | # define SYS_nanosleep __NR_nanosleep
+      |          ^~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:15:9: warning: "SYS_clock_nanosleep" redefined
+   15 | #define SYS_clock_nanosleep 115
+      |         ^~~~~~~~~~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:203:10: note: this is the location of the previous definition
+  203 | # define SYS_clock_nanosleep __NR_clock_nanosleep
+      |          ^~~~~~~~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:17:9: warning: "SYS_clone" redefined
+   17 | #define SYS_clone 220
+      |         ^~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:219:10: note: this is the location of the previous definition
+  219 | # define SYS_clone __NR_clone
+      |          ^~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:21:9: warning: "SYS_exit" redefined
+   21 | #define SYS_exit 93
+      |         ^~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:335:10: note: this is the location of the previous definition
+  335 | # define SYS_exit __NR_exit
+      |          ^~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:22:9: warning: "SYS_execve" redefined
+   22 | #define SYS_execve 221
+      |         ^~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:327:10: note: this is the location of the previous definition
+  327 | # define SYS_execve __NR_execve
+      |          ^~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:25:9: warning: "SYS_ioctl" redefined
+   25 | #define SYS_ioctl 29
+      |         ^~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:787:10: note: this is the location of the previous definition
+  787 | # define SYS_ioctl __NR_ioctl
+      |          ^~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:26:9: warning: "SYS_dup3" redefined
+   26 | #define SYS_dup3 24
+      |         ^~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:275:10: note: this is the location of the previous definition
+  275 | # define SYS_dup3 __NR_dup3
+      |          ^~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:28:9: warning: "SYS_wait4" redefined
+   28 | #define SYS_wait4 260
+      |         ^~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:2567:10: note: this is the location of the previous definition
+ 2567 | # define SYS_wait4 __NR_wait4
+      |          ^~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:29:9: warning: "SYS_exit_group" redefined
+   29 | #define SYS_exit_group 94
+      |         ^~~~~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:339:10: note: this is the location of the previous definition
+  339 | # define SYS_exit_group __NR_exit_group
+      |          ^~~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/../../kernel/syscallno.h:30:9: warning: "SYS_unlinkat" redefined
+   30 | #define SYS_unlinkat 35
+      |         ^~~~~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/syscall.h:2495:10: note: this is the location of the previous definition
+ 2495 | # define SYS_unlinkat __NR_unlinkat
+      |          ^~~~~~~~~~~~
+[ 35%] Building C object CMakeFiles/fs.dir/instrument.c.o
+[ 40%] Linking C static library libfs.a
+[ 40%] Built target fs
+[ 45%] Building CXX object CMakeFiles/mock.dir/mock/arena.cpp.o
+[ 50%] Building CXX object CMakeFiles/mock.dir/mock/list.cpp.o
+[ 55%] Building CXX object CMakeFiles/mock.dir/mock/lock.cpp.o
+In file included from /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/map.hpp:7,
+                 from /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/lock.cpp:2:
+In function ‘void backtrace()’,
+    inlined from ‘Value& Map<Key, Value>::operator[](const Key&) [with Key = void*; Value = {anonymous}::Mutex]’ at /tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/map.hpp:34:22:
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/../exception.hpp:12:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   12 |     printf("1\n%p\n", __builtin_return_address(1));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/../exception.hpp:13:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   13 |     printf("2\n%p\n", __builtin_return_address(2));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/../exception.hpp:14:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   14 |     printf("3\n%p\n", __builtin_return_address(3));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/test/mock/../exception.hpp:15:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   15 |     printf("4\n%p\n", __builtin_return_address(4));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 60%] Building CXX object CMakeFiles/mock.dir/mock/lock_config.cpp.o
+[ 65%] Building CXX object CMakeFiles/mock.dir/mock/panic.cpp.o
+[ 70%] Building CXX object CMakeFiles/mock.dir/mock/printk.cpp.o
+[ 75%] Building CXX object CMakeFiles/mock.dir/mock/proc.cpp.o
+[ 80%] Building CXX object CMakeFiles/mock.dir/mock/rc.cpp.o
+[ 85%] Building CXX object CMakeFiles/mock.dir/mock/yield.cpp.o
+[ 90%] Linking CXX static library libmock.a
+[ 90%] Built target mock
+[ 95%] Building CXX object CMakeFiles/cache_test.dir/cache_test.cpp.o
+[100%] Linking CXX executable cache_test
+[100%] Built target cache_test
+[ 36%] Built target fs
+[ 81%] Built target mock
+[ 86%] Building CXX object CMakeFiles/file_table_test.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/bench/file_table_test.cpp.o
+[ 90%] Building CXX object CMakeFiles/file_table_test.dir/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/bench/file_table_stubs.cpp.o
+[ 95%] Building CXX object CMakeFiles/file_table_test.dir/mock/proc.cpp.o
+[100%] Linking CXX executable file_table_test
+/usr/bin/ld: libfs.a(file.c.o): in function `file_read_inode':
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/file.c:197:(.text+0x2ec): undefined reference to `copyout_prepared'
+/usr/bin/ld: libfs.a(file.c.o): in function `file_write_inode':
+/tmp/os-lab-labserial-20261222T212538Z/os-kernel/src/fs/file.c:282:(.text+0x8b7): undefined reference to `copyin_prepared'
+collect2: error: ld returned 1 exit status
+gmake[3]: *** [CMakeFiles/file_table_test.dir/build.make:131: file_table_test] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:838: CMakeFiles/file_table_test.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:845: CMakeFiles/file_table_test.dir/rule] Error 2
+gmake: *** [Makefile:463: file_table_test] Error 2

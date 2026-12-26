@@ -7,6 +7,7 @@
 #include <fs/inode.h>
 #include <sys/stat.h>
 #include <common/list.h>
+#include <common/os_stats.h>
 
 // maximum number of open files in the whole system.
 #define NFILE 65536
@@ -21,9 +22,11 @@ typedef struct file {
     int ref;
     // whether the file is readable or writable.
     bool readable, writable;
-    // Shared status flags include O_SYNC/O_DSYNC; each write transaction is
-    // checkpointed before return by this filesystem's existing I/O path.
+    // shared open-file status flags (access mode, O_APPEND, O_NONBLOCK).
     int flags;
+    // Serializes this OFD's offset and mutable status flags. Never acquired
+    // under an inode/cache lock.
+    SleepLock lock;
     // corresponding underlying object for the file.
     union {
         struct pipe* pipe;
@@ -103,13 +106,7 @@ int file_stat(struct file* f, struct stat* st);
     @return isize the number of bytes actually read. -1 on error.
  */
 isize file_read(struct file* f, char* addr, isize n);
-
-/* Explicit byte positions never consume the shared open-file cursor. */
-isize file_pread(File *f, char *addr, isize n, usize offset);
-isize file_pwrite(File *f, char *addr, isize n, usize offset);
-
-/* Emit Linux dirent64 records into a prevalidated user buffer for a directory. */
-isize file_getdents64(File *f, char *buffer, usize count);
+isize file_pread(struct file* f, char* addr, isize n, u64 offset);
 
 /**
     @brief write the content of `f` with range [f->off, f->off + n).
@@ -119,3 +116,5 @@ isize file_getdents64(File *f, char *buffer, usize count);
     @return isize the number of bytes actually written. -1 on error.
 */
 isize file_write(struct file* f, char* addr, isize n);
+isize file_pwrite(struct file* f, char* addr, isize n, u64 offset);
+void file_stats_fill(struct os_stats_v1 *stats);

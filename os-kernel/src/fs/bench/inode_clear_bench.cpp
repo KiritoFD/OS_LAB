@@ -70,7 +70,7 @@ void counted_free(OpContext *ctx, usize block_no)
     bcache.free(ctx, block_no);
 }
 
-void counted_free_many(OpContext *ctx, const usize *block_nos, usize count)
+void counted_free_many(OpContext *ctx, const u32 *block_nos, usize count)
 {
     free_many_count++;
     bcache.free_many(ctx, block_nos, count);

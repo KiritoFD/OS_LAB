@@ -1,11 +1,11 @@
 #include <errno.h>
 #include <common/string.h>
 #include <fs/inode.h>
-#include <kernel/console.h>
 #include <kernel/mem.h>
 #include <kernel/printk.h>
 #include <kernel/proc.h>
 #include <kernel/sched.h>
+#include <common/os_stats.h>
 
 /**
     @brief the private reference to the super block.
@@ -42,6 +42,8 @@ static usize inode_bucket(usize inode_no) {
  * cache->acquire() holds the table block's sleep lock across the check and
  * claim, so concurrent allocators cannot select the same entry. */
 static usize alloc_hint;
+static u64 cached_inode_count;
+static u64 free_inode_count;
 
 static void inode_allocation_hint_lower(usize inode_no) {
     usize hint = __atomic_load_n(&alloc_hint, __ATOMIC_RELAXED);
@@ -69,28 +71,12 @@ static INLINE InodeEntry* get_entry(Block* block, usize inode_no) {
     return ((InodeEntry*)block->data) + (inode_no % INODE_PER_BLOCK);
 }
 
-InodeType inode_type(usize inode_no) {
-    if (!inode_no || inode_no >= sblock->num_inodes)
-        return INODE_INVALID;
-    /* The directory lock pins the name. Consult the cached inode table so
-     * listing '.' or '..' never recursively locks this inode or its parent. */
-    Block* b = cache->acquire(to_block_no(inode_no));
-    InodeType type = get_entry(b, inode_no)->type;
-    cache->release(b);
-    return type;
-}
-
 // return address array in indirect block.
 static INLINE u32* get_addrs(Block* block) {
     return ((IndirectBlock*)block->data)->addrs;
 }
 
 static void inode_sync(OpContext* ctx, Inode* inode, bool do_write);
-static usize inode_map(OpContext* ctx,
-                       Inode* inode,
-                       usize offset,
-                       bool* modified,
-                       Block** retained_indirect);
 
 // initialize inode tree.
 void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
@@ -99,11 +85,27 @@ void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
     for (usize i = 0; i < INODE_BUCKETS; i++)
         init_list_node(&inode_buckets[i]);
     alloc_hint = _sblock->num_inodes;
+    cached_inode_count = 0;
+    free_inode_count = 0;
     sblock = _sblock;
     cache = _cache;
 
+    for (usize ino = 1; ino < sblock->num_inodes;) {
+        usize block_no = to_block_no(ino);
+        Block *block = cache->acquire(block_no);
+        usize block_end = MIN(sblock->num_inodes,
+                              (ino / INODE_PER_BLOCK + 1) * INODE_PER_BLOCK);
+        while (ino < block_end) {
+            if (get_entry(block, ino)->type == INODE_INVALID)
+                free_inode_count++;
+            ino++;
+        }
+        cache->release(block);
+    }
+
     if (ROOT_INODE_NO < sblock->num_inodes) {
         inodes.root = inodes.get(ROOT_INODE_NO);
+        ASSERT(inodes.root != NULL);
         inodes.lock(inodes.root);
         inodes.unlock(inodes.root);
     } else
@@ -113,8 +115,7 @@ void init_inodes(const SuperBlock* _sblock, const BlockCache* _cache) {
 // see `inode.h`.
 static void init_inode(Inode* inode) {
     init_sleeplock(&inode->lock);
-    init_sleeplock(&inode->io_lock);
-    inode->writeback_error = 0;
+    init_sleeplock(&inode->write_lock);
     init_rc(&inode->rc);
     init_list_node(&inode->node);
     init_list_node(&inode->hash_node);
@@ -123,10 +124,9 @@ static void init_inode(Inode* inode) {
 }
 
 // see `inode.h`.
-usize inode_try_alloc(OpContext* ctx, InodeType type) {
-    ASSERT(type != INODE_INVALID);
-    if (ctx == NULL)
-        PANIC();
+static usize inode_alloc(OpContext* ctx, InodeType type) {
+    if (type == INODE_INVALID || ctx == NULL)
+        return 0;
 
     usize hint = __atomic_load_n(&alloc_hint, __ATOMIC_RELAXED);
     usize start = hint;
@@ -149,6 +149,7 @@ usize inode_try_alloc(OpContext* ctx, InodeType type) {
                 entry->type = type;
                 cache->sync(ctx, b);
                 cache->release(b);
+                __atomic_sub_fetch(&free_inode_count, 1, __ATOMIC_RELAXED);
                 inode_allocation_hint_advance(hint, start + 1);
                 return start;
             }
@@ -163,13 +164,6 @@ usize inode_try_alloc(OpContext* ctx, InodeType type) {
     }
 
     return 0;
-}
-
-/* Preserve the Lab 6 allocator contract for its existing callers. */
-static usize inode_alloc(OpContext* ctx, InodeType type) {
-    usize ino = inode_try_alloc(ctx, type);
-    ASSERT(ino != 0);
-    return ino;
 }
 
 // see `inode.h`.
@@ -209,12 +203,14 @@ static void inode_sync(OpContext* ctx, Inode* inode, bool do_write) {
 
 // see `inode.h`.
 static Inode* inode_get(usize inode_no) {
-    ASSERT(inode_no > 0);
-    ASSERT(inode_no < sblock->num_inodes);
+    if (inode_no == 0 || inode_no >= sblock->num_inodes)
+        return NULL;
 
     acquire_spinlock(&lock);
     Inode* inode = NULL;
     _for_in_list(node, &inode_buckets[inode_bucket(inode_no)]) {
+        if (node == &inode_buckets[inode_bucket(inode_no)])
+            continue;
         Inode* cur = container_of(node, Inode, hash_node);
         if (cur->inode_no == inode_no) {
             inode = cur;
@@ -226,13 +222,14 @@ static Inode* inode_get(usize inode_no) {
         inode = kalloc(sizeof(Inode));
         if (inode == NULL) {
             release_spinlock(&lock);
-            PANIC();
+            return NULL;
         }
         init_inode(inode);
         inode->inode_no = inode_no;
         _insert_into_list(&head, &inode->node);
         _insert_into_list(&inode_buckets[inode_bucket(inode_no)],
                           &inode->hash_node);
+        __atomic_add_fetch(&cached_inode_count, 1, __ATOMIC_RELAXED);
     }
     increment_rc(&inode->rc);
     release_spinlock(&lock);
@@ -242,7 +239,7 @@ static Inode* inode_get(usize inode_no) {
 // see `inode.h`.
 static void inode_clear(OpContext* ctx, Inode* inode) {
     InodeEntry* entry = &inode->entry;
-    usize blocks[INODE_MAX_BLOCKS + 1];
+    u32 blocks[INODE_MAX_BLOCKS + 1];
     usize num_blocks = 0;
 
     // Collect direct blocks and the indirect block itself.
@@ -272,108 +269,6 @@ static void inode_clear(OpContext* ctx, Inode* inode) {
     inode_sync(ctx, inode, true);
 }
 
-/* Clear bytes which already have a backing block. Unallocated holes are
- * already zero on read and need no block allocation for ftruncate growth. */
-static void inode_zero_existing(OpContext *ctx, Inode *inode,
-                                usize begin, usize end) {
-    if (begin >= end)
-        return;
-
-    Block *indirect = NULL;
-    while (begin < end) {
-        usize block_end = round_up(begin + 1, BLOCK_SIZE);
-        usize n = MIN(end, block_end) - begin;
-        usize block_no = inode_map(NULL, inode, begin, NULL, &indirect);
-        if (block_no != 0) {
-            Block *block = cache->acquire(block_no);
-            memset(block->data + begin % BLOCK_SIZE, 0, n);
-            cache->sync(ctx, block);
-            cache->release(block);
-        }
-        begin += n;
-    }
-    if (indirect != NULL)
-        cache->release(indirect);
-}
-
-/* Resize a regular or directory inode. The caller holds inode->lock and owns
- * ctx; only filesystem-owned directory cleanup uses the latter form. */
-static int inode_resize(OpContext *ctx, Inode *inode, usize size) {
-    if (inode->entry.type != INODE_REGULAR &&
-        inode->entry.type != INODE_DIRECTORY)
-        return -EINVAL;
-    if (size > INODE_MAX_BYTES)
-        return -EFBIG;
-
-    usize old_size = inode->entry.num_bytes;
-    if (size == old_size)
-        return 0;
-
-    if (size > old_size) {
-        /* A previous shrink may have left stale bytes in the retained tail. */
-        inode_zero_existing(ctx, inode, old_size,
-                            MIN(size, round_up(old_size, BLOCK_SIZE)));
-        inode->entry.num_bytes = size;
-        inode_sync(ctx, inode, true);
-        return 0;
-    }
-
-    /* Keep the block containing a non-aligned EOF, but never expose its old
-     * suffix after a later growth. */
-    if (size % BLOCK_SIZE != 0)
-        inode_zero_existing(ctx, inode, size,
-                            MIN(old_size, round_up(size, BLOCK_SIZE)));
-
-    usize keep_blocks = (size + BLOCK_SIZE - 1) / BLOCK_SIZE;
-    usize blocks[INODE_MAX_BLOCKS + 1];
-    usize num_blocks = 0;
-
-    for (usize i = keep_blocks; i < INODE_NUM_DIRECT; i++) {
-        if (inode->entry.addrs[i] != 0) {
-            blocks[num_blocks++] = inode->entry.addrs[i];
-            inode->entry.addrs[i] = 0;
-        }
-    }
-
-    if (inode->entry.indirect != 0) {
-        u32 indirect_no = inode->entry.indirect;
-        Block *indirect = cache->acquire(indirect_no);
-        u32 *addrs = get_addrs(indirect);
-        usize first = keep_blocks > INODE_NUM_DIRECT
-                          ? keep_blocks - INODE_NUM_DIRECT
-                          : 0;
-        bool changed = false;
-        for (usize i = first; i < INODE_NUM_INDIRECT; i++) {
-            if (addrs[i] != 0) {
-                blocks[num_blocks++] = addrs[i];
-                addrs[i] = 0;
-                changed = true;
-            }
-        }
-
-        bool retained = false;
-        if (keep_blocks > INODE_NUM_DIRECT) {
-            usize last = MIN(keep_blocks - INODE_NUM_DIRECT,
-                             (usize)INODE_NUM_INDIRECT);
-            for (usize i = 0; i < last; i++)
-                retained |= addrs[i] != 0;
-        }
-        if (keep_blocks <= INODE_NUM_DIRECT || !retained) {
-            inode->entry.indirect = 0;
-            blocks[num_blocks++] = indirect_no;
-        } else if (changed) {
-            cache->sync(ctx, indirect);
-        }
-        cache->release(indirect);
-    }
-
-    if (num_blocks != 0)
-        cache->free_many(ctx, blocks, num_blocks);
-    inode->entry.num_bytes = size;
-    inode_sync(ctx, inode, true);
-    return 0;
-}
-
 // see `inode.h`.
 static Inode* inode_share(Inode* inode) {
     increment_rc(&inode->rc);
@@ -389,6 +284,7 @@ static void inode_put(OpContext* ctx, Inode* inode) {
     }
     _detach_from_list(&inode->node);
     _detach_from_list(&inode->hash_node);
+    __atomic_sub_fetch(&cached_inode_count, 1, __ATOMIC_RELAXED);
     release_spinlock(&lock);
 
     // No in-memory references remain. Check on-disk link count.
@@ -400,6 +296,7 @@ static void inode_put(OpContext* ctx, Inode* inode) {
         inodes.clear(ctx, inode);
         inode->entry.type = INODE_INVALID;
         inode_sync(ctx, inode, true);
+        __atomic_add_fetch(&free_inode_count, 1, __ATOMIC_RELAXED);
         /* Publish only after the free is in the cache transaction. A racing
          * allocator either observes the old live entry or this lower hint. */
         inode_allocation_hint_lower(inode->inode_no);
@@ -409,17 +306,14 @@ static void inode_put(OpContext* ctx, Inode* inode) {
     kfree(inode);
 }
 
-/* Block zero is reserved. The standalone Lab6 cache supplies only alloc(). */
-static u32 alloc_file_block(OpContext* ctx) {
-    usize block = cache->try_alloc ? cache->try_alloc(ctx) : cache->alloc(ctx);
-    return block == (usize)-1 ? 0 : (u32)block;
-}
-
 /**
-    @brief map a file offset to a block, retaining indirect ownership.
+    @brief map a file offset to a block, optionally retaining indirect ownership.
 
-    The caller releases `*retained_indirect` after the transfer or directory
-    scan. This lets consecutive blocks reuse one mapping lock.
+    If `retained_indirect` is non-NULL, the caller owns the indirect block until
+    it releases `*retained_indirect`. This lets one multi-block read or write
+    reuse one mapping lock instead of acquiring the same block for every data
+    block. Passing NULL preserves the one-shot mapping behavior used by
+    directory scans.
  */
 static usize inode_map(OpContext* ctx,
                        Inode* inode,
@@ -432,53 +326,85 @@ static usize inode_map(OpContext* ctx,
     usize block_index = offset / BLOCK_SIZE;
     InodeEntry* entry = &inode->entry;
 
-    ASSERT(block_index < INODE_MAX_BLOCKS);
     if (block_index < INODE_NUM_DIRECT) {
-        if (ctx && !entry->addrs[block_index]) {
-            entry->addrs[block_index] = alloc_file_block(ctx);
+        if (entry->addrs[block_index] == 0) {
+            if (ctx == NULL)
+                return 0;
+            usize allocated = cache->try_alloc(ctx);
+            if (allocated == 0)
+                return 0;
+            entry->addrs[block_index] = (u32)allocated;
             if (modified)
-                *modified = entry->addrs[block_index] != 0;
+                *modified = true;
+            /* inode_write() coalesces all mapping and size changes into one
+             * metadata sync before the transaction ends. */
         }
         return entry->addrs[block_index];
     }
 
-    bool new_indirect = !entry->indirect;
-    if (new_indirect) {
-        if (!ctx)
-            return 0;
-        entry->indirect = alloc_file_block(ctx);
-        if (!entry->indirect)
-            return 0;
+    if (block_index < INODE_MAX_BLOCKS) {
+        usize indirect_index = block_index - INODE_NUM_DIRECT;
+        bool new_indirect = false;
+        if (entry->indirect == 0) {
+            if (ctx == NULL)
+                return 0;
+            usize allocated = cache->try_alloc(ctx);
+            if (allocated == 0)
+                return 0;
+            entry->indirect = (u32)allocated;
+            new_indirect = true;
+            if (modified)
+                *modified = true;
+            /* The indirect pointer and all data mappings are published by the
+             * single inode_write() metadata sync in the same transaction. */
+        }
+
+        Block* ib;
+        if (retained_indirect != NULL) {
+            if (*retained_indirect == NULL)
+                *retained_indirect = cache->acquire(entry->indirect);
+            ib = *retained_indirect;
+        } else {
+            ib = cache->acquire(entry->indirect);
+        }
+        u32* addrs = get_addrs(ib);
+        if (addrs[indirect_index] == 0) {
+            if (ctx == NULL) {
+                if (retained_indirect == NULL)
+                    cache->release(ib);
+                return 0;
+            }
+            usize allocated = cache->try_alloc(ctx);
+            if (allocated == 0) {
+                if (new_indirect) {
+                    usize indirect_no = entry->indirect;
+                    entry->indirect = 0;
+                    cache->release(ib);
+                    if (retained_indirect != NULL)
+                        *retained_indirect = NULL;
+                    cache->free(ctx, indirect_no);
+                } else if (retained_indirect == NULL) {
+                    cache->release(ib);
+                }
+                return 0;
+            }
+            addrs[indirect_index] = (u32)allocated;
+            if (modified)
+                *modified = true;
+            cache->sync(ctx, ib);
+        }
+        u32 result = addrs[indirect_index];
+        if (retained_indirect == NULL)
+            cache->release(ib);
+        return result;
     }
 
-    if (!*retained_indirect)
-        *retained_indirect = cache->acquire(entry->indirect);
-    Block* ib = *retained_indirect;
-    u32* slot = &get_addrs(ib)[block_index - INODE_NUM_DIRECT];
-    if (!ctx || *slot)
-        return *slot;
-
-    u32 block = alloc_file_block(ctx);
-    if (block) {
-        *slot = block;
-        cache->sync(ctx, ib);
-        if (modified)
-            *modified = new_indirect;
-    } else if (new_indirect) {
-        /* The last free block went to the index, not to data. */
-        cache->release(ib);
-        *retained_indirect = NULL;
-        cache->free(ctx, entry->indirect);
-        entry->indirect = 0;
-    }
-    return block;
+    return 0;
 }
 
 // see `inode.h`.
 static usize inode_read(Inode* inode, u8* dest, usize offset, usize count) {
     InodeEntry* entry = &inode->entry;
-    if (entry->type == INODE_DEVICE)
-        return entry->major == 1 ? console_read(inode, (char *)dest, count) : -ENODEV;
     /* Reading past EOF returns zero bytes (no underflow). */
     if (offset >= entry->num_bytes)
         return 0;
@@ -489,24 +415,101 @@ static usize inode_read(Inode* inode, u8* dest, usize offset, usize count) {
     Block* indirect = NULL;
     while (done < count) {
         usize pos = offset + done;
-        usize block_no = inode_map(NULL, inode, pos, NULL, &indirect);
+        usize block_no = 0;
+        if (pos < INODE_MAX_BYTES)
+            block_no = inode_map(NULL, inode, pos, NULL, &indirect);
         usize in_block = pos % BLOCK_SIZE;
         usize n = MIN(BLOCK_SIZE - in_block, count - done);
+
         if (block_no == 0) {
-            if (entry->type != INODE_REGULAR)
-                break;
-            /* A positioned write can leave whole blocks unallocated. */
             memset(dest + done, 0, n);
-        } else {
-            Block* b = cache->acquire(block_no);
-            memcpy(dest + done, b->data + in_block, n);
-            cache->release(b);
+            done += n;
+            continue;
         }
+
+        Block* b = cache->acquire(block_no);
+        memcpy(dest + done, b->data + in_block, n);
+        cache->release(b);
         done += n;
     }
     if (indirect != NULL)
         cache->release(indirect);
     return done;
+}
+
+/* Change file length without allocating blocks for the zero-filled extension.
+ * Shrink is one bounded transaction: clear the surviving tail, detach blocks,
+ * update the indirect block/bitmap and publish size together. */
+static int inode_truncate(OpContext *ctx, Inode *inode, usize size) {
+    if (ctx == NULL || inode->entry.type != INODE_REGULAR ||
+        size > INODE_MAX_BYTES)
+        return -1;
+
+    usize old_size = inode->entry.num_bytes;
+    if (size == old_size)
+        return 0;
+    if (size > old_size) {
+        inode->entry.num_bytes = size;
+        inode_sync(ctx, inode, true);
+        return 0;
+    }
+    if (size == 0) {
+        inode_clear(ctx, inode);
+        return 0;
+    }
+
+    if (size % BLOCK_SIZE != 0) {
+        usize block_no = inode_map(NULL, inode, size, NULL, NULL);
+        if (block_no != 0) {
+            Block *block = cache->acquire(block_no);
+            memset(block->data + size % BLOCK_SIZE, 0,
+                   BLOCK_SIZE - size % BLOCK_SIZE);
+            cache->sync(ctx, block);
+            cache->release(block);
+        }
+    }
+
+    usize keep_blocks = (size + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    u32 blocks[INODE_MAX_BLOCKS + 1];
+    usize count = 0;
+    for (usize i = keep_blocks; i < INODE_NUM_DIRECT; i++) {
+        if (inode->entry.addrs[i] != 0) {
+            blocks[count++] = inode->entry.addrs[i];
+            inode->entry.addrs[i] = 0;
+        }
+    }
+
+    if (inode->entry.indirect != 0) {
+        Block *indirect = cache->acquire(inode->entry.indirect);
+        u32 *addrs = get_addrs(indirect);
+        usize first = keep_blocks > INODE_NUM_DIRECT
+                          ? keep_blocks - INODE_NUM_DIRECT
+                          : 0;
+        bool changed = false;
+        bool empty = true;
+        for (usize i = 0; i < INODE_NUM_INDIRECT; i++) {
+            if (i >= first && addrs[i] != 0) {
+                blocks[count++] = addrs[i];
+                addrs[i] = 0;
+                changed = true;
+            }
+            if (addrs[i] != 0)
+                empty = false;
+        }
+        if (empty) {
+            blocks[count++] = inode->entry.indirect;
+            inode->entry.indirect = 0;
+        } else if (changed) {
+            cache->sync(ctx, indirect);
+        }
+        cache->release(indirect);
+    }
+
+    if (count != 0)
+        cache->free_many(ctx, blocks, count);
+    inode->entry.num_bytes = size;
+    inode_sync(ctx, inode, true);
+    return 0;
 }
 
 // see `inode.h`.
@@ -516,13 +519,8 @@ static usize inode_write(OpContext* ctx,
                          usize offset,
                          usize count) {
     InodeEntry* entry = &inode->entry;
-    if (entry->type == INODE_DEVICE)
-        return entry->major == 1 ? console_write(inode, (char *)src, count) : -ENODEV;
-    ASSERT(entry->type == INODE_REGULAR || offset <= entry->num_bytes);
-    if (!count || offset >= INODE_MAX_BYTES)
+    if (offset > INODE_MAX_BYTES || count > INODE_MAX_BYTES - offset)
         return 0;
-    count = MIN(count, INODE_MAX_BYTES - offset);
-
     usize done = 0;
     bool metadata_modified = false;
     Block* indirect = NULL;
@@ -547,9 +545,8 @@ static usize inode_write(OpContext* ctx,
      * the original indirect-block -> inode-table-block lock order. */
     if (indirect != NULL)
         cache->release(indirect);
-    usize end = offset + done;
-    if (done && end > entry->num_bytes) {
-        entry->num_bytes = end;
+    if (offset + done > entry->num_bytes) {
+        entry->num_bytes = offset + done;
         metadata_modified = true;
     }
     /* Data and indirect blocks already belong to this transaction. Publish
@@ -662,6 +659,18 @@ static usize inode_insert(OpContext* ctx,
     return index;
 }
 
+static void inode_discard_alloc(OpContext *ctx, usize inode_no) {
+    if (ctx == NULL || inode_no == 0 || inode_no >= sblock->num_inodes)
+        return;
+    Block *block = cache->acquire(to_block_no(inode_no));
+    InodeEntry *entry = get_entry(block, inode_no);
+    memset(entry, 0, sizeof(*entry));
+    cache->sync(ctx, block);
+    cache->release(block);
+    __atomic_add_fetch(&free_inode_count, 1, __ATOMIC_RELAXED);
+    inode_allocation_hint_lower(inode_no);
+}
+
 // see `inode.h`.
 static void inode_remove(OpContext* ctx, Inode* inode, usize index) {
     ASSERT(inode->entry.type == INODE_DIRECTORY);
@@ -677,27 +686,6 @@ static void inode_remove(OpContext* ctx, Inode* inode, usize index) {
 
     memset(&de, 0, sizeof(de));
     inode_write(ctx, inode, (u8*)&de, offset, sizeof(de));
-
-    /* Reclaim trailing directory blocks after a burst of create/unlink
-     * operations. Keep the mandatory '.' and '..' slots; interior holes are
-     * intentionally retained for cheap reuse by the next insertion. */
-    usize last = 2 * sizeof(de);
-    for (usize pos = 2 * sizeof(de); pos < inode->entry.num_bytes;
-         pos += sizeof(de)) {
-        DirEntry current;
-        if (inode_read(inode, (u8 *)&current, pos, sizeof(current)) !=
-            sizeof(current))
-            return;
-        if (current.inode_no != 0)
-            last = pos + sizeof(current);
-    }
-    /* Preserve the current block's visible slot range: the original directory
-     * ABI keeps deleted trailing slots addressable. Reclaim only whole empty
-     * blocks, which is enough to stop repeated create/unlink cycles from
-     * consuming the filesystem. */
-    usize retained_size = round_up(last, BLOCK_SIZE);
-    if (retained_size < inode->entry.num_bytes)
-        (void)inode_resize(ctx, inode, retained_size);
 }
 
 InodeTree inodes = {
@@ -707,15 +695,23 @@ InodeTree inodes = {
     .sync = inode_sync,
     .get = inode_get,
     .clear = inode_clear,
-    .resize = inode_resize,
     .share = inode_share,
     .put = inode_put,
     .read = inode_read,
     .write = inode_write,
+    .truncate = inode_truncate,
     .lookup = inode_lookup,
     .insert = inode_insert,
     .remove = inode_remove,
+    .discard_alloc = inode_discard_alloc,
 };
+
+void inode_stats_fill(struct os_stats_v1 *stats) {
+    stats->inodes_total = sblock->num_inodes - 1;
+    stats->inodes_free = __atomic_load_n(&free_inode_count, __ATOMIC_RELAXED);
+    stats->inodes_cached_live =
+        __atomic_load_n(&cached_inode_count, __ATOMIC_RELAXED);
+}
 
 /**
     @brief read the next path element from `path` into `name`.
@@ -747,14 +743,14 @@ static const char* skipelem(const char* path, char* name) {
 /**
     @brief look up and return the inode for `path`.
  */
-static int namex(Inode* base, const char* path, bool nameiparent, char* name,
-                 OpContext* ctx, Inode** result) {
+static Inode* namex_status(Inode* base, const char* path, bool nameiparent,
+                           char* name, OpContext* ctx, int *error) {
     Inode* ip;
     char namebuf[FILE_NAME_MAX_LENGTH];
-    *result = NULL;
-    int error = -ENOENT;
-    if (!*path)
-        return error;
+    *error = -ENOENT;
+    if (*path == 0)
+        return NULL;
+    bool trailing_slash = path[strlen(path) - 1] == '/';
 
     if (*path == '/')
         ip = inodes.get(ROOT_INODE_NO);
@@ -762,77 +758,101 @@ static int namex(Inode* base, const char* path, bool nameiparent, char* name,
         ip = inodes.share(base);
     else
         ip = inodes.share(thisproc()->cwd);
+    if (ip == NULL)
+        return NULL;
     inodes.lock(ip);
+    if (ip->entry.num_links == 0) {
+        inodes.unlock(ip);
+        inodes.put(ctx, ip);
+        *error = -ENOENT;
+        return NULL;
+    }
 
     while ((path = skipelem(path, namebuf)) != 0) {
-        if (ip->entry.type != INODE_DIRECTORY) {
-            error = -ENOTDIR;
-            goto fail;
+        if (ip->entry.type != INODE_DIRECTORY || ip->entry.num_links == 0) {
+            inodes.unlock(ip);
+            inodes.put(ctx, ip);
+            *error = -ENOTDIR;
+            return NULL;
+        }
+        if (namebuf[0] == 0) {
+            inodes.unlock(ip);
+            inodes.put(ctx, ip);
+            *error = -ENAMETOOLONG;
+            return NULL;
         }
         if (nameiparent && *path == 0) {
             // Stop one level early.
             if (name)
                 memcpy(name, namebuf, FILE_NAME_MAX_LENGTH);
-            *result = ip;
-            return 0;
-        }
-        if (!namebuf[0]) {
-            error = -ENAMETOOLONG;
-            goto fail;
+            *error = 0;
+            return ip;
         }
         usize ino = inodes.lookup(ip, namebuf, NULL);
-        if (ino == 0)
-            goto fail;
+        if (ino == 0) {
+            inodes.unlock(ip);
+            inodes.put(ctx, ip);
+            *error = -ENOENT;
+            return NULL;
+        }
         Inode* next = inodes.get(ino);
         inodes.unlock(ip);
         inodes.put(ctx, ip);
+        if (next == NULL) {
+            *error = -ENOMEM;
+            return NULL;
+        }
         ip = next;
         inodes.lock(ip);
     }
 
-    if (nameiparent)
-        goto fail;
-    *result = ip;
-    return 0;
+    if (nameiparent) {
+        inodes.unlock(ip);
+        inodes.put(ctx, ip);
+        *error = -ENOENT;
+        return NULL;
+    }
 
-fail:
-    inodes.unlock(ip);
-    inodes.put(ctx, ip);
-    return error;
+    if (trailing_slash && ip->entry.type != INODE_DIRECTORY) {
+        inodes.unlock(ip);
+        inodes.put(ctx, ip);
+        *error = -ENOTDIR;
+        return NULL;
+    }
+
+    *error = 0;
+    return ip;
+}
+
+static Inode *namex(Inode *base, const char *path, bool parent, char *name,
+                    OpContext *ctx)
+{
+    int error;
+    return namex_status(base, path, parent, name, ctx, &error);
 }
 
 Inode* namei(const char* path, OpContext* ctx) {
-    return namei_at(NULL, path, ctx);
+    char name[FILE_NAME_MAX_LENGTH];
+    return namex(NULL, path, false, name, ctx);
 }
 
 Inode* nameiparent(const char* path, char* name, OpContext* ctx) {
-    return nameiparent_at(NULL, path, name, ctx);
+    return namex(NULL, path, true, name, ctx);
 }
 
 Inode* namei_at(Inode* base, const char* path, OpContext* ctx) {
-    Inode* ip;
-    namex(base, path, false, NULL, ctx, &ip);
-    return ip;
+    char name[FILE_NAME_MAX_LENGTH];
+    return namex(base, path, false, name, ctx);
+}
+
+Inode* namei_at_status(Inode* base, const char* path, OpContext* ctx,
+                       int *error) {
+    char name[FILE_NAME_MAX_LENGTH];
+    return namex_status(base, path, false, name, ctx, error);
 }
 
 Inode* nameiparent_at(Inode* base, const char* path, char* name, OpContext* ctx) {
-    Inode* ip;
-    namex(base, path, true, name, ctx, &ip);
-    return ip;
-}
-
-int inode_path_check(const char* path, OpContext* ctx) {
-    if (!*path)
-        return -ENOENT;
-    Inode* ip;
-    int error = namex(NULL, path, false, NULL, ctx, &ip);
-    if (error)
-        return error;
-    if (path[strlen(path) - 1] == '/' && ip->entry.type != INODE_DIRECTORY)
-        error = -ENOTDIR;
-    inodes.unlock(ip);
-    inodes.put(ctx, ip);
-    return error;
+    return namex(base, path, true, name, ctx);
 }
 
 /**
@@ -844,6 +864,8 @@ void stati(Inode* ip, struct stat* st) {
     st->st_ino = ip->inode_no;
     st->st_nlink = ip->entry.num_links;
     st->st_size = ip->entry.num_bytes;
+    st->st_blksize = BLOCK_SIZE;
+    st->st_blocks = (ip->entry.num_bytes + BLOCK_SIZE - 1) / BLOCK_SIZE;
     switch (ip->entry.type) {
         case INODE_REGULAR:
             st->st_mode = S_IFREG;
@@ -853,6 +875,7 @@ void stati(Inode* ip, struct stat* st) {
             break;
         case INODE_DEVICE:
             st->st_mode = S_IFCHR;
+            st->st_rdev = ((dev_t)ip->entry.major << 8) | ip->entry.minor;
             break;
         default:
             PANIC();

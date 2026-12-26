@@ -5,6 +5,7 @@
 #include <common/buf.h>
 #include <common/sem.h>
 #include <common/string.h>
+#include <common/os_stats.h>
 #include <kernel/mem.h>
 #include <kernel/printk.h>
 
@@ -16,7 +17,47 @@ struct disk {
     /* One unit per NQUEUE/3 concurrent request; acquired before descriptor
      * allocation, posted by the completion IRQ after freeing. */
     Semaphore free_slots;
+    SpinLock buffer_lock;
+    Semaphore free_buffers;
+    Buf buffers[NQUEUE / 3];
+    bool buffer_used[NQUEUE / 3];
 } disk;
+
+Buf *virtio_buf_alloc(void)
+{
+    unalertable_wait_sem(&disk.free_buffers);
+    acquire_spinlock(&disk.buffer_lock);
+    for (usize i = 0; i < NQUEUE / 3; i++) {
+        if (disk.buffer_used[i])
+            continue;
+        disk.buffer_used[i] = true;
+        Buf *buffer = &disk.buffers[i];
+        release_spinlock(&disk.buffer_lock);
+        return buffer;
+    }
+    release_spinlock(&disk.buffer_lock);
+    PANIC();
+}
+
+void virtio_buf_free(Buf *buffer)
+{
+    acquire_spinlock(&disk.buffer_lock);
+    for (usize i = 0; i < NQUEUE / 3; i++) {
+        if (&disk.buffers[i] != buffer)
+            continue;
+        ASSERT(disk.buffer_used[i]);
+        disk.buffer_used[i] = false;
+        release_spinlock(&disk.buffer_lock);
+        post_sem(&disk.free_buffers);
+        return;
+    }
+    release_spinlock(&disk.buffer_lock);
+    PANIC();
+}
+
+static u64 request_count;
+static u64 read_request_count;
+static u64 write_request_count;
 
 static void desc_init(struct virtq *virtq)
 {
@@ -119,6 +160,11 @@ int virtio_blk_rw(Buf *b)
     arch_fence();
     REG(VIRTIO_REG_QUEUE_NOTIFY) = 0;
     arch_fence();
+    __atomic_add_fetch(&request_count, 1, __ATOMIC_RELAXED);
+    if (op == DREAD)
+        __atomic_add_fetch(&read_request_count, 1, __ATOMIC_RELAXED);
+    else
+        __atomic_add_fetch(&write_request_count, 1, __ATOMIC_RELAXED);
 
     /* LAB 4 TODO 1: sleep until the completion interrupt marks the request
      * done. disk.lk is RELEASED above so the handler can take it; the
@@ -142,6 +188,16 @@ int virtio_blk_rw(Buf *b)
     b->flags |= B_VALID;
     b->flags &= ~B_DIRTY;
     return 0;
+}
+
+void virtio_stats_fill(struct os_stats_v1 *stats)
+{
+    stats->virtio_requests =
+            __atomic_load_n(&request_count, __ATOMIC_RELAXED);
+    stats->virtio_read_requests =
+            __atomic_load_n(&read_request_count, __ATOMIC_RELAXED);
+    stats->virtio_write_requests =
+            __atomic_load_n(&write_request_count, __ATOMIC_RELAXED);
 }
 
 static void virtio_blk_intr()
@@ -280,4 +336,7 @@ void virtio_init()
     gic_route_spi_any(VIRTIO_BLK_IRQ);
     init_spinlock(&disk.lk);
     init_sem(&disk.free_slots, NQUEUE / 3);
+    init_spinlock(&disk.buffer_lock);
+    init_sem(&disk.free_buffers, NQUEUE / 3);
+    memset(disk.buffer_used, 0, sizeof(disk.buffer_used));
 }

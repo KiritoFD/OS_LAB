@@ -6,25 +6,33 @@
 #include <driver/interrupt.h>
 #include <kernel/console.h>
 
+static u64 tx_bytes;
+
 static void uartintr(void)
 {
-    /* CPU 0 is the sole reader of the destructive PL011 data register.
-     * Acknowledge before draining so a later arrival stays pending. */
+    /* Drain the FIFO in one interrupt; RTIM also delivers short input lines. */
+    while (!(device_get_u32(UART_FR) & FR_RXFE))
+        console_intr((char)device_get_u32(UART_DR));
     device_put_u32(UART_ICR, UART_RXIC | UART_RTIC);
-    while (!(device_get_u32(UART_FR) & FR_RXFE)) {
-        char c = (char)device_get_u32(UART_DR);
-        console_intr(c);
-    }
+}
+
+/* Drain at the scheduler tick as a fallback for hosts that batch serial input
+ * while the PL011 receive IRQ is being acknowledged. Both paths execute on
+ * CPU 0, so the destructive DR register still has exactly one consumer. */
+void uart_poll(void)
+{
+    while (!(device_get_u32(UART_FR) & FR_RXFE))
+        console_intr((char)device_get_u32(UART_DR));
 }
 
 void uart_init()
 {
     device_put_u32(UART_CR, 0);
-    /* A one-byte receive threshold also delivers individual editing keys. */
-    device_put_u32(UART_LCRH, LCRH_WLEN_8BIT);
+    device_put_u32(UART_LCRH, LCRH_FEN | LCRH_WLEN_8BIT);
     device_put_u32(UART_CR, 0x301);
     device_put_u32(UART_ICR, UART_RXIC | UART_RTIC | UART_TXIC);
     set_interrupt_handler(UART_IRQ, uartintr);
+    /* RX/timeout only. TXIM is level-triggered whenever the FIFO has room. */
     device_put_u32(UART_IMSC, UART_RXIC | UART_RTIC);
     delay_us(5);
 }
@@ -41,6 +49,12 @@ void uart_put_char(char c)
     if (spins >= 1000000)
         return;
     device_put_u32(UART_DR, c);
+    __atomic_add_fetch(&tx_bytes, 1, __ATOMIC_RELAXED);
+}
+
+u64 uart_tx_bytes(void)
+{
+    return __atomic_load_n(&tx_bytes, __ATOMIC_RELAXED);
 }
 
 __attribute__((weak, alias("uart_put_char"))) void putch(char);

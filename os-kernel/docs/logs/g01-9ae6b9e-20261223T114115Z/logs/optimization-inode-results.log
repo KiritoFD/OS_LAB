@@ -1,0 +1,27 @@
+lookup_first: 25.269 ms, 0.126 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 74.461 ms, 14.892 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+lookup_miss: 69.028 ms, 13.806 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+inode_alloc_sequential: 1.438 ms, 1.407 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 2.632 ms, 5.140 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.048 ms, 16.155 us/op, reads=127 writes=12
+inode_index_mru: 37.889 ms, 0.076 us/op, reads=0 writes=0
+inode_index_lru: 44.392 ms, 0.089 us/op, reads=0 writes=0
+inode_index_mixed: 29.152 ms, 0.097 us/op, reads=0 writes=0
+lookup_first: 25.852 ms, 0.129 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 74.131 ms, 14.826 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+lookup_miss: 68.494 ms, 13.699 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+inode_alloc_sequential: 1.443 ms, 1.411 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 2.629 ms, 5.136 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.050 ms, 16.816 us/op, reads=127 writes=12
+inode_index_mru: 37.704 ms, 0.075 us/op, reads=0 writes=0
+inode_index_lru: 43.972 ms, 0.088 us/op, reads=0 writes=0
+inode_index_mixed: 28.067 ms, 0.094 us/op, reads=0 writes=0
+lookup_first: 24.797 ms, 0.124 us/op, acquires=200000 releases=200000 reads=0 writes=0
+lookup_tail: 73.614 ms, 14.723 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+lookup_miss: 68.260 ms, 13.652 us/op, acquires=165000 releases=165000 reads=165000 writes=0
+inode_alloc_sequential: 1.469 ms, 1.437 us/op, reads=127 writes=4088
+inode_alloc_tail_reuse: 2.628 ms, 5.133 us/op, reads=0 writes=6144
+inode_alloc_full_scan: 0.049 ms, 16.228 us/op, reads=127 writes=12
+inode_index_mru: 41.520 ms, 0.083 us/op, reads=0 writes=0
+inode_index_lru: 47.997 ms, 0.096 us/op, reads=0 writes=0
+inode_index_mixed: 29.835 ms, 0.099 us/op, reads=0 writes=0

@@ -16,7 +16,32 @@ set(boot_files
     "start4.elf"
     "start4cd.elf")
 
-get_property(user_files GLOBAL PROPERTY user_files)
+set(user_files "init" 
+"envcheck"
+"cat"
+"sh"
+"echo"
+"ls"
+"mkfs"
+"mkdir"
+"usertests"
+"mmaptest")
+if(OS_LAB_EXTENDED_IMAGE)
+    list(APPEND user_files "finaltests" "fdtest" "ipctest" "tools"
+         "piotest" "dirtest"
+         "ps" "kill" "sleep" "free" "vmstat" "df" "iostat" "pwd"
+         "rm" "touch" "wc" "mv" "ln")
+    set(image_environment "OS_LAB_EXTENDED_IMAGE=1")
+else()
+    set(image_environment "OS_LAB_EXTENDED_IMAGE=0")
+endif()
+
+if(OS_LAB_PROC_TESTS)
+    list(APPEND user_files proctest execprobe estate)
+endif()
+if(OS_LAB_FAULT_INJECTION)
+    list(APPEND user_files oomtest crashtest)
+endif()
 
 foreach(file ${user_files})
     list(APPEND bin_list ../src/user/${file})
@@ -25,7 +50,8 @@ endforeach()
 add_custom_command(
     OUTPUT sd.img
     BYPRODUCTS boot.img
-    COMMAND ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
+    COMMAND ${CMAKE_COMMAND} -E env ${image_environment}
+        ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
     # bugfix: CMake won't rebuild sd.img when user_bin changes since it is a target-
     # level dependency. This is a workaround that adds the binaries (i.e. bin_list) as
     # file-level dependencies too.

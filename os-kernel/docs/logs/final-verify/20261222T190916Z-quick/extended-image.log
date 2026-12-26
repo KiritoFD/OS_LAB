@@ -1,0 +1,46 @@
+[0/2] Re-checking globbed directories...
+[1/83] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/exception_vector.S.o
+[2/83] Building ASM object src/CMakeFiles/kernel8.elf.dir/start.S.o
+[3/83] Building C object src/aarch64/CMakeFiles/aarch64.dir/intrinsic.c.o
+[4/83] Building C object src/CMakeFiles/kernel8.elf.dir/main.c.o
+[5/83] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/swtch.S.o
+[6/83] Building C object src/aarch64/CMakeFiles/aarch64.dir/kernel_pt.c.o
+[7/83] Building ASM object src/aarch64/CMakeFiles/aarch64.dir/trap.S.o
+[8/83] Building C object src/common/CMakeFiles/common.dir/list.c.o
+[9/83] Building C object src/common/CMakeFiles/common.dir/format.c.o
+[10/83] Building C object src/aarch64/CMakeFiles/aarch64.dir/trap.c.o
+[11/83] Building C object src/common/CMakeFiles/common.dir/rc.c.o
+[12/83] Building C object src/common/CMakeFiles/common.dir/rbtree.c.o
+[13/83] Building C object src/common/CMakeFiles/common.dir/sem.c.o
+[14/83] Building C object src/common/CMakeFiles/common.dir/spinlock.c.o
+[15/83] Building C object src/common/CMakeFiles/common.dir/string.c.o
+[16/83] Linking C static library src/aarch64/libaarch64.a
+[17/83] Building C object src/kernel/CMakeFiles/kernelx.dir/core.c.o
+[18/83] Building C object src/kernel/CMakeFiles/kernelx.dir/console.c.o
+[19/83] Building C object src/kernel/CMakeFiles/kernelx.dir/cpu.c.o
+[20/83] Linking C static library src/common/libcommon.a
+[21/83] Building C object src/kernel/CMakeFiles/kernelx.dir/printk.c.o
+[22/83] Building C object src/kernel/CMakeFiles/kernelx.dir/mem.c.o
+[23/83] Building C object src/kernel/CMakeFiles/kernelx.dir/exec.c.o
+[24/83] Building C object src/kernel/CMakeFiles/kernelx.dir/pt.c.o
+[25/83] Building C object src/kernel/CMakeFiles/kernelx.dir/proc.c.o
+[26/83] Building C object src/kernel/CMakeFiles/kernelx.dir/paging.c.o
+[27/83] Building C object src/kernel/CMakeFiles/kernelx.dir/sched.c.o
+[28/83] Building C object src/kernel/CMakeFiles/kernelx.dir/syscall.c.o
+[29/83] Building C object src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o
+FAILED: src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o 
+aarch64-linux-gnu-gcc -DOS_LAB_GATE=0 -I/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src -I/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/obj/include -I/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/include -I/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/arch/aarch64 -I/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/arch/generic -Werror -Wall -Wextra     -fno-pie -fno-pic -fno-stack-protector     -fno-zero-initialized-in-bss     -Og -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles     -Wl,--whole-archive     -mgeneral-regs-only     -MMD -MP     -mlittle-endian -mcmodel=small -mno-outline-atomics     -mcpu=cortex-a72+nofp -mtune=cortex-a72 -DUSE_ARMVIRT -Wno-error=unused-parameter -std=gnu11 -MD -MT src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o -MF src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o.d -o src/kernel/CMakeFiles/kernelx.dir/sysproc.c.o -c /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/kernel/sysproc.c
+In file included from /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/include/sys/wait.h:26,
+                 from /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/kernel/sysproc.c:8:
+/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/../musl/include/signal.h:213:5: error: conflicting types for ‘kill’; have ‘int(pid_t,  int)’ {aka ‘int(int,  int)’}
+  213 | int kill(pid_t, int);
+      |     ^~~~
+In file included from /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/kernel/paging.h:4,
+                 from /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/kernel/sysproc.c:3:
+/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/src/kernel/proc.h:81:17: note: previous declaration of ‘kill’ with type ‘int(int)’
+   81 | WARN_RESULT int kill(int pid);
+      |                 ^~~~
+[30/83] Building C object src/driver/CMakeFiles/driver.dir/clock.c.o
+[31/83] Building C object src/driver/CMakeFiles/driver.dir/gicv3.c.o
+[32/83] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfile.c.o
+ninja: build stopped: subcommand failed.

@@ -1,0 +1,307 @@
+CPU 3: hello
+CPU 2: hello
+CPU 0: hello
+Hello, world! (Core 3)
+[0;32m[Test] Starting disk test. [0m
+CPU 1: hello
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 92243411 cycles, speed: 1.3 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 272297130 cycles, speed: 0.4 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ usertests
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe test ok
+FILESYSTEM_BONUS: OK
+usertests: all tests succeeded
+$ mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+Page fault: unhandled esr=9200000f iss=f far=10ffb000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=10ff6000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=7ff000 pid=9
+Page fault: unhandled esr=8200000f iss=f far=10ff2000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=11000000 pid=9
+vm_memory_boundary_checks: OK
+vm_bonus_test: OK
+mmaptest: all tests succeeded
+$ mkdir qt-dir-543
+$ echo hello > qt-543.txt
+$ cat qt-543.txt
+hello
+$ ls
+.              4000 1 1376
+..             4000 1 1376
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 46704
+echo           8000 6 34392
+ls             8000 7 34392
+mkfs           8000 8 42600
+mkdir          8000 9 30056
+usertests      8000 10 54632
+mmaptest       8000 11 62840
+finaltests     8000 12 71512
+fdtest         8000 13 38256
+ipctest        8000 14 50784
+tools          8000 15 42584
+ps             8000 16 42584
+kill           8000 17 42584
+sleep          8000 18 42584
+free           8000 19 42584
+vmstat         8000 20 42584
+df             8000 21 42584
+iostat         8000 22 42584
+pwd            8000 23 42584
+rm             8000 24 42584
+touch          8000 25 42584
+wc             8000 26 42584
+mv             8000 27 42584
+ln             8000 28 42584
+proctest       8000 29 54640
+execprobe      8000 30 9576
+estate         8000 31 3600
+console        2000 32 0
+d1401          4000 33 48
+qt-dir-543     4000 37 32
+qt-543.txt     8000 46 6
+$ echo device-write > console
+device-write
+$ echo alpha > qt-io.txt
+$ cat qt-io.txt
+alpha
+$ echo beta >> qt-io.txt
+$ cat qt-io.txt
+alpha
+beta
+$ echo piped | cat
+piped
+$ echo chain | cat | cat
+chain
+$ echo quxp  k
+quk
+$ echo junk         echo clean
+clean
+$ finaltests abi
+GUEST_CASE id=abi-layout result=PASS
+GUEST_CASE id=stats-proc-snapshot result=PASS
+GUEST_FAMILY family=abi cases=2 failures=0
+GUEST_EXIT_STATUS program=finaltests family=abi code=0 signal=0
+$ finaltests fd
+GUEST_CASE id=fd-dup-offset result=PASS
+GUEST_CASE id=fd-flags-closed result=PASS
+GUEST_CASE id=fd-limit-recovery result=PASS
+GUEST_CASE id=fd-append-shared-status result=PASS
+GUEST_FAMILY family=fd cases=4 failures=0
+GUEST_EXIT_STATUS program=finaltests family=fd code=0 signal=0
+$ fdtest
+GUEST_CASE id=fd-ofd-shared-flags result=PASS
+GUEST_CASE id=fd-exhaustion-rollback result=PASS
+GUEST_FAMILY family=fd cases=2 failures=0
+GUEST_EXIT_STATUS program=fdtest family=fd code=0 signal=0
+$ finaltests path
+GUEST_CASE id=path-dirfd result=PASS
+GUEST_CASE id=path-dot-parent result=PASS
+GUEST_FAMILY family=path cases=2 failures=0
+GUEST_EXIT_STATUS program=finaltests family=path code=0 signal=0
+$ finaltests io
+GUEST_CASE id=io-zero-length result=PASS
+GUEST_CASE id=io-pread-pwrite-offset result=PASS
+GUEST_CASE id=io-lazy-vector-pipe result=PASS
+GUEST_FAMILY family=io cases=3 failures=0
+GUEST_EXIT_STATUS program=finaltests family=io code=0 signal=0
+$ finaltests pipe
+GUEST_CASE id=pipe-nonblock-empty result=PASS
+GUEST_CASE id=pipe-nonblock-full result=PASS
+GUEST_CASE id=pipe-small-nonblock-atomic result=PASS
+GUEST_CASE id=pipe-epipe result=PASS
+GUEST_CASE id=pipe-buffered-eof result=PASS
+GUEST_CASE id=pipe-invalid-flags result=PASS
+GUEST_CASE id=pipe-atomic-small result=PASS
+GUEST_FAMILY family=pipe cases=7 failures=0
+GUEST_EXIT_STATUS program=finaltests family=pipe code=0 signal=0
+$ finaltests vm
+GUEST_CASE id=vm-anonymous-cow result=PASS
+GUEST_FAMILY family=vm cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=vm code=0 signal=0
+$ finaltests proc
+GUEST_CASE id=proc-wait-status result=PASS
+GUEST_FAMILY family=proc cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=proc code=0 signal=0
+$ finaltests exec
+GUEST_CASE id=exec-argv-env-cloexec result=PASS
+GUEST_CASE id=exec-failure-preserves-fd result=PASS
+GUEST_FAMILY family=exec cases=2 failures=0
+GUEST_EXIT_STATUS program=finaltests family=exec code=0 signal=0
+$ finaltests course
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe test ok
+FILESYSTEM_BONUS: OK
+usertests: all tests succeeded
+GUEST_EXIT_STATUS program=usertests family=course code=0 signal=0
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+Page fault: unhandled esr=9200000f iss=f far=10ffb000 pid=11
+Page fault: unhandled esr=92000007 iss=7 far=10ff6000 pid=11
+Page fault: unhandled esr=92000007 iss=7 far=7ff000 pid=11
+Page fault: unhandled esr=8200000f iss=f far=10ff2000 pid=11
+Page fault: unhandled esr=92000007 iss=7 far=11000000 pid=11
+vm_memory_boundary_checks: OK
+vm_bonus_test: OK
+mmaptest: all tests succeeded
+GUEST_EXIT_STATUS program=mmaptest family=course code=0 signal=0
+GUEST_CASE id=course-exec-exit-status result=PASS
+GUEST_FAMILY family=course cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=course code=0 signal=0
+$ finaltests fs
+GUEST_CASE id=fs-truncate-zero-growth result=PASS
+GUEST_CASE id=fs-unlink-open result=PASS
+GUEST_CASE id=fs-shared-truncate-coherence result=PASS
+Page fault: unhandled esr=92000007 iss=7 far=7fe000 pid=10
+GUEST_CASE id=fs-truncate-whole-page-fault result=PASS
+GUEST_CASE id=fs-shared-fsync-inode result=PASS
+GUEST_CASE id=fs-shared-fsync-enospc result=PASS
+GUEST_FAMILY family=fs cases=6 failures=0
+GUEST_EXIT_STATUS program=finaltests family=fs code=0 signal=0
+$ finaltests poll
+GUEST_CASE id=poll-pipe-ready result=PASS
+GUEST_CASE id=poll-pipe-hup result=PASS
+GUEST_CASE id=poll-invalid-fd result=PASS
+GUEST_CASE id=ioctl-console-winsize result=PASS
+GUEST_FAMILY family=poll cases=4 failures=0
+GUEST_EXIT_STATUS program=finaltests family=poll code=0 signal=0
+$ finaltests tools
+PID PPID STATE TICKS
+1 0 1 3229
+2 0 2 3865
+3 0 2 3506
+4 0 1 3675
+5 5 2 2615
+6 5 3 1
+7 6 3 0
+8 7 3 0
+9 8 3 0
+10 9 2 1
+total: 259993 pages (1015 MiB)
+free:  259880 pages (1015 MiB)
+page faults: translation=20155 permission=536 cow=20637 zero=20095 file=54
+mappings: 20 live, 0 shared pages
+processes: 10 live, 0 zombie, 103 forks, 99 exits
+blocks: 4096 total, 1604 free, block-size 512
+inodes: 199 total, 139 free
+block requests: 6408 reads, 16442 writes, 1759 commits
+virtio requests: 47425 total, 18697 reads, 28728 writes
+pipe bytes: 8819 read, 8819 written; waits=9
+console bytes: 447 received, 8571 transmitted
+/
+0
+GUEST_CASE id=tools-commands result=PASS
+GUEST_FAMILY family=tools cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=tools code=0 signal=0
+$ finaltests pressure
+GUEST_CASE id=pressure-resources-1000 result=PASS
+GUEST_FAMILY family=pressure cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=pressure code=0 signal=0
+$ cat < console
+console-read-payload
+^Dconsole-read-payload
+$ echo after-eof
+after-eof
+$ 

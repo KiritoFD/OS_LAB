@@ -1,0 +1,73 @@
+[0/2] Re-checking globbed directories...
+[1/2] cd /tmp/os-lab-extension-20261222T211912Z/os-kernel/build && /usr/bin/cmake -E env CROSS_COMPILE=aarch64-linux-gnu- /usr/bin/cmake -E chdir /tmp/os-lab-extension-20261222T211912Z/os-kernel/musl ./configure --target=aarch64
+checking for C compiler... aarch64-linux-gnu-gcc
+checking whether C compiler works... yes
+checking whether compiler accepts -Werror=unknown-warning-option... no
+checking whether compiler accepts -Werror=unused-command-line-argument... no
+checking whether compiler accepts -Werror=ignored-optimization-argument... no
+checking whether linker accepts -Werror=unknown-warning-option... no
+checking whether linker accepts -Werror=unused-command-line-argument... no
+checking for C compiler family... gcc
+checking for toolchain wrapper to build... gcc
+checking target system type... aarch64
+checking whether compiler accepts -std=c99... yes
+checking whether compiler accepts -nostdinc... yes
+checking whether compiler accepts -ffreestanding... yes
+checking whether compiler accepts -fexcess-precision=standard... yes
+checking whether compiler accepts -frounding-math... yes
+checking whether compiler accepts -fno-strict-aliasing... yes
+checking whether compiler needs attribute((may_alias)) suppression... no
+checking whether compiler accepts -Wa,--noexecstack... yes
+checking whether compiler accepts -fno-stack-protector... yes
+checking whether compiler accepts -fno-tree-loop-distribute-patterns... yes
+checking whether we should preprocess assembly to add debugging information... no
+checking for optimization settings... using defaults
+checking whether compiler accepts -Os... yes
+components to be optimized for speed: internal malloc string
+checking whether compiler accepts -pipe... yes
+checking whether compiler accepts -fomit-frame-pointer... yes
+checking whether compiler accepts -fno-unwind-tables... yes
+checking whether compiler accepts -fno-asynchronous-unwind-tables... yes
+checking whether compiler accepts -ffunction-sections... yes
+checking whether compiler accepts -fdata-sections... yes
+checking whether compiler accepts -Wno-pointer-to-int-cast... yes
+checking whether compiler accepts -Werror=implicit-function-declaration... yes
+checking whether compiler accepts -Werror=implicit-int... yes
+checking whether compiler accepts -Werror=pointer-sign... yes
+checking whether compiler accepts -Werror=pointer-arith... yes
+checking whether compiler accepts -Werror=int-conversion... yes
+checking whether compiler accepts -Werror=incompatible-pointer-types... yes
+checking whether compiler accepts -Werror=discarded-qualifiers... yes
+checking whether compiler accepts -Werror=discarded-array-qualifiers... yes
+checking whether compiler accepts -Waddress... yes
+checking whether compiler accepts -Warray-bounds... yes
+checking whether compiler accepts -Wchar-subscripts... yes
+checking whether compiler accepts -Wduplicate-decl-specifier... yes
+checking whether compiler accepts -Winit-self... yes
+checking whether compiler accepts -Wreturn-type... yes
+checking whether compiler accepts -Wsequence-point... yes
+checking whether compiler accepts -Wstrict-aliasing... yes
+checking whether compiler accepts -Wunused-function... yes
+checking whether compiler accepts -Wunused-label... yes
+checking whether compiler accepts -Wunused-variable... yes
+checking preprocessor condition __PIC__... true
+checking whether linker accepts -Wl,--sort-section,alignment... yes
+checking whether linker accepts -Wl,--sort-common... yes
+checking whether linker accepts -Wl,--gc-sections... yes
+checking whether linker accepts -Wl,--hash-style=both... yes
+checking whether linker accepts -Wl,--no-undefined... yes
+checking whether linker accepts -Wl,--exclude-libs=ALL... yes
+checking whether linker accepts -Wl,--dynamic-list=./dynamic.list... yes
+checking whether linker accepts -lgcc... yes
+checking whether linker accepts -lgcc_eh... yes
+using compiler runtime libraries: -lgcc -lgcc_eh
+checking preprocessor condition __AARCH64EB__... false
+checking whether compiler's long double definition matches float.h... yes
+checking preprocessor condition __FAST_MATH__... false
+creating config.mak... done
+[2/2] cd /tmp/os-lab-extension-20261222T211912Z/os-kernel/build && make -C /tmp/os-lab-extension-20261222T211912Z/os-kernel/musl -j12 && sed -e "s|[[:cntrl:]]\$||" -e "s|/usr/local/musl|/tmp/os-lab-extension-20261222T211912Z/os-kernel/musl|g" /tmp/os-lab-extension-20261222T211912Z/os-kernel/musl/lib/musl-gcc.specs > /tmp/os-lab-extension-20261222T211912Z/os-kernel/build/musl-gcc.specs
+make: Entering directory '/tmp/os-lab-extension-20261222T211912Z/os-kernel/musl'
+sh tools/musl-gcc.specs.sh "/usr/local/musl/include" "/usr/local/musl/lib" "/lib/ld-musl-aarch64.so.1" > lib/musl-gcc.specs
+printf '#!/bin/sh\nexec "${REALGCC:-aarch64-linux-gnu-gcc}" "$@" -specs "%s/musl-gcc.specs"\n' "/usr/local/musl/lib" > obj/musl-gcc
+chmod +x obj/musl-gcc
+make: Leaving directory '/tmp/os-lab-extension-20261222T211912Z/os-kernel/musl'

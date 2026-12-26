@@ -16,7 +16,11 @@
 
 void trap_global_handler(UserContext *context)
 {
-    thisproc()->ucontext = context;
+    /* EL1 interrupts nest on the kernel stack while an EL0 syscall may be
+     * using the process's saved user frame (notably Exec and fork). Keep that
+     * frame stable; only a trap whose saved SPSR selects EL0 is a user frame. */
+    if ((context->spsr_el1 & SPSR_M_MASK) == SPSR_M_EL0)
+        thisproc()->ucontext = context;
 
     u64 esr = arch_get_esr();
     u64 ec = esr >> ESR_EC_SHIFT;
@@ -47,7 +51,8 @@ void trap_global_handler(UserContext *context)
              * it via exit() instead of taking down the whole kernel. */
             printk("Page fault: unhandled esr=%llx iss=%llx far=%p pid=%d\n",
                    esr, iss, (void *)arch_get_far(), thisproc()->pid);
-            thisproc()->killed = true;
+            thisproc()->term_signal = 11; /* SIGSEGV */
+            __atomic_store_n(&thisproc()->killed, true, __ATOMIC_RELEASE);
         }
     } break;
     case ESR_EC_IABORT_EL1:
@@ -71,8 +76,9 @@ void trap_global_handler(UserContext *context)
      * some subsystem's lock or mid-handler.
      */
     Proc *this = thisproc();
-    if (this->killed && (context->spsr_el1 & SPSR_M_MASK) == SPSR_M_EL0)
-        exit(-1);
+    if (proc_is_killed(this) &&
+        (context->spsr_el1 & SPSR_M_MASK) == SPSR_M_EL0)
+        exit_signal(this->term_signal != 0 ? this->term_signal : 9);
 }
 
 NO_RETURN void trap_error_handler(u64 type)

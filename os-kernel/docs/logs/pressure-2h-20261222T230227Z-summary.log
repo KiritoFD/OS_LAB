@@ -1,0 +1,9 @@
+PRESSURE_RESULT=PASS
+PRESSURE_SECONDS_REQUESTED=7200
+PRESSURE_SEGMENTS=243
+PRESSURE_ELAPSED_SECONDS=7211.48
+CPU_COUNT=4
+EXTENSIONS=1
+POST_PRESSURE=FILESYSTEM_SMOKE: OK, DEVICE_FILE: OK, CONSOLE_EOF: OK
+SOURCE_LABEL=ed6577089669712da84afdda4a616137a9900cc4
+NOTE=Native-WSL temporary raw guest/host files were removed before archival; this captured completion summary is retained, so G10 remains partial until raw logs are independently preserved.

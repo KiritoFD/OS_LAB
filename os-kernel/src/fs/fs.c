@@ -10,6 +10,8 @@
 void init_filesystem() {
     printk("[fs] init_block_device\n");
     init_block_device();
+    if (block_device_failed())
+        PANIC();
 
     const SuperBlock* sblock = get_super_block();
     printk("[fs] super: num_blocks=%u inode_start=%u num_inodes=%u "
@@ -23,4 +25,10 @@ void init_filesystem() {
     printk("[fs] inodes ok\n");
     init_ftable();
     printk("[fs] ftable ok\n");
+}
+
+void fs_stats_fill(struct os_stats_v1 *stats) {
+    file_stats_fill(stats);
+    inode_stats_fill(stats);
+    cache_stats_fill(stats);
 }

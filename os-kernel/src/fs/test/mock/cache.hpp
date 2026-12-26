@@ -272,7 +272,7 @@ struct MockBlockCache {
         }
     }
 
-    auto alloc(OpContext *ctx) -> usize {
+    auto try_alloc(OpContext *ctx) -> usize {
         for (usize i = block_start; i < num_blocks; i++) {
             std::scoped_lock guard(mbit[i].mutex, sbit[i].mutex);
             load(mbit[i], sbit[i]);
@@ -292,7 +292,14 @@ struct MockBlockCache {
             }
         }
 
-        throw AssertionFailure("no free block");
+        return 0;
+    }
+
+    auto alloc(OpContext *ctx) -> usize {
+        usize block_no = try_alloc(ctx);
+        if (block_no == 0)
+            throw AssertionFailure("no free block");
+        return block_no;
     }
 
     void free(OpContext *ctx, usize i) {

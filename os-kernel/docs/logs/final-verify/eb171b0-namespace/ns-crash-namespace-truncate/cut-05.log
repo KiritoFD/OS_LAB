@@ -1,0 +1,11 @@
+{
+  "cut": 5,
+  "operation": "namespace-truncate",
+  "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+  "reached": true,
+  "ordinal": 5,
+  "block": 69,
+  "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+  "image_sha256_after": "d55cfb751d3bc3231a378e6bb228aba8e751e9efc64a14d01070da0ba369ff36"
+}

@@ -1,0 +1,3 @@
+NATIVE_ROOT=/tmp/os-lab-final-verify/binary-capacity-1797966881
+OFFICIAL_IMAGE_MKFS_EXIT=0
+EXTENDED_IMAGE_MKFS_EXIT=0

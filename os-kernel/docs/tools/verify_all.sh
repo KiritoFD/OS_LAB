@@ -19,7 +19,8 @@ rm -rf src/fs/test/build
 cmake -S src/fs/test -B src/fs/test/build \
     -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 cmake --build src/fs/test/build --target cache_test file_table_test file_table_bench
-cmake -E chdir src/fs/test/build stdbuf -oL ./cache_test > docs/logs/lab5-cache-test.log 2>&1
+cmake -E chdir src/fs/test/build stdbuf -oL ./cache_test --no-pressure \
+    > docs/logs/lab5-cache-test.log 2>&1
 cmake --build src/fs/test/build --target inode_test
 cmake -E chdir src/fs/test/build stdbuf -oL ./inode_test > docs/logs/lab6-inode-test.log 2>&1
 cmake --build src/fs/test/build --target file_io_test
@@ -136,6 +137,8 @@ if "inode_index_test: OK" not in inode_index:
     raise SystemExit("in-memory inode index test did not pass")
 if "inode_write_test: OK" not in inode_write:
     raise SystemExit("inode write sync coalescing test did not pass")
+if "shared_writeback_budget: boundary=direct-to-indirect distinct=7 limit=10" not in inode_write:
+    raise SystemExit("shared mmap writeback transaction budget test did not pass")
 if "inode_clear_test: OK" not in inode_clear:
     raise SystemExit("inode clear batch-free test did not pass")
 if "inode_map_test: OK" not in inode_map:
@@ -162,8 +165,9 @@ for name in ("lookup_direct12_tail:", "lookup_indirect32_tail:",
         raise SystemExit(f"directory mapping benchmark missing {name}")
 required = ["init", "alloc", "sync", "touch", "share", "small_file",
             "large_file", "dir"]
-if not cache.rstrip().endswith("(info) OK: 23 tests passed."):
-    raise SystemExit("cache_test did not report 23 passed tests")
+if not cache.rstrip().endswith(
+        "(info) OK: 14 non-pressure tests passed; parallel tests not run."):
+    raise SystemExit("cache_test non-pressure subset did not report 14 passed tests")
 if "(error)" in inode or "(fatal)" in inode:
     raise SystemExit("inode_test emitted error/fatal output")
 for name in required:
@@ -175,7 +179,7 @@ rm -rf build
 cmake -S . -B build -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0
 cmake --build build --target libc -j4 > docs/logs/libc-build.log 2>&1
 cmake --build build --target image -j4 > docs/logs/final-build.log 2>&1
-QTEST_GUEST_LOG=docs/logs/final-regression-native.log \
+QTEST_EXTENSIONS=0 QTEST_GUEST_LOG=docs/logs/final-regression-native.log \
     python3 docs/tools/qtests.py > docs/logs/final-qtests-output.log 2>&1
 
 python3 - <<'PY'

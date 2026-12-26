@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <errno.h>
 #include <unistd.h>
 
 // Parsed command representation
@@ -52,20 +53,33 @@ struct backcmd {
     struct cmd *cmd;
 };
 
-int fork1(void); // Fork but panics on failure.
+int fork1(void);
 
 struct cmd *parsecmd(char *);
+static int parse_error;
+static int last_status;
+static void expand_status(char *buf, size_t size);
+static void reap_background(void);
+static int run_command(struct cmd *cmd);
+
+#define MAXN 10000
+static char parse_mem[MAXN];
+static size_t parse_used;
 
 void *malloc1(size_t sz)
 {
-#define MAXN 10000
-    static char mem[MAXN];
-    static size_t i;
-    if ((i += sz) > MAXN) {
+    if (sz > MAXN - parse_used) {
         fprintf(stderr, "malloc1: memory used out\n");
         exit(1);
     }
-    return &mem[i - sz];
+    void *result = &parse_mem[parse_used];
+    parse_used += sz;
+    return result;
+}
+
+void malloc_reset(void)
+{
+    parse_used = 0;
 }
 
 void PANIC(char *s)
@@ -95,9 +109,21 @@ void runcmd(struct cmd *cmd)
         ecmd = (struct execcmd *)cmd;
         if (ecmd->argv[0] == 0)
             exit(0);
+        if (strcmp(ecmd->argv[0], "cd") == 0) {
+            if (ecmd->argv[1] == NULL || ecmd->argv[2] != NULL ||
+                chdir(ecmd->argv[1]) < 0)
+                exit(1);
+            exit(0);
+        }
         execv(ecmd->argv[0], ecmd->argv);
+        if (errno == ENOENT && strchr(ecmd->argv[0], '/') == NULL) {
+            char root_program[64];
+            snprintf(root_program, sizeof(root_program), "/%s", ecmd->argv[0]);
+            execv(root_program, ecmd->argv);
+            execv("/tools", ecmd->argv);
+        }
         fprintf(stderr, "exec %s failed\n", ecmd->argv[0]);
-        break;
+        exit(errno == ENOENT ? 127 : 126);
 
     case REDIR: {
         rcmd = (struct redircmd *)cmd;
@@ -118,24 +144,55 @@ void runcmd(struct cmd *cmd)
 
     case LIST:
         lcmd = (struct listcmd *)cmd;
-        if (fork1() == 0)
-            runcmd(lcmd->left);
-        wait(NULL);
+        if (lcmd->left != NULL && lcmd->left->type == EXEC &&
+            ((struct execcmd *)lcmd->left)->argv[0] != NULL &&
+            strcmp(((struct execcmd *)lcmd->left)->argv[0], "cd") == 0) {
+            struct execcmd *cd = (struct execcmd *)lcmd->left;
+            if (cd->argv[1] == NULL || cd->argv[2] != NULL ||
+                chdir(cd->argv[1]) < 0)
+                exit(1);
+        } else {
+            int pid = fork1();
+            if (pid < 0) {
+                fprintf(stderr, "fork failed\n");
+                exit(1);
+            }
+            if (pid == 0)
+                runcmd(lcmd->left);
+            waitpid(pid, NULL, 0);
+        }
         runcmd(lcmd->right);
         break;
 
     case PIPE:
         pcmd = (struct pipecmd *)cmd;
-        if (pipe(p) < 0)
-            PANIC("pipe");
-        if (fork1() == 0) {
+        if (pipe(p) < 0) {
+            fprintf(stderr, "pipe failed\n");
+            exit(1);
+        }
+        int left_pid = fork1();
+        if (left_pid < 0) {
+            close(p[0]);
+            close(p[1]);
+            fprintf(stderr, "fork failed\n");
+            exit(1);
+        }
+        if (left_pid == 0) {
             if (dup2(p[1], 1) < 0)
                 PANIC("dup2");
             close(p[0]);
             close(p[1]);
             runcmd(pcmd->left);
         }
-        if (fork1() == 0) {
+        int right_pid = fork1();
+        if (right_pid < 0) {
+            close(p[0]);
+            close(p[1]);
+            waitpid(left_pid, NULL, 0);
+            fprintf(stderr, "fork failed\n");
+            exit(1);
+        }
+        if (right_pid == 0) {
             if (dup2(p[0], 0) < 0)
                 PANIC("dup2");
             close(p[0]);
@@ -144,13 +201,18 @@ void runcmd(struct cmd *cmd)
         }
         close(p[0]);
         close(p[1]);
-        wait(NULL);
-        wait(NULL);
+        waitpid(left_pid, NULL, 0);
+        waitpid(right_pid, NULL, 0);
         break;
 
     case BACK:
         bcmd = (struct backcmd *)cmd;
-        if (fork1() == 0)
+        int background_pid = fork1();
+        if (background_pid < 0) {
+            fprintf(stderr, "fork failed\n");
+            exit(1);
+        }
+        if (background_pid == 0)
             runcmd(bcmd->cmd);
         break;
     }
@@ -160,6 +222,7 @@ void runcmd(struct cmd *cmd)
 int getcmd(char *buf, int nbuf)
 {
     fprintf(stderr, "$ ");
+    malloc_reset();
     memset(buf, 0, nbuf);
     fgets(buf, nbuf, stdin);
     if (buf[0] == 0) // EOF
@@ -172,7 +235,7 @@ int main(int argc, char *argv[])
     (void)argc;
     (void)argv;
 
-    static char buf[100];
+    static char buf[1024];
     int fd;
 
     // Ensure that three file descriptors are open.
@@ -185,17 +248,61 @@ int main(int argc, char *argv[])
 
     // Read and run input commands.
     while (getcmd(buf, sizeof(buf)) >= 0) {
-        if (buf[0] == 'c' && buf[1] == 'd' && buf[2] == ' ') {
-            // Chdir must be called by the parent, not the child.
-            buf[strlen(buf) - 1] = 0; // chop \n
-            if (chdir(buf + 3) < 0)
-                fprintf(stderr, "cannot cd %s\n", buf + 3);
+        expand_status(buf, sizeof(buf));
+        struct cmd *cmd = parsecmd(buf);
+        reap_background();
+        if (cmd == NULL) {
+            last_status = 2;
             continue;
         }
-        if (fork1() == 0)
-            runcmd(parsecmd(buf));
-        wait(NULL);
+        last_status = run_command(cmd);
     }
+}
+
+static void reap_background(void)
+{
+    int status;
+    while (waitpid(-1, &status, WNOHANG) > 0)
+        ;
+}
+
+static void expand_status(char *buf, size_t size)
+{
+    char replacement[16];
+    char expanded[1024];
+    char quote = 0;
+    snprintf(replacement, sizeof(replacement), "%d", last_status);
+    size_t out = 0;
+    for (size_t i = 0; buf[i] != 0; i++) {
+        const char *text = buf + i;
+        size_t length = 1;
+        if (quote != '\'' && buf[i] == '\\') {
+            if (out + 2 >= sizeof(expanded))
+                break;
+            expanded[out++] = buf[i++];
+            if (buf[i] != 0)
+                expanded[out++] = buf[i];
+            continue;
+        }
+        if ((quote == 0 && (buf[i] == '\'' || buf[i] == '"')) ||
+            (quote != 0 && buf[i] == quote)) {
+            quote = quote == 0 ? buf[i] : 0;
+        }
+        if (quote != '\'' && buf[i] == '$' && buf[i + 1] == '?') {
+            text = replacement;
+            length = strlen(replacement);
+            i++;
+        }
+        if (out + length >= sizeof(expanded))
+            break;
+        memcpy(expanded + out, text, length);
+        out += length;
+    }
+    expanded[out] = 0;
+    if (out >= size)
+        out = size - 1;
+    memcpy(buf, expanded, out);
+    buf[out] = 0;
 }
 
 int fork1(void)
@@ -203,9 +310,59 @@ int fork1(void)
     int pid;
 
     pid = fork();
-    if (pid == -1)
-        PANIC("fork");
     return pid;
+}
+
+static int child_status(int pid)
+{
+    int status = 0;
+    if (waitpid(pid, &status, 0) != pid)
+        return 1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) :
+           WIFSIGNALED(status) ? 128 + WTERMSIG(status) : 1;
+}
+
+static int run_command(struct cmd *cmd)
+{
+    if (cmd == NULL)
+        return 0;
+    if (cmd->type == LIST) {
+        struct listcmd *list = (struct listcmd *)cmd;
+        run_command(list->left);
+        reap_background();
+        return run_command(list->right);
+    }
+    if (cmd->type == EXEC) {
+        struct execcmd *exec = (struct execcmd *)cmd;
+        if (exec->argv[0] != NULL && strcmp(exec->argv[0], "cd") == 0) {
+            if (exec->argv[1] == NULL || exec->argv[2] != NULL ||
+                chdir(exec->argv[1]) < 0) {
+                fprintf(stderr, "cannot cd %s\n",
+                        exec->argv[1] == NULL ? "" : exec->argv[1]);
+                return 1;
+            }
+            return 0;
+        }
+    }
+    if (cmd->type == BACK) {
+        struct backcmd *back = (struct backcmd *)cmd;
+        int pid = fork1();
+        if (pid < 0) {
+            fprintf(stderr, "fork failed\n");
+            return 1;
+        }
+        if (pid == 0)
+            runcmd(back->cmd);
+        return 0;
+    }
+    int pid = fork1();
+    if (pid < 0) {
+        fprintf(stderr, "fork failed\n");
+        return 1;
+    }
+    if (pid == 0)
+        runcmd(cmd);
+    return child_status(pid);
 }
 
 // Constructors
@@ -278,15 +435,12 @@ char symbols[] = "<|>&;()";
 
 int gettoken(char **ps, char *es, char **q, char **eq)
 {
-    char *s;
-    int ret;
-
-    s = *ps;
+    char *s = *ps;
     while (s < es && strchr(whitespace, *s))
         s++;
     if (q)
         *q = s;
-    ret = *s;
+    int ret = *s;
     switch (*s) {
     case 0:
         break;
@@ -307,11 +461,42 @@ int gettoken(char **ps, char *es, char **q, char **eq)
         break;
     default:
         ret = 'a';
-        while (s < es && !strchr(whitespace, *s) && !strchr(symbols, *s))
-            s++;
+        {
+            char *read = s;
+            char *write = s;
+            char quote = 0;
+            while (read < es) {
+                char c = *read;
+                if (quote == 0 &&
+                    (strchr(whitespace, c) || strchr(symbols, c)))
+                    break;
+                if (quote != '\'' && c == '\\') {
+                    read++;
+                    if (read == es) {
+                        parse_error = 1;
+                        break;
+                    }
+                    *write++ = *read++;
+                } else if (quote == 0 && (c == '\'' || c == '"')) {
+                    quote = c;
+                    read++;
+                } else if (quote != 0 && c == quote) {
+                    quote = 0;
+                    read++;
+                } else {
+                    *write++ = c;
+                    read++;
+                }
+            }
+            if (quote != 0)
+                parse_error = 1;
+            s = read;
+            if (eq)
+                *eq = write;
+        }
         break;
     }
-    if (eq)
+    if (eq && ret != 'a')
         *eq = s;
 
     while (s < es && strchr(whitespace, *s))
@@ -341,12 +526,17 @@ struct cmd *parsecmd(char *s)
     char *es;
     struct cmd *cmd;
 
+    parse_error = 0;
     es = s + strlen(s);
     cmd = parseline(&s, es);
     peek(&s, es, "");
     if (s != es) {
         fprintf(stderr, "leftovers: %s\n", s);
-        PANIC("syntax");
+        parse_error = 1;
+    }
+    if (parse_error) {
+        fprintf(stderr, "syntax error\n");
+        return 0;
     }
     nulterminate(cmd);
     return cmd;
@@ -375,6 +565,10 @@ struct cmd *parsepipe(char **ps, char *es)
     cmd = parseexec(ps, es);
     if (peek(ps, es, "|")) {
         gettoken(ps, es, 0, 0);
+        if (*ps >= es || peek(ps, es, ")&;|")) {
+            parse_error = 1;
+            return cmd;
+        }
         cmd = pipecmd(cmd, parsepipe(ps, es));
     }
     return cmd;
@@ -387,8 +581,10 @@ struct cmd *parseredirs(struct cmd *cmd, char **ps, char *es)
 
     while (peek(ps, es, "<>")) {
         tok = gettoken(ps, es, 0, 0);
-        if (gettoken(ps, es, &q, &eq) != 'a')
-            PANIC("missing file for redirection");
+        if (gettoken(ps, es, &q, &eq) != 'a') {
+            parse_error = 1;
+            return cmd;
+        }
         switch (tok) {
         case '<':
             cmd = redircmd(cmd, q, eq, O_RDONLY, 0);
@@ -412,8 +608,10 @@ struct cmd *parseblock(char **ps, char *es)
         PANIC("parseblock");
     gettoken(ps, es, 0, 0);
     cmd = parseline(ps, es);
-    if (!peek(ps, es, ")"))
-        PANIC("syntax - missing )");
+    if (!peek(ps, es, ")")) {
+        parse_error = 1;
+        return cmd;
+    }
     gettoken(ps, es, 0, 0);
     cmd = parseredirs(cmd, ps, es);
     return cmd;
@@ -437,13 +635,17 @@ struct cmd *parseexec(char **ps, char *es)
     while (!peek(ps, es, "|)&;")) {
         if ((tok = gettoken(ps, es, &q, &eq)) == 0)
             break;
-        if (tok != 'a')
-            PANIC("syntax");
+        if (tok != 'a') {
+            parse_error = 1;
+            break;
+        }
         cmd->argv[argc] = q;
         cmd->eargv[argc] = eq;
         argc++;
-        if (argc >= MAXARGS)
-            PANIC("too many args");
+        if (argc >= MAXARGS) {
+            parse_error = 1;
+            return ret;
+        }
         ret = parseredirs(ret, ps, es);
     }
     cmd->argv[argc] = 0;

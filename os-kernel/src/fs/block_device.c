@@ -7,11 +7,16 @@
  * sd_read/sd_write translate FS block numbers into absolute sectors. */
 u32 fs_partition_lba = 0;
 u32 fs_partition_sectors = 0;
+static volatile bool disk_failed;
 
-static bool io_failed;
+bool block_device_failed(void)
+{
+    return __atomic_load_n(&disk_failed, __ATOMIC_ACQUIRE);
+}
 
-bool block_device_failed(void) {
-    return __atomic_load_n(&io_failed, __ATOMIC_ACQUIRE);
+void block_device_mark_failed(void)
+{
+    __atomic_store_n(&disk_failed, true, __ATOMIC_RELEASE);
 }
 
 /**
@@ -21,15 +26,13 @@ bool block_device_failed(void) {
     @param[out] buffer the buffer to store the data
  */
 static void sd_read(usize block_no, u8 *buffer) {
-    Buf b;
-    b.block_no = (u32)(block_no + fs_partition_lba);
-    b.flags = 0;
-    if (virtio_blk_rw(&b) != 0) {
-        __atomic_store_n(&io_failed, true, __ATOMIC_RELEASE);
-        memset(buffer, 0, BLOCK_SIZE);
-        return;
-    }
-    memcpy(buffer, b.data, BLOCK_SIZE);
+    Buf *b = virtio_buf_alloc();
+    b->block_no = (u32)(block_no + fs_partition_lba);
+    b->flags = 0;
+    if (virtio_blk_rw(b) != 0)
+        block_device_mark_failed();
+    memcpy(buffer, b->data, BLOCK_SIZE);
+    virtio_buf_free(b);
 }
 
 /**
@@ -39,16 +42,13 @@ static void sd_read(usize block_no, u8 *buffer) {
     @param[in] buffer the buffer to write from
  */
 static void sd_write(usize block_no, u8 *buffer) {
-    /* A failed journal write must not be followed by publication of a bad
-     * header, nor a failed checkpoint by clearing the recovery record. */
-    if (block_device_failed())
-        return;
-    Buf b;
-    b.block_no = (u32)(block_no + fs_partition_lba);
-    b.flags = B_DIRTY | B_VALID;
-    memcpy(b.data, buffer, BLOCK_SIZE);
-    if (virtio_blk_rw(&b) != 0)
-        __atomic_store_n(&io_failed, true, __ATOMIC_RELEASE);
+    Buf *b = virtio_buf_alloc();
+    b->block_no = (u32)(block_no + fs_partition_lba);
+    b->flags = B_DIRTY | B_VALID;
+    memcpy(b->data, buffer, BLOCK_SIZE);
+    if (virtio_blk_rw(b) != 0)
+        block_device_mark_failed();
+    virtio_buf_free(b);
 }
 
 /**
@@ -65,6 +65,7 @@ static u8 sblock_data[BLOCK_SIZE];
 BlockDevice block_device;
 
 void init_block_device() {
+    __atomic_store_n(&disk_failed, false, __ATOMIC_RELEASE);
     block_device.read = sd_read;
     block_device.write = sd_write;
     /* Load the super block (block 1) into our in-memory copy. The rest of

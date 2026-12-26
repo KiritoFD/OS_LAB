@@ -262,11 +262,14 @@ void test_sparse_hole_releases_mapping()
     bcache.release(ib);
 
     reset_counts();
-    std::vector<u8> actual(BLOCK_SIZE);
+    std::vector<u8> actual(BLOCK_SIZE * 3);
     require(inodes.read(inode, actual.data(),
                         BLOCK_SIZE * (INODE_NUM_DIRECT + hole_index),
-                        actual.size()) == 0,
-            "read at sparse hole did not stop");
+                        BLOCK_SIZE) == BLOCK_SIZE,
+            "read at sparse hole did not return zero-filled data");
+    require(std::all_of(actual.begin(), actual.begin() + BLOCK_SIZE,
+                        [](u8 byte) { return byte == 0; }),
+            "read at sparse hole was not zero-filled");
     require_balanced();
     require(acquire_count == 1 && indirect_acquire_count == 1 && sync_count == 0,
             "sparse-hole read leaked or reacquired mapping ownership");
@@ -274,14 +277,17 @@ void test_sparse_hole_releases_mapping()
     reset_counts();
     require(inodes.read(inode, actual.data(),
                         BLOCK_SIZE * (INODE_NUM_DIRECT + hole_index - 1),
-                        BLOCK_SIZE * 3) == BLOCK_SIZE,
+                        BLOCK_SIZE * 3) == BLOCK_SIZE * 3,
             "read crossing into sparse hole returned wrong byte count");
-    require(std::equal(actual.begin(), actual.end(),
-                       data.begin() + BLOCK_SIZE *
-                           (INODE_NUM_DIRECT + hole_index - 1)),
-            "read before sparse hole returned incorrect data");
+    std::vector<u8> expected(
+        data.begin() + BLOCK_SIZE * (INODE_NUM_DIRECT + hole_index - 1),
+        data.begin() + BLOCK_SIZE * (INODE_NUM_DIRECT + hole_index + 2));
+    std::fill(expected.begin() + BLOCK_SIZE, expected.begin() + BLOCK_SIZE * 2,
+              0);
+    require(std::equal(actual.begin(), actual.end(), expected.begin()),
+            "read crossing sparse hole returned incorrect data");
     require_balanced();
-    require(acquire_count == 2 && indirect_acquire_count == 1,
+    require(acquire_count == 3 && indirect_acquire_count == 1,
             "read crossing into sparse hole used wrong ownership count");
     inodes.unlock(inode);
 }

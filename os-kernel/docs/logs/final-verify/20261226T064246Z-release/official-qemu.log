@@ -1,0 +1,12 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 fault_injection=0 proc_tests=0 boot_timeout=180 image_owned=0 image=/root/os-lab-final-current-e6d989/build-final-release/official/boot/sd.img image_sha256=56779b77fb37665d5754d91d0209a37a8823be8a2206cf1edc63942b43977ec9 commit=aad717eff00d4b7293b0aae3277cc68ee52ddf88
+QTEST_RUN_META persistent_run=0
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK

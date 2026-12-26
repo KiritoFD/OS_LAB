@@ -121,4 +121,6 @@ enum diskop {
 };
 
 int virtio_blk_rw(Buf *b);
+Buf *virtio_buf_alloc(void);
+void virtio_buf_free(Buf *b);
 void virtio_init(void);

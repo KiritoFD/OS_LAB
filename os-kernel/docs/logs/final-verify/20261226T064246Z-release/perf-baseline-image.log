@@ -1,0 +1,140 @@
+[0/2] Re-checking globbed directories...
+[1/7] Building C object src/kernel/CMakeFiles/kernelx.dir/sysfs_bonus.c.o
+[2/7] Linking C static library src/kernel/libkernelx.a
+[3/7] Linking C executable src/kernel8.elf
+/usr/lib/gcc-cross/aarch64-linux-gnu/13/../../../../aarch64-linux-gnu/bin/ld: warning: src/kernel8.elf has a LOAD segment with RWX permissions
+[4/7] Generating kernel8.img
+[5/7] Generating kernel8.hdr
+[6/7] Generating kernel8.asm
+[7/7] Generating sd.img
+1+0 records in
+1+0 records out
+512 bytes copied, 6.291e-05 s, 8.1 MB/s
+mkfs.fat 4.2 (2021-01-31)
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/init bytes=13728 data_blocks=27
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/envcheck bytes=9576 data_blocks=19
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/cat bytes=34632 data_blocks=68
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sh bytes=46704 data_blocks=92
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/echo bytes=34392 data_blocks=68
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ls bytes=34392 data_blocks=68
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkfs bytes=42600 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkdir bytes=30056 data_blocks=59
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/usertests bytes=58736 data_blocks=115
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mmaptest bytes=66936 data_blocks=131
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/finaltests bytes=71512 data_blocks=140
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/fdtest bytes=38256 data_blocks=75
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ipctest bytes=50784 data_blocks=100
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/tools bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ps bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/kill bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sleep bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/free bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/vmstat bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/df bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/iostat bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/pwd bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/rm bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/touch bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/wc bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mv bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ln bytes=42584 data_blocks=84
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/proctest bytes=54640 data_blocks=107
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/execprobe bytes=9576 data_blocks=19
+image_capacity_file name=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/estate bytes=3464 data_blocks=7
+image_capacity: files=30 data_blocks=2355 indirect_blocks=29 root_blocks=2 root_indirect=0 required=2386 available=4004 free=1618 total=4096
+nmeta 92 (boot, super, log blocks 63 inode blocks 26, bitmap blocks 1) blocks 4004 total 4096
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/init' -> 'init'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/envcheck' -> 'envcheck'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/cat' -> 'cat'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sh' -> 'sh'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/echo' -> 'echo'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ls' -> 'ls'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkfs' -> 'mkfs'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkdir' -> 'mkdir'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/usertests' -> 'usertests'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mmaptest' -> 'mmaptest'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/finaltests' -> 'finaltests'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/fdtest' -> 'fdtest'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ipctest' -> 'ipctest'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/tools' -> 'tools'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ps' -> 'ps'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/kill' -> 'kill'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sleep' -> 'sleep'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/free' -> 'free'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/vmstat' -> 'vmstat'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/df' -> 'df'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/iostat' -> 'iostat'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/pwd' -> 'pwd'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/rm' -> 'rm'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/touch' -> 'touch'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/wc' -> 'wc'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mv' -> 'mv'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ln' -> 'ln'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/proctest' -> 'proctest'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/execprobe' -> 'execprobe'
+input: '/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/estate' -> 'estate'
+balloc: first 2477 blocks have been allocated
+balloc: write bitmap block at sector 91
+1+0 records in
+1+0 records out
+512 bytes copied, 3.1859e-05 s, 16.1 MB/s
+Checking that no-one is using this disk right now ... OK
+
+Disk /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img: 128 MiB, 134217728 bytes, 262144 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x207796eb
+
+Old situation:
+
+Device                                                                           Boot  Start    End Sectors Size Id Type
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+>>> Created a new DOS (MBR) disklabel with disk identifier 0xc3226a24.
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 64 MiB.
+Partition #1 contains a vfat signature.
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img2: Created a new partition 2 of type 'Linux' and of size 63 MiB.
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0xc3226a24
+
+Device                                                                           Boot  Start    End Sectors Size Id Type
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img1        2048 133119  131072  64M  c W95 FAT32 (LBA)
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img2      133120 262143  129024  63M 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+131072+0 records in
+131072+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 1.35156 s, 49.7 MB/s
+4096+0 records in
+4096+0 records out
+2097152 bytes (2.1 MB, 2.0 MiB) copied, 0.0455282 s, 46.1 MB/s
+> dd if=/dev/zero of=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img seek=131071 bs=512 count=1
+> mkfs.vfat -F 32 -s 1 /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/kernel8.img ::kernel8.img;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img armstub8-rpi4.bin ::armstub8-rpi4.bin;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img bootcode.bin ::bootcode.bin;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img config.txt ::config.txt;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img COPYING.linux ::COPYING.linux;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img fixup_cd.dat ::fixup_cd.dat;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img fixup.dat ::fixup.dat;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img fixup4.dat ::fixup4.dat;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img fixup4cd.dat ::fixup4cd.dat;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img LICENCE.broadcom ::LICENCE.broadcom;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img start_cd.elf ::start_cd.elf;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img start.elf ::start.elf;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img start4.elf ::start4.elf;
+> mcopy -i /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img start4cd.elf ::start4cd.elf;
+> cc -DOS_LAB_EXTENDED_IMAGE=1 ../src/user/mkfs/main.c -o /tmp/mkfs-host -I../src/
+/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/init /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/envcheck /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/cat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sh /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/echo /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ls /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkfs /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkdir /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/usertests /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mmaptest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/finaltests /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/fdtest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ipctest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/tools /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ps /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/kill /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sleep /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/free /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/vmstat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/df /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/iostat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/pwd /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/rm /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/touch /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/wc /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mv /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ln /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/proctest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/execprobe /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/estate 
+> /tmp/mkfs-host /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/fs.img /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/init /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/envcheck /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/cat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sh /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/echo /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ls /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkfs /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mkdir /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/usertests /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mmaptest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/finaltests /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/fdtest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ipctest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/tools /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ps /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/kill /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/sleep /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/free /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/vmstat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/df /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/iostat /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/pwd /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/rm /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/touch /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/wc /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/mv /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/ln /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/proctest /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/execprobe /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/src/user/estate 
+> dd if=/dev/zero of=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img seek=262143 bs=512 count=1
+> printf "2048, 65536K, c,\n133120, 64512K, L,\n" | sfdisk /root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img
+> dd if=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/boot.img of=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img seek=2048 conv=notrunc
+> dd if=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/fs.img of=/root/os-lab-final-current-e6d989/build-final-release/perf-baseline/boot/sd.img seek=133120 conv=notrunc

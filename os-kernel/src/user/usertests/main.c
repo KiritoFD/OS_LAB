@@ -1,12 +1,16 @@
+#define _GNU_SOURCE
 #include <fs/defines.h>
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statfs.h>
+#include <sys/syscall.h>
 #include <sys/uio.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -166,6 +170,113 @@ static void require(int condition, const char *message)
     }
 }
 
+static void unlinked_directory_reference_test(int rootfd)
+{
+    const char *source = "ba-orphan-src";
+    struct statfs before, held, after;
+    require(fstatfs(rootfd, &before) == 0, "snapshot before orphan dirfd test");
+    int source_fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
+    require(source_fd >= 0 && close(source_fd) == 0,
+            "prepare source for orphan dirfd operations");
+    require(mkdir("ba-orphan-fd", 0700) == 0, "create orphan dirfd test");
+    int dirfd = open("ba-orphan-fd", O_RDONLY | O_DIRECTORY);
+    require(dirfd >= 0 &&
+            unlinkat(AT_FDCWD, "ba-orphan-fd", AT_REMOVEDIR) == 0,
+            "unlink directory held by dirfd");
+    require(fstatfs(rootfd, &held) == 0, "snapshot held orphan dirfd");
+
+    errno = 0;
+    require(openat(dirfd, "child", O_CREAT | O_RDWR, 0600) == -1 &&
+            errno == ENOENT, "openat cannot create below unlinked directory");
+    errno = 0;
+    require(mkdirat(dirfd, "sub", 0700) == -1 && errno == ENOENT,
+            "mkdirat cannot resurrect unlinked directory");
+    errno = 0;
+    require(linkat(AT_FDCWD, source, dirfd, "link", 0) == -1 && errno == ENOENT,
+            "linkat cannot insert into unlinked directory");
+    errno = 0;
+    require(renameat(AT_FDCWD, source, dirfd, "moved") == -1 &&
+            errno == ENOENT, "renameat cannot insert into unlinked directory");
+    struct stat st;
+    errno = 0;
+    require(fstatat(dirfd, "child", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no child");
+    errno = 0;
+    require(fstatat(dirfd, "link", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no hard link");
+    errno = 0;
+    require(fstatat(dirfd, "moved", &st, 0) == -1 && errno == ENOENT,
+            "unlinked dirfd contains no renamed entry");
+    require(fstatat(AT_FDCWD, source, &st, 0) == 0,
+            "failed orphan rename preserved source");
+    errno = 0;
+    require(fstatat(dirfd, "link", &(struct stat){0}, 0) == -1 &&
+            errno == ENOENT && fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == held.f_bfree && after.f_ffree == held.f_ffree,
+            "failed orphan dirfd operations allocated no resources");
+    require(close(dirfd) == 0 && unlink(source) == 0,
+            "release orphan dirfd and source file");
+    require(fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == before.f_bfree && after.f_ffree == before.f_ffree,
+            "closing orphan dirfd reclaims its directory inode and block");
+
+    require(fstatfs(rootfd, &before) == 0 &&
+            mkdir("ba-orphan-cwd", 0700) == 0,
+            "prepare orphan cwd test");
+    int ready[2], resume[2];
+    require(pipe2(ready, 0) == 0 && pipe2(resume, 0) == 0,
+            "create orphan cwd synchronization pipes");
+    int child = fork();
+    require(child >= 0, "fork orphan cwd test");
+    if (child == 0) {
+        close(ready[0]);
+        close(resume[1]);
+        int changed = chdir("ba-orphan-cwd");
+        if (write(ready[1], &changed, sizeof(changed)) !=
+            (ssize_t)sizeof(changed))
+            _exit(2);
+        close(ready[1]);
+        if (changed != 0)
+            _exit(3);
+        char signal;
+        if (read(resume[0], &signal, sizeof(signal)) !=
+            (ssize_t)sizeof(signal))
+            _exit(4);
+        close(resume[0]);
+        char cwd[32];
+        errno = 0;
+        if (getcwd(cwd, sizeof(cwd)) != NULL || errno != ENOENT)
+            _exit(5);
+        errno = 0;
+        if (open("child", O_CREAT | O_RDWR, 0600) != -1 || errno != ENOENT)
+            _exit(6);
+        if (chdir("/") != 0)
+            _exit(7);
+        _exit(0);
+    }
+    close(ready[1]);
+    close(resume[0]);
+    int changed = -1;
+    require(read(ready[0], &changed, sizeof(changed)) ==
+            (ssize_t)sizeof(changed) &&
+            changed == 0, "child changed into directory before rmdir");
+    close(ready[0]);
+    int removed = unlinkat(AT_FDCWD, "ba-orphan-cwd", AT_REMOVEDIR);
+    char signal = 'R';
+    ssize_t resumed = write(resume[1], &signal, sizeof(signal));
+    close(resume[1]);
+    int status = 0;
+    int waited = waitpid(child, &status, 0);
+    require(removed == 0, "unlink directory held as child cwd");
+    require(resumed == (ssize_t)sizeof(signal), "resume orphan cwd test");
+    require(waited == child && WIFEXITED(status) &&
+            WEXITSTATUS(status) == 0, "orphan cwd rejects relative creation");
+    require(fstatfs(rootfd, &after) == 0 &&
+            after.f_bfree == before.f_bfree && after.f_ffree == before.f_ffree,
+            "exit from orphan cwd reclaims its directory inode and block");
+    printf("RMDIR_RESOURCE_RECOVERY: OK\n");
+}
+
 void fdtest(void)
 {
     int dirfd, fd, dupfd, replacefd, dup3fd;
@@ -251,6 +362,13 @@ void fdtest(void)
     require(close(-1) == -1 && errno == EBADF, "close invalid fd");
     require(fcntl(-1, F_DUPFD, 0) == -1 && errno == EBADF,
             "F_DUPFD rejects invalid fd");
+    fd = open("fd-closed", O_CREAT | O_RDWR, 0600);
+    require(fd >= 0 && close(fd) == 0, "close descriptor before F_DUPFD");
+    require(fcntl(fd, F_DUPFD, 0) == -1 && errno == EBADF,
+            "F_DUPFD rejects a previously closed descriptor");
+    require(fcntl(fd, F_DUPFD_CLOEXEC, 0) == -1 && errno == EBADF,
+            "F_DUPFD_CLOEXEC rejects a previously closed descriptor");
+    require(unlink("fd-closed") == 0, "remove closed-fd test file");
     printf("fd and *at test ok\n");
 }
 
@@ -355,6 +473,221 @@ void pipetest(void)
     printf("pipe test ok\n");
 }
 
+struct test_dirent64 {
+    uint64_t ino;
+    int64_t off;
+    uint16_t reclen;
+    uint8_t type;
+    char name[];
+} __attribute__((packed));
+
+static void filesystem_bonus_test(void)
+{
+    struct stat st;
+    struct statfs fs_before, fs_after;
+    struct statfs dirs_before, dirs_after;
+    char buffer[32] = {0};
+    const char *source = "ba-src";
+    const char *linked = "ba-link";
+    const char *renamed = "ba-dest";
+    unlink(source);
+    unlink(linked);
+    unlink(renamed);
+
+    int rootfd = open("/", O_RDONLY | O_DIRECTORY);
+    require(rootfd >= 0 && fstatfs(rootfd, &dirs_before) == 0,
+            "snapshot filesystem before rmdir");
+    require(mkdir("ba-rmdir", 0700) == 0 &&
+            unlinkat(AT_FDCWD, "ba-rmdir", AT_REMOVEDIR) == 0,
+            "remove empty directory");
+    require(fstatfs(rootfd, &dirs_after) == 0 &&
+            dirs_after.f_ffree == dirs_before.f_ffree &&
+            dirs_after.f_bfree == dirs_before.f_bfree,
+            "rmdir reclaims its inode and directory block");
+    unlinked_directory_reference_test(rootfd);
+    require(close(rootfd) == 0, "close filesystem accounting descriptor");
+
+    int fd = open(source, O_CREAT | O_EXCL | O_RDWR, 0600);
+    require(fd >= 0, "BA create source");
+    require(fcntl(fd, F_GETFL) == O_RDWR, "F_GETFL preserves access mode");
+    require(fcntl(fd, F_SETFL, O_APPEND | O_NONBLOCK | O_SYNC) == 0,
+            "F_SETFL mutable flags");
+    require((fcntl(fd, F_GETFL) & O_ACCMODE) == O_RDWR &&
+            (fcntl(fd, F_GETFL) & (O_APPEND | O_NONBLOCK | O_SYNC)) ==
+                (O_APPEND | O_NONBLOCK | O_SYNC),
+            "F_SETFL preserves access mode and saves sync flags");
+    require(write(fd, "abcdef", 6) == 6, "BA source write");
+    require(fsync(fd) == 0 && fdatasync(fd) == 0, "sync calls");
+
+    require(pread(fd, buffer, 2, 2) == 2 && memcmp(buffer, "cd", 2) == 0,
+            "pread explicit offset");
+    require(lseek(fd, 0, SEEK_CUR) == 6, "pread preserves shared offset");
+    require(pwrite(fd, "XY", 2, 1) == 2, "pwrite explicit offset");
+    require(lseek(fd, 0, SEEK_CUR) == 6, "pwrite preserves shared offset");
+    require(pread(fd, buffer, 6, 0) == 6 && memcmp(buffer, "aXYdef", 6) == 0,
+            "pwrite changes visible file contents");
+
+    char full[4096];
+    memset(full, 'Q', sizeof(full));
+    require(write(fd, full, sizeof(full)) == sizeof(full), "fill blocks before shrink");
+    require(fstatfs(fd, &fs_before) == 0 && fs_before.f_blocks > 0 &&
+            fs_before.f_bfree < fs_before.f_blocks,
+            "fstatfs real block counts");
+    require(ftruncate(fd, 2) == 0 && fstat(fd, &st) == 0 && st.st_size == 2,
+            "ftruncate shrinks file");
+    require(fstatfs(fd, &fs_after) == 0 && fs_after.f_bfree > fs_before.f_bfree,
+            "ftruncate shrink reclaims data blocks");
+    require(ftruncate(fd, 4096) == 0, "ftruncate grows file");
+    memset(buffer, 0xff, sizeof(buffer));
+    require(pread(fd, buffer, sizeof(buffer), 2) == sizeof(buffer),
+            "read grown zero range");
+    for (unsigned i = 0; i < sizeof(buffer); i++)
+        require(buffer[i] == 0, "truncate growth reads as zero");
+    require(fstatfs(fd, &fs_before) == 0 && fs_before.f_bfree == fs_after.f_bfree,
+            "sparse truncate growth has zero-filled contents without allocation");
+
+    require(linkat(AT_FDCWD, source, AT_FDCWD, linked, 0) == 0,
+            "linkat creates hard link");
+    require(fstatat(AT_FDCWD, linked, &st, 0) == 0 && st.st_nlink == 2,
+            "hard link shares inode and nlink");
+    require(renameat(AT_FDCWD, linked, AT_FDCWD, renamed) == 0,
+            "renameat moves hard link atomically");
+    require(fstatat(AT_FDCWD, linked, &st, 0) == -1 && errno == ENOENT,
+            "rename removes old name");
+    require(fstatat(AT_FDCWD, renamed, &st, 0) == 0 && st.st_nlink == 2,
+            "rename preserves shared inode links");
+    require(renameat(AT_FDCWD, source, AT_FDCWD, renamed) == 0 &&
+            fstatat(AT_FDCWD, source, &st, 0) == 0,
+            "rename of two names for one inode is a no-op");
+    require(unlink(source) == 0, "unlink first hard link");
+    require(pread(fd, buffer, 2, 0) == 2 && buffer[0] == 'a' && buffer[1] == 'X',
+            "open inode survives unlink");
+    int victim = open("ba-victim", O_CREAT | O_TRUNC | O_RDWR, 0600);
+    require(victim >= 0 && write(victim, "V", 1) == 1,
+            "prepare rename replacement target");
+    require(renameat(AT_FDCWD, renamed, AT_FDCWD, "ba-victim") == 0,
+            "rename atomically replaces regular target");
+    require(fstat(victim, &st) == 0 && st.st_size == 1,
+            "replaced target remains alive through its open fd");
+    require(unlink("ba-victim") == 0, "unlink renamed final name");
+    close(victim);
+    close(fd);
+
+    require(mkdir("ba-dir", 0700) == 0, "BA mkdir");
+    int dirfd = open("ba-dir", O_RDONLY | O_DIRECTORY);
+    require(dirfd >= 0, "BA open directory");
+    require(chdir("ba-dir") == 0, "BA chdir before rename");
+    require(renameat(AT_FDCWD, "/ba-dir", AT_FDCWD, "/ba-dir-moved") == 0,
+            "rename current directory backing name");
+    int inside = openat(dirfd, "inside", O_CREAT | O_RDWR, 0600);
+    require(inside >= 0, "openat relative create");
+    close(inside);
+    require(getcwd(buffer, sizeof(buffer)) != NULL &&
+            strcmp(buffer, "/ba-dir-moved") == 0,
+            "getcwd reflects renamed directory");
+    require(chdir("/") == 0, "BA return root");
+    require(getcwd(buffer, sizeof(buffer)) != NULL && strcmp(buffer, "/") == 0,
+            "getcwd root path");
+    require(getcwd(buffer, 1) == NULL && errno == ERANGE,
+            "getcwd reports insufficient output space");
+
+    require(renameat(AT_FDCWD, "/ba-dir-moved", AT_FDCWD,
+                     "/ba-dir-moved/loop") == -1 && errno == EINVAL,
+            "rename rejects moving a directory below itself");
+    require(renameat(AT_FDCWD, "ba-dir-moved", AT_FDCWD, "ba-blocker") == 0,
+            "move directory before nonempty replacement check");
+    require(mkdir("ba-target", 0700) == 0, "create nonempty-target parent");
+    require(mkdir("ba-target/child", 0700) == 0, "create nonempty target child");
+    require(renameat(AT_FDCWD, "ba-blocker", AT_FDCWD, "ba-target") == -1 &&
+            errno == ENOTEMPTY,
+            "rename refuses nonempty directory replacement");
+    require(renameat(AT_FDCWD, "ba-blocker", AT_FDCWD, "ba-dir-moved") == 0,
+            "restore renamed directory test name");
+    require(unlinkat(AT_FDCWD, "ba-target/child", AT_REMOVEDIR) == 0,
+            "remove replacement child");
+    require(unlinkat(AT_FDCWD, "ba-target", AT_REMOVEDIR) == 0,
+            "remove replacement parent");
+
+    require(mkdir("ba-parent", 0700) == 0 && mkdir("ba-other", 0700) == 0,
+            "create rename parents");
+    require(mkdir("ba-parent/sub", 0700) == 0, "create cross-parent source");
+    require(renameat(AT_FDCWD, "ba-parent/sub", AT_FDCWD, "ba-other/sub") == 0,
+            "rename moves directory across parents");
+    struct stat parent_st;
+    require(fstatat(AT_FDCWD, "ba-other/sub/..", &st, 0) == 0 &&
+            fstatat(AT_FDCWD, "ba-other", &parent_st, 0) == 0 &&
+            st.st_ino == parent_st.st_ino,
+            "cross-parent rename updates directory ..");
+    require(unlinkat(AT_FDCWD, "ba-other/sub", AT_REMOVEDIR) == 0 &&
+            unlinkat(AT_FDCWD, "ba-parent", AT_REMOVEDIR) == 0 &&
+            unlinkat(AT_FDCWD, "ba-other", AT_REMOVEDIR) == 0,
+            "remove cross-parent rename test directories");
+
+    require(mkdir("ba-blocker", 0700) == 0 &&
+            mkdir("ba-target", 0700) == 0 &&
+            mkdir("ba-target/child", 0700) == 0,
+            "create nonempty rename target");
+    require(renameat(AT_FDCWD, "ba-blocker", AT_FDCWD, "ba-target") == -1 &&
+            errno == ENOTEMPTY,
+            "rename refuses to replace nonempty directory");
+    require(unlinkat(AT_FDCWD, "ba-target/child", AT_REMOVEDIR) == 0 &&
+            unlinkat(AT_FDCWD, "ba-target", AT_REMOVEDIR) == 0 &&
+            unlinkat(AT_FDCWD, "ba-blocker", AT_REMOVEDIR) == 0,
+            "remove nonempty rename test directories");
+
+    char dents[128];
+    require(syscall(SYS_getdents64, dirfd, dents, 8) == -1 && errno == EINVAL,
+            "getdents64 rejects undersized first record");
+    long dent_bytes = syscall(SYS_getdents64, dirfd, dents, sizeof(dents));
+    require(dent_bytes > 0, "getdents64 directory entries");
+    bool found_inside = false;
+    for (long off = 0; off < dent_bytes;) {
+        struct test_dirent64 *de = (struct test_dirent64 *)(dents + off);
+        require(de->reclen >= 24 && (de->reclen & 7) == 0 &&
+                off + de->reclen <= dent_bytes, "getdents64 record bounds/alignment");
+        if (strcmp(de->name, "inside") == 0)
+            found_inside = true;
+        off += de->reclen;
+    }
+    require(found_inside, "getdents64 returns live directory entry");
+    require(syscall(SYS_getdents64, dirfd, dents, sizeof(dents)) == 0,
+            "getdents64 returns zero at EOF");
+    require(fstatfs(dirfd, &fs_after) == 0 && fs_after.f_files > 0,
+            "fstatfs directory descriptor");
+    require(unlinkat(dirfd, "inside", 0) == 0, "remove test entry");
+    close(dirfd);
+    require(unlinkat(AT_FDCWD, "ba-dir-moved", AT_REMOVEDIR) == 0,
+            "remove test directory");
+
+    int guard = open("ba-guard", O_CREAT | O_TRUNC | O_RDWR, 0600);
+    require(guard >= 0 && write(guard, "KEEP", 4) == 4,
+            "prepare FD exhaustion guard");
+    close(guard);
+    int fillers[64];
+    int nfill = 0;
+    while (nfill < (int)(sizeof(fillers) / sizeof(fillers[0]))) {
+        fillers[nfill] = open("ba-guard", O_RDONLY);
+        if (fillers[nfill] < 0)
+            break;
+        nfill++;
+    }
+    require(nfill > 0 && errno == EMFILE, "fill process FD table");
+    require(open("ba-guard", O_WRONLY | O_TRUNC) == -1 && errno == EMFILE,
+            "openat FD exhaustion has no truncate side effect");
+    require(open("ba-create", O_CREAT | O_RDWR, 0600) == -1 &&
+            errno == EMFILE, "openat FD exhaustion rejects create before mutation");
+    for (int i = 0; i < nfill; i++)
+        close(fillers[i]);
+    fd = open("ba-guard", O_RDONLY);
+    require(fd >= 0 && read(fd, buffer, 4) == 4 && memcmp(buffer, "KEEP", 4) == 0,
+            "openat EMFILE preserved existing contents");
+    close(fd);
+    require(unlink("ba-guard") == 0, "remove FD exhaustion guard");
+    require(open("ba-create", O_RDONLY) == -1 && errno == ENOENT,
+            "openat EMFILE left no created name");
+    printf("FILESYSTEM_BONUS: OK\n");
+}
+
 int main(int argc, char *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -366,6 +699,7 @@ int main(int argc, char *argv[])
     createtest();
     fdtest();
     pipetest();
+    filesystem_bonus_test();
 
     printf("usertests: all tests succeeded\n");
     exit(0);

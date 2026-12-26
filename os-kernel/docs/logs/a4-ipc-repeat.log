@@ -1,0 +1,4 @@
+WSL-native extended-image independent IPC runner
+OS_BUILD=/tmp/os-lab-final-ipc/build-extended
+round 1: IPC_QTESTS: OK
+round 2: IPC_QTESTS: OK

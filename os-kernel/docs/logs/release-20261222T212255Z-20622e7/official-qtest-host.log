@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 image_owned=1 image=/tmp/os-lab-release-20261222T212255Z/os-kernel/build-official/qtest-4opo_0qk.img image_sha256=d2a9b89bec1e5e3223b7afd5a4a0219efdb7e7136a6ebb984fffacf9c39f204a commit=20622e7fdd78e0b1891a75bb2661379d938d6e06
+QTEST_RUN_META persistent_run=0

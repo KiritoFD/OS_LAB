@@ -1,0 +1,7 @@
+PROFILE=release
+COMMIT=090e1397b0210027670999cdefda0aa267b0ad05
+BASE_COMMIT=090e1397b0210027670999cdefda0aa267b0ad05
+CPUS=4
+DATE_UTC=20261226T021858Z
+STAGE_START name=delivery-audit command=python3 /root/os-lab-final-current-e6d989/scripts/audit.py 
+STAGE_RESULT name=delivery-audit status=FAIL exit=1 log=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T021858Z-release/delivery-audit.log

@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-head-51e621e-20261223T123522Z/os-kernel/build/qtest-1yccxlge.img image_sha256=e57ac53573ef857b3eb1e4ed8f3c6757d343e215d89cfa56b3fada5b340063e9 commit=51e621e
+QTEST_RUN_META persistent_run=0

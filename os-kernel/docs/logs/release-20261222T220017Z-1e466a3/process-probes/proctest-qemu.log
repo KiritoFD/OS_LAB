@@ -1,0 +1,30 @@
+CPU 0: hello
+CPU 1: hello
+CPU 3: hello
+CPU 2: hello
+Hello, world! (Core 0)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 170776046 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 780338240 cycles, speed: 0.1 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=4096 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ proctest
+Page fault: unhandled esr=92000045 iss=45 far=50000000 pid=9
+execprobe PASS
+execstateprobe PASS
+proctest: all tests succeeded

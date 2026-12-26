@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-head-3b0b2fd-20261223T164700Z/os-kernel/build/qtest-c1clmmqo.img image_sha256=d8c4100b09a51ea53cc2093f6053e9383a71e856996112323130c439df814a10 commit=3b0b2fd
+QTEST_RUN_META persistent_run=0

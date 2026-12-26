@@ -1,0 +1,51 @@
+[  4%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/block_device.c.o
+[  9%] Building CXX object CMakeFiles/mock.dir/mock/arena.cpp.o
+[ 14%] Building CXX object CMakeFiles/mock.dir/mock/list.cpp.o
+[ 19%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/cache.c.o
+[ 23%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/file.c.o
+[ 28%] Building CXX object CMakeFiles/mock.dir/mock/lock.cpp.o
+[ 33%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/fs.c.o
+[ 38%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/inode.c.o
+[ 42%] Building C object CMakeFiles/fs.dir/root/os-lab-final-current-e6d989/src/fs/pipe.c.o
+[ 47%] Building C object CMakeFiles/fs.dir/instrument.c.o
+[ 52%] Building CXX object CMakeFiles/mock.dir/mock/lock_config.cpp.o
+[ 61%] Building CXX object CMakeFiles/mock.dir/mock/printk.cpp.o
+[ 61%] Building CXX object CMakeFiles/mock.dir/mock/panic.cpp.o
+[ 66%] Building CXX object CMakeFiles/mock.dir/mock/proc.cpp.o
+[ 71%] Building CXX object CMakeFiles/mock.dir/mock/rc.cpp.o
+[ 76%] Linking C static library libfs.a
+[ 80%] Building CXX object CMakeFiles/mock.dir/mock/virtio.cpp.o
+[ 85%] Building CXX object CMakeFiles/mock.dir/mock/yield.cpp.o
+[ 85%] Built target fs
+In file included from /root/os-lab-final-current-e6d989/src/fs/test/mock/map.hpp:7,
+                 from /root/os-lab-final-current-e6d989/src/fs/test/mock/lock.cpp:2:
+In function ‘void backtrace()’,
+    inlined from ‘Value& Map<Key, Value>::operator[](const Key&) [with Key = void*; Value = {anonymous}::Mutex]’ at /root/os-lab-final-current-e6d989/src/fs/test/mock/map.hpp:34:22:
+/root/os-lab-final-current-e6d989/src/fs/test/mock/../exception.hpp:12:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   12 |     printf("1\n%p\n", __builtin_return_address(1));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/os-lab-final-current-e6d989/src/fs/test/mock/../exception.hpp:13:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   13 |     printf("2\n%p\n", __builtin_return_address(2));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/os-lab-final-current-e6d989/src/fs/test/mock/../exception.hpp:14:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   14 |     printf("3\n%p\n", __builtin_return_address(3));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/os-lab-final-current-e6d989/src/fs/test/mock/../exception.hpp:15:11: warning: calling ‘void* __builtin_return_address(unsigned int)’ with a nonzero argument is unsafe [-Wframe-address]
+   15 |     printf("4\n%p\n", __builtin_return_address(4));
+      |     ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 90%] Linking CXX static library libmock.a
+[ 90%] Built target mock
+[ 95%] Building CXX object CMakeFiles/cache_test.dir/cache_test.cpp.o
+[100%] Linking CXX executable cache_test
+[100%] Built target cache_test
+[ 36%] Built target fs
+[ 86%] Built target mock
+[ 90%] Building CXX object CMakeFiles/inode_test.dir/inode_test.cpp.o
+[ 95%] Building CXX object CMakeFiles/inode_test.dir/mock/proc.cpp.o
+[100%] Linking CXX executable inode_test
+[100%] Built target inode_test
+[ 38%] Built target fs
+[ 90%] Built target mock
+[ 95%] Building CXX object CMakeFiles/cache_crash_test.dir/root/os-lab-final-current-e6d989/src/fs/bench/cache_crash_test.cpp.o
+[100%] Linking CXX executable cache_crash_test
+[100%] Built target cache_crash_test

@@ -24,6 +24,9 @@ static SpinLock sched_lock;
 
 /* Run queue of RUNNABLE processes (circular list of Proc::schinfo.rqnode). */
 static ListNode run_queue;
+/* Timed process sleepers are linked here only while sched_lock is held. */
+static ListNode timed_sleepers;
+static u64 context_switch_count;
 
 /* Where a dying process saves its (never used again) context. It must not be
  * stored in the process itself: exit() marks the process ZOMBIE *before*
@@ -72,6 +75,8 @@ void init_sched()
 {
     init_spinlock(&sched_lock);
     init_list_node(&run_queue);
+    init_list_node(&timed_sleepers);
+    context_switch_count = 0;
 
     init_cpu_timers();
 
@@ -79,8 +84,11 @@ void init_sched()
      * pick_next() falls back to it when nothing else is runnable. */
     for (int i = 0; i < NCPU; i++) {
         Proc *idle = create_proc();
+        if (idle == NULL)
+            PANIC();
         idle->idle = true;
         idle->state = RUNNABLE;
+        proc_publish(idle);
         cpus[i].sched.idle = idle;
         cpus[i].sched.proc = idle;
     }
@@ -104,6 +112,14 @@ void acquire_sched_lock()
 void release_sched_lock()
 {
     release_spinlock(&sched_lock);
+}
+
+u64 sched_context_switches()
+{
+    acquire_sched_lock();
+    u64 count = context_switch_count;
+    release_sched_lock();
+    return count;
 }
 
 bool is_zombie(Proc *p)
@@ -191,6 +207,55 @@ static void update_this_state(enum procstate new_state)
     }
 }
 
+int sched_sleep_until(u64 deadline)
+{
+    Proc *p = thisproc();
+    acquire_sched_lock();
+    if (proc_is_killed(p) || deadline <= get_cntvct_el0()) {
+        bool interrupted = proc_is_killed(p);
+        release_sched_lock();
+        return interrupted ? -1 : 0;
+    }
+
+    ASSERT(!p->timed_sleep);
+    ASSERT(p->sleep_node.next == &p->sleep_node &&
+           p->sleep_node.prev == &p->sleep_node);
+    p->sleep_deadline = deadline;
+    p->timed_sleep = true;
+    _insert_into_list(timed_sleepers.prev, &p->sleep_node);
+    sched(SLEEPING);
+
+    acquire_sched_lock();
+    if (p->timed_sleep) {
+        _detach_from_list(&p->sleep_node);
+        p->timed_sleep = false;
+    }
+    bool interrupted = proc_is_killed(p);
+    release_sched_lock();
+    return interrupted ? -1 : 0;
+}
+
+/* Called by each CPU's scheduler timer. No user or filesystem pointers are
+ * followed here; all process state and queue mutations are under sched_lock. */
+static void wake_timed_sleepers()
+{
+    u64 now = get_cntvct_el0();
+    acquire_sched_lock();
+    ListNode *node = timed_sleepers.next;
+    while (node != &timed_sleepers) {
+        ListNode *next = node->next;
+        Proc *p = container_of(node, Proc, sleep_node);
+        if (p->sleep_deadline <= now) {
+            _detach_from_list(node);
+            p->timed_sleep = false;
+            if (p->state == SLEEPING)
+                activate_proc_locked_ex(p, false);
+        }
+        node = next;
+    }
+    release_sched_lock();
+}
+
 static Proc *pick_next()
 {
     if (!_empty_list(&run_queue)) {
@@ -255,7 +320,8 @@ void sched(enum procstate new_state)
      * exit path and unalertable waits are the exceptions: a killed process
      * must still exit as a zombie or finish a bounded critical I/O section.
      */
-    if (this->killed && new_state != ZOMBIE && new_state != DEEPSLEEPING) {
+    if (proc_is_killed(this) && new_state != ZOMBIE &&
+        new_state != DEEPSLEEPING) {
         release_sched_lock();
         return;
     }
@@ -277,6 +343,7 @@ void sched(enum procstate new_state)
          * context may free (see reap_corpse). */
         corpse[cpuid()] = this;
         if (next != this) {
+            context_switch_count++;
             swtch(next->kcontext, &zombie_ctx[cpuid()]);
         } else {
             release_sched_lock();
@@ -290,6 +357,7 @@ void sched(enum procstate new_state)
     ASSERT(next->state == RUNNABLE || next->idle);
     next->state = RUNNING;
     if (next != this) {
+        context_switch_count++;
         swtch(next->kcontext, &this->kcontext);
         /* Resumed here after a real switch: whatever died on this CPU since
          * its stack became unreachable can be buried now. */
@@ -326,7 +394,7 @@ u64 proc_entry(void (*entry)(u64), u64 arg)
  * interleave smoothly and long enough that the per-tick bookkeeping does
  * not dominate the run.
  */
-#define SCHED_QUANTUM_US (100 * 1000)
+#define SCHED_QUANTUM_US (10 * 1000)
 
 static void sched_timer_fire(u64 now);
 
@@ -357,7 +425,7 @@ void sched_before_return()
     resched_pending[cpu] = false;
 
     Proc *this = thisproc();
-    if (this->killed || this->state != RUNNING) {
+    if (proc_is_killed(this) || this->state != RUNNING) {
         return;
     }
 
@@ -386,11 +454,20 @@ static void sched_timer_fire(u64 now)
      */
     arm_sched_timer();
     cpus[cpuid()].work++;
+    wake_timed_sleepers();
     Proc *this = thisproc();
-    bool from_user = this->ucontext != NULL &&
-        (this->ucontext->spsr_el1 & 0xF) == 0;
+    acquire_sched_lock();
+    if (this->state == RUNNING)
+        this->run_ticks++;
+    release_sched_lock();
+    /* ucontext is intentionally the last EL0 frame: trap.c leaves it alone
+     * while servicing nested EL1 IRQs so fork/Exec retain the syscall frame.
+     * The current interrupt origin is SPSR_EL1, not that retained frame. */
+    u64 interrupted_spsr;
+    asm volatile("mrs %0, spsr_el1" : "=r"(interrupted_spsr));
+    bool from_user = (interrupted_spsr & 0xF) == 0;
     if ((from_user || this->idle || this == &root_proc) &&
-        this->state == RUNNING && !this->killed) {
+        this->state == RUNNING && !proc_is_killed(this)) {
         resched_pending[cpuid()] = true;
     }
 }

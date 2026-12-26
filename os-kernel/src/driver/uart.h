@@ -25,4 +25,6 @@
 #define UART_RTIC (1 << 6)
 
 void uart_init();
+void uart_poll();
 void uart_put_char(char c);
+u64 uart_tx_bytes(void);

@@ -47,7 +47,6 @@ void main()
         virtio_init();
         init_kproc();
         smp_init();
-
         arch_fence();
         boot_secondary_cpus = true;
     } else {

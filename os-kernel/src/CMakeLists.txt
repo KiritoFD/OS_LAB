@@ -1,5 +1,9 @@
 set(CMAKE_C_STANDARD 11)
 
+option(OS_LAB_PROC_TESTS
+       "Include extended process/Exec guest probes in the generated filesystem image"
+       OFF)
+
 set(CMAKE_C_COMPILER ${aarch64_gcc})
 set(CMAKE_ASM_COMPILER ${aarch64_gcc})
 
@@ -19,7 +23,7 @@ endif()
 set(compiler_flags "${compiler_warnings} \
     -fno-pie -fno-pic -fno-stack-protector \
     -fno-zero-initialized-in-bss \
-    -Og -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles \
+    ${OS_LAB_OPT_LEVEL} -g -static -fno-builtin -nostdlib -nostdinc -ffreestanding -nostartfiles \
     -Wl,--whole-archive \
     -mgeneral-regs-only \
     -MMD -MP \
@@ -40,6 +44,9 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} \
 # Gate selection is consumed by core.c in the kernelx static library, not only
 # by the final executable's main.c. Apply it to every source in this tree.
 add_definitions(-DOS_LAB_GATE=${OS_LAB_GATE})
+if(OS_LAB_FAULT_INJECTION)
+    add_definitions(-DOS_LAB_FAULT_INJECTION=1)
+endif()
 
 add_subdirectory(aarch64)
 add_subdirectory(common)

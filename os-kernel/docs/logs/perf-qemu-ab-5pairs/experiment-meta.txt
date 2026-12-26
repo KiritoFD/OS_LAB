@@ -1,0 +1,5 @@
+BASELINE=1e466a3f802776344fbbcd679d7216613530ae3d
+CANDIDATE=final-hardening worktree snapshot captured by native-WSL tar before measurement
+CPUS=4
+PAIRS=5
+MEASUREMENT=guest built-in 2 MiB sequential read and write cycles

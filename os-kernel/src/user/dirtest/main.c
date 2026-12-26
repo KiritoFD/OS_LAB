@@ -83,7 +83,10 @@ static void raw_test(int fd)
         CHECK(cross[i] == 0xa5);
 
     CHECK(dents(fd, &de, 39) == -1 && errno == EINVAL);
-    CHECK(lseek(fd, 0, SEEK_CUR) == 32);
+    long after_short = lseek(fd, 0, SEEK_CUR);
+    if (after_short != 32)
+        printf("dirtest: cursor after short record=%ld expected=32\n", after_short);
+    CHECK(after_short == 32);
     CHECK(dents(fd, &de, 40) == 40);
     CHECK(de.d_off == 64 && de.d_reclen == 40 && !strcmp(de.d_name, long_name));
     CHECK(de.d_type == DT_REG);

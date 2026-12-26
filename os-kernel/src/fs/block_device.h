@@ -50,10 +50,6 @@ extern BlockDevice block_device;
  */
 void init_block_device();
 
-/* The course callbacks return void. A failed request makes subsequent
- * durability guarantees unsafe until the filesystem is remounted. */
-bool block_device_failed(void);
-
 /**
  * @brief get the global super block.
  *
@@ -68,3 +64,5 @@ const SuperBlock *get_super_block();
  */
 extern u32 fs_partition_lba;
 extern u32 fs_partition_sectors;
+bool block_device_failed(void);
+void block_device_mark_failed(void);

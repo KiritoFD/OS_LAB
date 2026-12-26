@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -72,8 +73,18 @@ static void error_test(int fd, const char *path)
     CHECK(pread(wo, &c, 1, 0) == -1 && errno == EBADF);
     CHECK(close(ro) == 0 && close(wo) == 0);
     int dir = open("/", O_RDONLY);
-    CHECK(dir >= 0 && pread(dir, &c, 1, 0) == -1 && errno == EISDIR);
-    CHECK(close(dir) == 0);
+    errno = 0;
+    ssize_t dir_read = pread(dir, &c, 1, 0);
+    if (dir < 0 || dir_read != -1 || errno != EISDIR) {
+        printf("piotest: directory pread fd=%d result=%ld errno=%d\n",
+               dir, (long)dir_read, errno);
+        fail(LINE(__LINE__) "\n");
+    }
+    int close_dir = close(dir);
+    if (close_dir != 0) {
+        printf("piotest: close directory fd=%d errno=%d\n", close_dir, errno);
+        fail(LINE(__LINE__) "\n");
+    }
     int p[2];
     CHECK(pipe(p) == 0);
     CHECK(pread(p[0], &c, 1, 0) == -1 && errno == ESPIPE);
@@ -212,8 +223,12 @@ static void statfs_test(void)
     SAY("BA7: musl statvfs, path, descriptor and buffer errors OK");
 
     int fd = new_file("ba7-data");
-    CHECK(statfs("ba7-data", &st) == 0 && st.f_ffree + 1 == base.f_ffree &&
-          st.f_bfree == base.f_bfree);
+    CHECK(statfs("ba7-data", &st) == 0);
+    if (st.f_ffree + 1 != base.f_ffree || st.f_bfree != base.f_bfree) {
+        printf("piotest: statfs after create base_free=%lu current_free=%lu base_blocks=%lu current_blocks=%lu\n",
+               base.f_ffree, st.f_ffree, base.f_bfree, st.f_bfree);
+        fail(LINE(__LINE__) "\n");
+    }
     CHECK(write(fd, "a", 1) == 1 && fstatfs(fd, &st) == 0 && st.f_bfree + 1 == base.f_bfree);
     CHECK(pwrite(fd, "b", 1, 12 * 512) == 1 && pwrite(fd, "c", 1, 12 * 512) == 1);
     CHECK(linkat(AT_FDCWD, "ba7-data", AT_FDCWD, "ba7-link", 0) == 0);
@@ -358,9 +373,14 @@ static void sync_flags_test(void)
     int alias = dup(fd);
     CHECK(alias >= 0 && (fcntl(alias, F_GETFL) & O_SYNC) == O_SYNC);
     CHECK(close(fd) == 0 && pwrite(alias, "D", 1, 0) == 1);
-    CHECK(fcntl(alias, F_SETFL, O_APPEND) == 0 &&
-          (fcntl(alias, F_GETFL) & O_SYNC) == O_SYNC &&
-          (fcntl(alias, F_GETFL) & O_APPEND));
+    int set_result = fcntl(alias, F_SETFL, O_APPEND);
+    int sync_flags = fcntl(alias, F_GETFL);
+    if (set_result != 0 || (sync_flags & O_SYNC) != O_SYNC ||
+        !(sync_flags & O_APPEND)) {
+        printf("piotest: sync flags set=%d flags=%x O_SYNC=%x O_APPEND=%x\n",
+               set_result, sync_flags, O_SYNC, O_APPEND);
+        fail(LINE(__LINE__) "\n");
+    }
     CHECK(close(alias) == 0);
 
     fd = open(path, O_RDWR | O_DSYNC);

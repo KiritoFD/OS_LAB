@@ -1,0 +1,3 @@
+crashtest namespace-cut truncate 7
+G06_NAMESPACE_CUT_NOT_REACHED operation=truncate cut=7 result=0 errno=2
+$ 

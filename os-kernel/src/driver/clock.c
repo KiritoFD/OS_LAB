@@ -5,6 +5,8 @@
 #include <driver/interrupt.h>
 #include <kernel/printk.h>
 #include <driver/timer.h>
+#include <driver/uart.h>
+#include <kernel/ipc.h>
 
 static struct {
     ClockHandler handler;
@@ -37,7 +39,11 @@ void invoke_clock_handler()
     /* Reload before calling the handler: the timer is level-sensitive and
      * stays asserted until cntv_tval_el0 is reprogrammed. */
     reset_clock(10);
+    if (cpuid() == 0)
+        uart_poll();
     clock.handler();
+    if (cpuid() == 0)
+        ipc_poll_tick();
 }
 
 u64 get_timestamp_ms()

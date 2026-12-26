@@ -1,0 +1,22 @@
+PROFILE=quick
+COMMIT=ea05246eee0f1bf708ec24d32eb262141dc85ab3
+BASE_COMMIT=57ba570582a0c4364dcc80e1c86ca86a0ad4ca9b
+CPUS=4
+DATE_UTC=20261222T190916Z
+STAGE_START name=delivery-audit command=python3 /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/scripts/audit.py 
+STAGE_RESULT name=delivery-audit status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/delivery-audit.log
+STAGE_START name=upstream-compare command=python3 /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/tools/compare_upstream.py 
+STAGE_RESULT name=upstream-compare status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/upstream-compare.log
+STAGE_START name=harness-negative command=python3 /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/tools/qtest_harness_selftest.py 
+STAGE_RESULT name=harness-negative status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/harness-negative.log
+STAGE_START name=image-capacity command=python3 /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/tools/image_capacity_test.py 
+STAGE_RESULT name=image-capacity status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/image-capacity.log
+STAGE_START name=coverage-registry command=python3 -m json.tool /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/tools/final-test-cases.json 
+STAGE_RESULT name=coverage-registry status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/coverage-registry.log
+STAGE_START name=extended-configure command=cmake -S /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source -B /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/build/final-extended -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 -DOS_LAB_EXTENDED_IMAGE=ON 
+STAGE_RESULT name=extended-configure status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/extended-configure.log
+STAGE_START name=extended-libc command=cmake --build /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/build/final-extended --target libc -j4 
+STAGE_RESULT name=extended-libc status=PASS log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/extended-libc.log
+STAGE_START name=extended-image command=cmake --build /tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/build/final-extended --target image -j4 
+STAGE_RESULT name=extended-image status=FAIL exit=1 log=/tmp/os-lab-final-verify/56ff65550917465bab91bdd3afcf4f6c/source/docs/logs/final-verify/20261222T190916Z-quick/extended-image.log
+QEMU_PROFILE status=BLOCKED reason=image-build-failed

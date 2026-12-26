@@ -1,0 +1,101 @@
+{
+  "operation": "namespace-unlink",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "d018c762254d749f7b84f679f06d12ecf12f0619a9b316aaef7aad93ccbe0b4a"
+    },
+    {
+      "cut": 2,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "d018c762254d749f7b84f679f06d12ecf12f0619a9b316aaef7aad93ccbe0b4a"
+    },
+    {
+      "cut": 3,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 3,
+      "block": 5,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "d018c762254d749f7b84f679f06d12ecf12f0619a9b316aaef7aad93ccbe0b4a"
+    },
+    {
+      "cut": 4,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 4,
+      "block": 2,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "1c6e957eaf4eca585971bfdef26efda92fec40192a078453e9683b36bf58ba22"
+    },
+    {
+      "cut": 5,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 5,
+      "block": 2477,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "1c6e957eaf4eca585971bfdef26efda92fec40192a078453e9683b36bf58ba22"
+    },
+    {
+      "cut": 6,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 6,
+      "block": 69,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "1c6e957eaf4eca585971bfdef26efda92fec40192a078453e9683b36bf58ba22"
+    },
+    {
+      "cut": 7,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 7,
+      "block": 91,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "1c6e957eaf4eca585971bfdef26efda92fec40192a078453e9683b36bf58ba22"
+    },
+    {
+      "cut": 8,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 8,
+      "block": 2,
+      "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "1c6e957eaf4eca585971bfdef26efda92fec40192a078453e9683b36bf58ba22"
+    },
+    {
+      "cut": 9,
+      "operation": "namespace-unlink",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": false,
+      "output": "crashtest namespace-cut unlink 9\r\nG06_NAMESPACE_CUT_NOT_REACHED operation=unlink cut=9 result=0 errno=2\r\n$ "
+    }
+  ],
+  "cpus": 1
+}

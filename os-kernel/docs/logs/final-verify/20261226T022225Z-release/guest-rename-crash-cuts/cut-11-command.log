@@ -1,0 +1,3 @@
+crashtest rename-cut 11
+G06_RENAME_CUT_NOT_REACHED cut=11 result=0 errno=0
+$ 

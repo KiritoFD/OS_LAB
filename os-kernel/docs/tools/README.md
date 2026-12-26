@@ -6,10 +6,16 @@
 
 - `verify_all.sh`：完整串行门禁。依次运行 Lab1 三次、Lab2、Lab3、干净 Mock 构建下的 Lab5 `cache_test`、Lab6 `inode_test`、目录块扫描与名称固定槽语义测试、目录间接块映射保留测试、块分配正确性测试、inode 分配正确性测试、内存 inode 索引并发测试、inode 写入同步合并测试、普通文件大块 I/O 测试、文件表空闲栈正确性与并发测试、inode 清理批量释放测试、间接块映射保留测试、缓存事务对象池测试、缓存崩溃注入、缓存所有权交接压力测试和性能基准，最后重建镜像并执行 Final QEMU 回归。
 - `lab_gates.py`：运行指定 Lab 的 QEMU 门禁，解析原始输出并保存日志。
-- `qtests.py`：Final 集成回归。验证 Exec 环境字符串、`usertests`、`mmaptest`、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。`ls`/`dirtest` 检查 BA9 目录流（`GETDENTS64: OK`）；`piotest` 检查 BA1 定位读写、BA2 resize、BA4 `getcwd`、BA6 原子 rename、BA8 同步 open flags、BA10 fd 耗尽副作用回滚、共享游标、稀疏文件和 `MAP_SHARED` 一致性（`POSITIONED_IO: OK`、`TRUNCATE: OK`、`GETCWD: OK`、`RENAMEAT: OK`、`FD_ROLLBACK: OK`、`SYNC_FLAGS: OK`），并通过真实 `linkat` syscall 检查 BA5 硬链接身份、dirfd、错误路径与生命周期（`LINKAT: OK`）。单项复现见 [FINAL-BONUS.md](../FINAL-BONUS.md)。
-- BA3：`qtests.py` 在原镜像停止后复制一份临时镜像，串行启动三次 QEMU，运行 `piotest --sync`、`--sync-prepare`、`--sync-io-error`、`--sync-check`。检查满盘重试、共享页同步后强制停机、`blkdebug` 日志写错误、重启内容与资源回收，全部通过才输出 `FILE_SYNC: OK`。手动运行 `--sync-prepare` 会等待输入，重启验证请用脚本。
-- BA7：`qtests.py` 在上述副本的第一次和第三次启动运行 `piotest --statfs`，对照停机镜像的超级块、块位图和 inode 表，核验分配、最后关闭、并发目录增删和 inode 用尽后的回收；同时检查满盘与写错误时的返回值。全部通过才输出 `STATFS: OK`。
-- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查十六个成功标记；目录删除会回收完整空尾块，因此同一镜像的重复运行不会因测试目录增长耗尽空间。不能与交互 QEMU 并行运行。
+- `qtests.py`：Final 集成回归。等待 shell 提示符，验证 Exec 环境字符串，再运行 `usertests`、`mmaptest`、注册扩展 families、重定向、多级管道、退格、Ctrl-U 和 Ctrl-D。主 guest 结束后，另外复制私有 raw image 执行 `mmaptest --msync-reboot-prepare`，host 在 `msync(MS_SYNC)` 返回后强制停止 QEMU，再启动同一份镜像执行 `--msync-reboot-check`；只有检查持久字节成功才输出 `MSYNC_REBOOT: OK`。
+- `repeat_final.py`：串行重复执行 Final 回归，保存每轮日志并检查 8 个基础 marker 和 12 个扩展 family marker；每轮也要求 `MSYNC_REBOOT: OK`。用于验证间歇性竞态修复，不能与交互 QEMU 并行运行。
+- `compare_upstream.py`：用固定 upstream Final commit/blob SHA 比较原始 `usertests`、`mmaptest` 和构建注册；快照位于 `docs/tools/upstream/final/`。
+- `qtest_protocol.py` / `qtest_harness_selftest.py`：共享的 guest case/status/fatal-output 协议及 echo-only、marker 缺失、失败状态、超时、异常 QEMU 错误负例。
+- `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。
+- `image_capacity_test.py`：用真实 host `mkfs` 覆盖官方镜像可容纳、官方镜像超额拒绝、单文件上限及扩展镜像可容纳；每次 image generation 也运行容量预检。
+- `verify_mock_evidence.py`：为 stress/release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
+- `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；这两种 rename shape 不替代间接目录边界/空目录覆盖切点或 create/truncate/link/unlink 全命名空间 crash matrix。
+- `scripts/verify-final.sh --profile quick|full|stress|release`：分层验证入口。`stress` 默认运行 7200 秒混合 guest 压力；Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
+- `scripts/pressure_qemu.py`：在扩展镜像私有副本上交错运行 FS、Pipe、VM、工具和课程测试；定期写日志 checkpoint，结束后重跑 `usertests`/`mmaptest` 并记录 guest `df` 资源快照。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
 - `md2pdf.py`：把 Markdown 报告转换为分页 PDF；需要在具备 WeasyPrint 及其系统依赖的 WSL 环境中运行。
 
@@ -24,18 +30,49 @@ cmake --build build --target image -j4
 bash docs/tools/verify_all.sh /root/OS_LAB
 ```
 
-单独运行 Final 回归：
+单独运行官方 Final 回归（已构建 official image）：
 
 ```bash
 cd build
-python3 ../docs/tools/qtests.py
+QTEST_EXTENSIONS=0 python3 ../docs/tools/qtests.py
 ```
 
-重复运行 30 轮并保存逐轮证据：
+在 WSL 原生源码目录运行 A5 quick profile。它会执行交付审计、upstream
+快照比较、门禁负例、image capacity tests、扩展 image AArch64 构建、内核和 raw image 构建；若
+image 构建失败，明确 BLOCKED 且不会启动 QEMU：
 
 ```bash
-python3 docs/tools/repeat_final.py --runs 30
+./scripts/verify-final.sh --profile quick --cpus 4
 ```
+
+Windows PowerShell 入口把源码复制到 WSL 原生 `/tmp`，并只把新生成的
+`docs/logs/final-verify/` 证据复制回来：
+
+```powershell
+./scripts/verify-final-wsl.ps1 -Profile quick -Cpus 4
+./scripts/verify-final-wsl.ps1 -Profile release -Runs 30 -ReuseRuns 10
+```
+
+`repeat_final.py` 默认每轮从源镜像复制独立 raw image；`--persistent` 创建
+一份私有镜像供重复 guest 启动，检查真实文件跨启动保留，并记录每轮镜像
+前后 SHA-256、QEMU 版本、CPU、commit 和退出状态。常规 `verify.sh` 使用
+原始 1000-block 镜像；`verify-final.sh` 的扩展 profile 使用独立的
+`build/final-extended/boot/sd.img`（4096 filesystem blocks）。QEMU/guest
+profile 需先生成可启动 image；profile 输出不会将缺镜像标成 PASS。
+
+扩展 Final 镜像重复运行 30 轮并保存独立镜像、逐轮 host/guest 证据：
+
+```bash
+OS_BUILD=build/final-extended \
+QTEST_BASE_IMAGE=build/final-extended/boot/sd.img \
+QTEST_EXTENSIONS=1 \
+python3 docs/tools/repeat_final.py --runs 30 --cpus 4
+```
+
+正式 Windows/WSL release 流程使用
+`./scripts/verify-final-wsl.ps1 -Profile release`; 它构建扩展 image、运行
+1/2/4 CPU 子集、30 轮独立 image 和 10 轮私有 image persistence。G10 通过
+`--profile stress` 单独执行，默认 7200 秒，避免与持久镜像矩阵并发。
 
 生成报告 PDF：
 
@@ -76,7 +113,7 @@ python3 docs/tools/md2pdf.py docs/24300240055-final.md
 - `inode_alloc_bench`：测量 1022 次顺序分配、512 轮尾部释放复用和高占用表三轮精确复用，并记录模拟设备读写次数。
 - `inode_index_test`：验证 8 线程同时获取同一未缓存 inode 时只创建一个对象，并在 511 个常驻 inode 上交错获取/释放；官方 `inode_test` 未修改。
 - `inode_index_bench`：将 1023 个有效 inode 全部常驻，测量 MRU、尾部和确定性混合查找，并记录模拟设备读写次数。
-- `file_io_test`：用严格 2 KiB 上限分配器执行真实文件/inode 层，验证 0–10000 字节边界、跨块、短读、EOF、`O_APPEND`、复制/分配失败与部分成功计数，并检查每次非零调用只分配和释放一次受限缓冲。BA1 另用仅有一个数据块的磁盘验证 `ENOSPC`、间接块回滚、定位短写和最后引用释放后的复用。
+- `file_io_test`：用严格 2 KiB 上限分配器执行真实文件/inode 层，验证 0–10000 字节边界、跨块、短读、EOF、`O_APPEND`、复制/分配失败与部分成功计数，并检查每次非零调用只分配和释放一次受限缓冲；官方测试未修改。
 - `inode_write_test`：验证 8 块新建写入提交前磁盘 inode 不变、恰好一次 inode 元数据同步、首次间接块分配和相同大小覆盖零次 inode 同步；官方 `inode_test` 未修改。
 - `inode_write_bench`：测量新建 4 KiB、间接块边界追加 3.5 KiB 和相同大小覆盖 4 KiB，统计 acquire/release、inode sync 与模拟设备读写次数。
 - `inode_clear_test`：验证最大 141 块批量释放、重复/无效块、重复清理幂等、2 块与最大文件立即写、跨 bitmap 块和分配提示降低；官方 `inode_test` 未修改。

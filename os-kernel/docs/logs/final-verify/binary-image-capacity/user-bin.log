@@ -1,0 +1,23 @@
+[0/2] Re-checking globbed directories...
+[1/22] Building C object src/user/CMakeFiles/echo.dir/echo/main.c.o
+[2/22] Building C object src/user/CMakeFiles/envcheck.dir/envcheck/main.c.o
+[3/22] Building C object src/user/CMakeFiles/cat.dir/cat/main.c.o
+[4/22] Building C object src/user/CMakeFiles/init.dir/init/main.c.o
+[5/22] Linking C executable src/user/envcheck
+[6/22] Linking C executable src/user/echo
+[7/22] Linking C executable src/user/cat
+[8/22] Building C object src/user/CMakeFiles/mkdir.dir/mkdir/main.c.o
+[9/22] Building C object src/user/CMakeFiles/ls.dir/ls/main.c.o
+[10/22] Building C object src/user/CMakeFiles/sh.dir/sh/main.c.o
+[11/22] Linking C executable src/user/init
+[12/22] Building C object src/user/CMakeFiles/usertests.dir/usertests/main.c.o
+[13/22] Linking C executable src/user/mkdir
+[14/22] Linking C executable src/user/ls
+[15/22] Building C object src/user/CMakeFiles/mkfs.dir/mkfs/main.c.o
+[16/22] Building C object src/user/CMakeFiles/mmaptest.dir/mmaptest/main.c.o
+[17/22] Linking C executable src/user/sh
+[18/22] Linking C executable src/user/usertests
+[19/22] Building C object src/user/CMakeFiles/finaltests.dir/finaltests/main.c.o
+[20/22] Linking C executable src/user/mkfs
+[21/22] Linking C executable src/user/mmaptest
+[22/22] Linking C executable src/user/finaltests

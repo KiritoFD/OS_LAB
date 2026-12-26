@@ -3,9 +3,12 @@
 // stubs; official inode_test.cpp/cache_test.cpp remain unchanged.
 extern "C" {
 #include <fs/file.h>
+#include <fs/fs.h>
 #include <fs/pipe.h>
+#include <kernel/console.h>
 #include <kernel/mem.h>
 #include <kernel/pt.h>
+#include <common/buf.h>
 
 void shared_page_read(Inode *, u64, void *, usize);
 void shared_page_write(Inode *, u64, const void *, usize);
@@ -14,11 +17,13 @@ void shared_page_write(Inode *, u64, const void *, usize);
 #include "../test/mock/block_device.hpp"
 
 #include <cerrno>
+#include <algorithm>
 #include <fcntl.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -50,9 +55,10 @@ void reset_io_counters()
     copyin_fail_at = copyout_fail_at = nullptr;
 }
 
-void initialize_fs(usize data_blocks = 1024)
+void initialize_fs()
 {
     constexpr usize log_size = OP_MAX_NUM_BLOCKS + 8;
+    constexpr usize data_blocks = 1024;
     sblock.log_start = 2;
     sblock.num_log_blocks = 1 + log_size;
     sblock.inode_start = sblock.log_start + sblock.num_log_blocks;
@@ -75,6 +81,7 @@ void initialize_fs(usize data_blocks = 1024)
 
     init_bcache(&sblock, &device);
     init_inodes(&sblock, &bcache);
+    init_ftable();
 }
 
 File make_file()
@@ -88,6 +95,7 @@ File make_file()
     file.ref = 1;
     file.readable = true;
     file.writable = true;
+    init_sleeplock(&file.lock);
     file.ip = inodes.get(inode_no);
     return file;
 }
@@ -268,91 +276,162 @@ void test_partial_copy_errors()
             "copyout failure leaked or reallocated the kernel buffer");
 }
 
-void require_space(usize blocks, usize slots)
+void test_positional_io_and_truncate()
 {
-    usize free_blocks, free_inodes;
-    require(cache_free_space(&free_blocks, &free_inodes) &&
-                free_blocks == blocks && free_inodes == slots,
-            "wrong checkpointed block/inode counts");
-}
-
-void test_space_replay()
-{
-    // A partial inode table, two bitmap blocks and a published redo header.
-    constexpr usize data_blocks = BIT_PER_BLOCK + 5;
-    initialize_mock(OP_MAX_NUM_BLOCKS, data_blocks);
-    sblock.num_inodes = INODE_PER_BLOCK - 1; // still one table block
-    auto *header = mock.inspect_log_header();
-    header->num_blocks = 2;
-    header->block_no[0] = sblock.inode_start;
-    header->block_no[1] = sblock.bitmap_start + 1;
-    std::memset(mock.inspect_log(0), 0, BLOCK_SIZE);
-    auto *entries = reinterpret_cast<InodeEntry *>(mock.inspect_log(0));
-    entries[ROOT_INODE_NO].type = INODE_DIRECTORY;
-    entries[ROOT_INODE_NO].num_links = 1;
-    std::memset(mock.inspect_log(1), 0, BLOCK_SIZE);
-    mock.inspect_log(1)[0] = 1; // first block covered by the second bitmap
-    init_bcache(&sblock, &device);
-    init_space_accounting();
-    init_inodes(&sblock, &bcache);
-    const usize slots = sblock.num_inodes - 2;
-    require_space(data_blocks - 1, slots);
-
-    OpContext ctx;
-    bcache.begin_op(&ctx);
-    inodes.alloc(&ctx, INODE_REGULAR);
-    bcache.alloc(&ctx);
-    bcache.free(&ctx, BIT_PER_BLOCK);
-    bcache.alloc(&ctx);
-    require_space(data_blocks - 1, slots);
-    // A query at every redo/header/home write must still see the old pair.
-    mock.on_write = [&](usize, u8 *) { require_space(data_blocks - 1, slots); };
-    bcache.end_op(&ctx);
-    mock.on_write = nullptr;
-    require_space(data_blocks - 2, slots - 1);
-    std::puts("file_io_test: statfs replay, two bitmaps and atomic checkpoint OK");
-}
-
-void test_positioned_space_recovery()
-{
-    // One free block can hold the indirect index or data, but not both.
-    initialize_fs(1);
-    init_space_accounting();
-    const usize slots = sblock.num_inodes - 2;
-    require_space(1, slots);
-    File file = make_file();
-    file.off = 17;
-    char data[BLOCK_SIZE + 1];
-    std::memset(data, 'X', sizeof(data));
+    initialize_fs();
     reset_io_counters();
-    require(file_pwrite(&file, data, 1, INODE_NUM_DIRECT * BLOCK_SIZE) == -ENOSPC,
-            "first indirect write must report ENOSPC");
-    require(!file.ip->entry.indirect && !file.ip->entry.num_bytes && file.off == 17,
-            "failed indirect write kept an index, grew the file or moved the cursor");
-    require_space(1, slots - 1);
-    require(file_pwrite(&file, data, sizeof(data), 1) == BLOCK_SIZE - 1,
-            "direct write did not reuse the freed index or report its prefix");
-    require(file.ip->entry.num_bytes == BLOCK_SIZE && file.off == 17,
-            "short positional write published the wrong size or cursor");
-    require(file_pwrite(&file, data, 1, BLOCK_SIZE) == -ENOSPC,
-            "full disk did not reject growth");
-    require(file_pwrite(&file, data, 1, 2 * BLOCK_SIZE + 7) == -ENOSPC,
-            "failed sparse extension returned success");
-    require(file_pread(&file, data, sizeof(data), 0) == BLOCK_SIZE &&
-                data[0] == 0 && data[1] == 'X' && data[BLOCK_SIZE - 1] == 'X',
-            "failed growth corrupted data or exposed stale bytes");
-    require(alloc_2048_calls == 5 && buffer_free_calls == 5 && file.off == 17,
-            "positioned I/O leaked a buffer or changed the cursor");
-    require_space(0, slots - 1);
+    struct os_stats_v1 stats{};
+    fs_stats_fill(&stats);
+    require(stats.blocks_total == sblock.num_blocks,
+            "filesystem stats block total is not from superblock");
+    require(stats.inodes_total == sblock.num_inodes - 1,
+            "filesystem stats inode total is not from superblock");
+    File file = make_file();
+    std::vector<u8> data(700, 0x6d);
+    constexpr usize data_offset = 2500;
 
+    require(file_pwrite(&file, reinterpret_cast<char *>(data.data()),
+                        data.size(), data_offset) == static_cast<isize>(data.size()),
+            "pwrite at a hole failed");
+    require(file.off == 0, "pwrite changed the open-file offset");
+    require(file.ip->entry.num_bytes == data_offset + data.size(),
+            "pwrite at a hole did not extend the file");
+    std::vector<u8> all(data_offset + data.size(), 0xff);
+    require(file_pread(&file, reinterpret_cast<char *>(all.data()), all.size(), 0) ==
+                static_cast<isize>(all.size()),
+            "pread did not read through the sparse gap");
+    require(std::all_of(all.begin(), all.begin() + data_offset,
+                        [](u8 byte) { return byte == 0; }),
+            "sparse gap was not zero-filled");
+    require(std::equal(data.begin(), data.end(), all.begin() + data_offset),
+            "pwrite data mismatch");
+    require(file.off == 0, "pread changed the open-file offset");
+
+    file.flags = O_APPEND;
+    require(file_pwrite(&file, reinterpret_cast<char *>(data.data()), 1, 0) == 1,
+            "O_APPEND pwrite failed");
+    require(file.off == 0, "O_APPEND pwrite changed the open-file offset");
+    std::vector<u8> first(1);
+    require(file_pread(&file, reinterpret_cast<char *>(first.data()), 1, 0) == 1 &&
+                first[0] == data[0],
+            "O_APPEND pwrite did not honor POSIX positional offset");
+
+    struct os_stats_v1 before{};
+    struct os_stats_v1 after{};
+    cache_stats_fill(&before);
     OpContext ctx;
     bcache.begin_op(&ctx);
-    inodes.put(&ctx, file.ip); // unlinked; last reference returns its sole block
+    inodes.lock(file.ip);
+    require(inodes.truncate(&ctx, file.ip, 901) == 0,
+            "ftruncate shrink failed");
+    inodes.unlock(file.ip);
     bcache.end_op(&ctx);
-    require_space(1, slots);
-    File next = make_file();
-    require(file_pwrite(&next, data, 1, 0) == 1, "last close leaked a data block");
-    std::puts("file_io_test: positional ENOSPC, rollback, short count and reuse OK");
+    cache_stats_fill(&after);
+    require(file.ip->entry.num_bytes == 901, "ftruncate size mismatch");
+
+    std::vector<u8> tail(100);
+    require(file_pread(&file, reinterpret_cast<char *>(tail.data()), tail.size(),
+                       850) == 51,
+            "read past truncated EOF returned the wrong length");
+    require(std::all_of(tail.begin(), tail.begin() + 50,
+                        [](u8 byte) { return byte == 0; }),
+            "ftruncate did not zero the surviving partial-block tail");
+    require(after.blocks_free > before.blocks_free,
+            "ftruncate did not release discarded data blocks");
+
+    bcache.begin_op(&ctx);
+    inodes.lock(file.ip);
+    require(inodes.truncate(&ctx, file.ip, 4096) == 0,
+            "ftruncate growth failed");
+    inodes.unlock(file.ip);
+    bcache.end_op(&ctx);
+    require(file.ip->entry.num_bytes == 4096, "ftruncate growth size mismatch");
+    std::vector<u8> extended(4096 - 901, 0xff);
+    require(file_pread(&file, reinterpret_cast<char *>(extended.data()),
+                       extended.size(), 901) ==
+                static_cast<isize>(extended.size()),
+            "read from extended range failed");
+    require(std::all_of(extended.begin(), extended.end(),
+                        [](u8 byte) { return byte == 0; }),
+            "ftruncate growth was not zero-filled");
+}
+
+void test_no_space_recovery()
+{
+    initialize_fs();
+    File file = make_file();
+    std::memset(mock.inspect(sblock.bitmap_start), 0xff, BLOCK_SIZE);
+    init_bcache(&sblock, &device);
+
+    char byte = 'R';
+    require(file_write(&file, &byte, 1) == -ENOSPC,
+            "full filesystem write did not return ENOSPC");
+    require(file.off == 0 && file.ip->entry.num_bytes == 0,
+            "failed allocation changed file offset or length");
+
+    const usize reclaimed = sblock.num_blocks - 1;
+    OpContext ctx;
+    bcache.begin_op(&ctx);
+    bcache.free(&ctx, reclaimed);
+    bcache.end_op(&ctx);
+    require(file_write(&file, &byte, 1) == 1,
+            "write did not recover after one block was reclaimed");
+    require(file.off == 1 && file.ip->entry.num_bytes == 1,
+            "recovered write has incorrect file state");
+}
+
+void test_write_truncate_lock_order()
+{
+    initialize_fs();
+    File first = make_file();
+    File second{};
+    second.type = File::FD_INODE;
+    second.ref = 1;
+    second.readable = true;
+    second.writable = true;
+    second.ip = inodes.share(first.ip);
+    init_sleeplock(&second.lock);
+    std::vector<char> a(64, 'A');
+    std::vector<char> b(64, 'B');
+
+    std::thread trimmer([&] {
+        for (int i = 0; i < 40; i++) {
+            unalertable_acquire_sleeplock(&second.ip->write_lock);
+            OpContext ctx;
+            bcache.begin_op(&ctx);
+            inodes.lock(second.ip);
+            require(inodes.truncate(&ctx, second.ip, 0) == 0,
+                    "concurrent truncate-to-zero failed");
+            inodes.unlock(second.ip);
+            bcache.end_op(&ctx);
+            release_sleeplock(&second.ip->write_lock);
+
+            unalertable_acquire_sleeplock(&second.ip->write_lock);
+            bcache.begin_op(&ctx);
+            inodes.lock(second.ip);
+            require(inodes.truncate(&ctx, second.ip, 64) == 0,
+                    "concurrent truncate growth failed");
+            inodes.unlock(second.ip);
+            bcache.end_op(&ctx);
+            release_sleeplock(&second.ip->write_lock);
+        }
+    });
+    std::thread writer_a([&] {
+        for (int i = 0; i < 40; i++)
+            (void)file_pwrite(&first, a.data(), a.size(), 0);
+    });
+    std::thread writer_b([&] {
+        for (int i = 0; i < 40; i++)
+            (void)file_pwrite(&second, b.data(), b.size(), 0);
+    });
+    writer_a.join();
+    writer_b.join();
+    trimmer.join();
+
+    require(first.ip->entry.num_bytes <= 64,
+            "concurrent writes escaped serialized truncate");
+    require(first.off == 0 && second.off == 0,
+            "positional writes changed open-file offsets");
 }
 
 } // namespace
@@ -408,10 +487,23 @@ int copyout(struct pgdir *, void *va, void *src, usize len)
     return 0;
 }
 
+int copyin_prepared(struct pgdir *pd, void *dst, void *va, usize len)
+{
+    return copyin(pd, dst, va, len);
+}
+
+int copyout_prepared(struct pgdir *pd, void *va, const void *src, usize len)
+{
+    return copyout(pd, va, const_cast<void *>(src), len);
+}
+
+int virtio_blk_rw(Buf *) { return 0; }
+
 void shared_page_read(Inode *, u64, void *, usize) {}
 void shared_page_write(Inode *, u64, const void *, usize) {}
-bool block_device_failed(void) { return mock.offline; }
 
+isize console_read(Inode *, char *, isize) { return -1; }
+isize console_write(Inode *, char *, isize) { return -1; }
 
 void pipe_close(Pipe *, int) {}
 int pipe_write(Pipe *, u64, int, bool) { return -1; }
@@ -425,8 +517,9 @@ int main()
     test_append();
     test_initial_errors();
     test_partial_copy_errors();
-    test_space_replay();
-    test_positioned_space_recovery();
+    test_positional_io_and_truncate();
+    test_no_space_recovery();
+    test_write_truncate_lock_order();
     std::printf("file_io_test: OK\n");
     return 0;
 }

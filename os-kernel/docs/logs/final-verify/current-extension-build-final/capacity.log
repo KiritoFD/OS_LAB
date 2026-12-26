@@ -1,0 +1,10 @@
+IMAGE_CAPACITY_CASE id=official-fit PASS rc=0
+image_capacity: files=1 data_blocks=2 indirect_blocks=0 root_blocks=1 root_indirect=0 required=3 available=908 free=905 total=1000
+IMAGE_CAPACITY_CASE id=official-overflow PASS rc=1
+image_capacity: FAIL required=988 available=908 deficit=80
+image_capacity: files=7 data_blocks=980 indirect_blocks=7 root_blocks=1 root_indirect=0 required=988 available=908 free=-80 total=1000
+IMAGE_CAPACITY_CASE id=per-file-limit PASS rc=1
+image_capacity: file=/tmp/oslab-image-capacity-omle2fc7/too-large size=72192 exceeds max_blocks=140
+IMAGE_CAPACITY_CASE id=extended-fit PASS rc=0
+image_capacity: files=7 data_blocks=980 indirect_blocks=7 root_blocks=1 root_indirect=0 required=988 available=4004 free=3016 total=4096
+IMAGE_CAPACITY_TEST: OK

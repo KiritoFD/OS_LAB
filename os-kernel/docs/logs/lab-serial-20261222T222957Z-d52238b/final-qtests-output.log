@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-labserial-20261222T222957Z/os-kernel/build/qtest-aoc7lytt.img image_sha256=b0df970c2e4a94fb649ab75e32687ffa74c547d782b2805b768a7b71c578e0a8 commit=unrecorded-source-snapshot
+QTEST_RUN_META persistent_run=0

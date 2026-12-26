@@ -18,19 +18,18 @@ typedef struct {
 
 void init_sem(Semaphore *, int val);
 void _post_sem(Semaphore *);
+void post_sem_all_once(Semaphore *);
 WARN_RESULT bool _wait_sem(Semaphore *, bool alertable);
 bool _get_sem(Semaphore *);
 WARN_RESULT int _query_sem(Semaphore *);
 void _lock_sem(Semaphore *);
 void _unlock_sem(Semaphore *);
 int get_all_sem(Semaphore *);
-int post_all_sem(Semaphore *);
-/* Called with the predicate lock held. Hand it off to the wait queue
- * before sleeping, so a concurrent broadcast cannot pass the waiter. */
-static inline bool wait_sem_unlock(Semaphore *sem, SpinLock *lock)
+/* Atomically join the semaphore wait queue and release its condition lock. */
+static inline bool wait_sem_unlock(Semaphore *sem, SpinLock *condition_lock)
 {
     _lock_sem(sem);
-    release_spinlock(lock);
+    release_spinlock(condition_lock);
     return _wait_sem(sem, true);
 }
 #define wait_sem(sem)                                      \

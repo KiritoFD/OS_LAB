@@ -1,12 +1,10 @@
-#include <kernel/syscall.h>
 #include <errno.h>
+#include <kernel/syscall.h>
 #include <kernel/sched.h>
 #include <kernel/printk.h>
 #include <common/sem.h>
 #include <test/test.h>
-#include <aarch64/intrinsic.h>
 #include <kernel/paging.h>
-#include <kernel/pt.h>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverride-init"
@@ -26,6 +24,7 @@ void syscall_entry(UserContext *context)
 {
     u64 id = context->x8;
     if (id >= NR_SYSCALL || syscall_table[id] == NULL) {
+        printk("Unknown syscall %llu\n", id);
         context->x0 = -ENOSYS;
         return;
     }
@@ -34,15 +33,21 @@ void syscall_entry(UserContext *context)
                      context->x3, context->x4, context->x5);
 }
 
-/* Resolve lazy mappings and COW before taking any file or IPC locks. */
+/** Validate and fault in a user range before subsystem locks are acquired. */
 bool user_readable(const void *start, usize size)
 {
-    return prepare_user_range(&thisproc()->pgdir, (u64)start, size, false) == 0;
+    Proc *p = thisproc();
+    return p != NULL &&
+           vm_prepare_user_range(&p->pgdir, (u64)start, size,
+                                 VM_ACCESS_READ) == 0;
 }
 
 bool user_writeable(const void *start, usize size)
 {
-    return prepare_user_range(&thisproc()->pgdir, (u64)start, size, true) == 0;
+    Proc *p = thisproc();
+    return p != NULL &&
+           vm_prepare_user_range(&p->pgdir, (u64)start, size,
+                                 VM_ACCESS_WRITE) == 0;
 }
 
 usize user_strlen(const char *str, usize maxlen)

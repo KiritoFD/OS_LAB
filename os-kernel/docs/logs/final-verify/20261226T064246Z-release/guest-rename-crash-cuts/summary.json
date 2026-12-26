@@ -1,0 +1,123 @@
+{
+  "operation": "rename",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "51022fd3c08847e74f430238b2314b943eae5411a3f5aecae6bb1c83410b1a14"
+    },
+    {
+      "cut": 2,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "51022fd3c08847e74f430238b2314b943eae5411a3f5aecae6bb1c83410b1a14"
+    },
+    {
+      "cut": 3,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 3,
+      "block": 5,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "51022fd3c08847e74f430238b2314b943eae5411a3f5aecae6bb1c83410b1a14"
+    },
+    {
+      "cut": 4,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 4,
+      "block": 6,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=OLD\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "51022fd3c08847e74f430238b2314b943eae5411a3f5aecae6bb1c83410b1a14"
+    },
+    {
+      "cut": 5,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 5,
+      "block": 2,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 6,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 6,
+      "block": 2656,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 7,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 7,
+      "block": 69,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 8,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 8,
+      "block": 2655,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 9,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 9,
+      "block": 2657,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 10,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": true,
+      "ordinal": 10,
+      "block": 2,
+      "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "2e9acd4e856dff0e4fcad76a73815182efa52ca3bcd921f748df24f8e1be2652"
+    },
+    {
+      "cut": 11,
+      "operation": "rename",
+      "image_sha256_before": "041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5",
+      "reached": false,
+      "output": "crashtest rename-cut 11\r\nG06_RENAME_CUT_NOT_REACHED cut=11 result=0 errno=0\r\n$ "
+    }
+  ],
+  "cpus": 1
+}

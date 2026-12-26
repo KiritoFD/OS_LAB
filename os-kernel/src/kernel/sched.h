@@ -22,6 +22,9 @@ void release_sched_lock();
 void sched(enum procstate new_state);
 /* Safe preemption point called by trap_return after interrupt EOI. */
 void sched_before_return();
+/* Sleep until an absolute virtual-counter deadline without polling. */
+WARN_RESULT int sched_sleep_until(u64 deadline);
+WARN_RESULT u64 sched_context_switches();
 
 // MUST call lock_for_sched() before sched() !!!
 #define yield() (acquire_sched_lock(), sched(RUNNABLE))

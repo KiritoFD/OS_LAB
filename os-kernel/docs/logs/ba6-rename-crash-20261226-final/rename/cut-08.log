@@ -1,0 +1,11 @@
+{
+  "cut": 8,
+  "operation": "rename",
+  "image_sha256_before": "9447d2b9d31f56e4106a6a22ab4a32fbd9206224fe9565ae4c5180b2c3905b29",
+  "reached": true,
+  "ordinal": 8,
+  "block": 2639,
+  "recovery": "crashtest rename-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OK\r\necho $?\r\n$ ",
+  "image_sha256_after": "dac80fe8e3fccc58042740a412e8206764f314230ae28a9858e6d3ed622077de"
+}

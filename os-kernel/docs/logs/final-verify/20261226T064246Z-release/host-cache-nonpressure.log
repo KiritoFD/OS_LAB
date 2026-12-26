@@ -1,0 +1,18 @@
+(info) "init" passed.
+(info) "read_write" passed.
+(info) "loop_read" passed.
+(info) "reuse" passed.
+(debug) #cached = 20, #read = 155
+(info) "lru" passed.
+(info) "atomic_op" passed.
+(fatal) 
+(info) "overflow" passed.
+(info) "resident" passed.
+(info) "local_absorption" passed.
+(info) "global_absorption" passed.
+(info) "replay" passed.
+(fatal) 
+(info) "alloc" passed.
+(info) "alloc_free" passed.
+(info) "simple_crash" passed.
+(info) OK: 14 non-pressure tests passed; parallel tests not run.

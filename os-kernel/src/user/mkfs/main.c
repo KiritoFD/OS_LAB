@@ -29,6 +29,12 @@ typedef uint32_t uint;
 
 #define NINODES 200
 
+#ifdef OS_LAB_EXTENDED_IMAGE
+#define MKFS_FSSIZE 4096
+#else
+#define MKFS_FSSIZE FSSIZE
+#endif
+
 // Disk layout:
 // [ boot block | sb block | log | inode blocks | free bit map | data blocks ]
 #define BSIZE BLOCK_SIZE
@@ -39,7 +45,7 @@ typedef uint32_t uint;
 #define IPB (BSIZE / sizeof(InodeEntry))
 #define IBLOCK(i, sb) ((i) / IPB + sb.inode_start)
 
-int nbitmap = FSSIZE / (BSIZE * 8) + 1;
+int nbitmap = (MKFS_FSSIZE + BSIZE * 8 - 1) / (BSIZE * 8);
 int ninodeblocks = NINODES / IPB + 1;
 int num_log_blocks = LOGSIZE;
 int nmeta; // Number of meta blocks (boot, sb, num_log_blocks, inode, bitmap)
@@ -58,6 +64,68 @@ void rinode(uint inum, struct dinode *ip);
 void rsect(uint sec, void *buf);
 uint ialloc(ushort type);
 void iappend(uint inum, void *p, int n);
+
+static int check_image_capacity(int argc, char **argv, int data_blocks)
+{
+    uint64_t file_blocks = 0;
+    uint64_t indirect_blocks = 0;
+    int file_count = argc - 2;
+
+    for (int i = 2; i < argc; i++) {
+        int fd = open(argv[i], O_RDONLY);
+        if (fd < 0) {
+            perror(argv[i]);
+            return 1;
+        }
+        off_t size = lseek(fd, 0, SEEK_END);
+        close(fd);
+        if (size < 0) {
+            perror("lseek");
+            return 1;
+        }
+        uint64_t blocks = ((uint64_t)size + BSIZE - 1) / BSIZE;
+        if (blocks > INODE_MAX_BLOCKS) {
+            fprintf(stderr,
+                    "image_capacity: file=%s size=%llu exceeds max_blocks=%llu\n",
+                    argv[i], (unsigned long long)size,
+                    (unsigned long long)INODE_MAX_BLOCKS);
+            return 1;
+        }
+        file_blocks += blocks;
+        indirect_blocks += blocks > INODE_NUM_DIRECT;
+        printf("image_capacity_file name=%s bytes=%llu data_blocks=%llu\n",
+               argv[i], (unsigned long long)size, (unsigned long long)blocks);
+    }
+
+    uint64_t root_entries = (uint64_t)file_count + 2;
+    uint64_t root_blocks = root_entries * sizeof(struct dirent) / BSIZE + 1;
+    uint64_t root_indirect_blocks = root_blocks > INODE_NUM_DIRECT;
+    uint64_t required = file_blocks + indirect_blocks + root_blocks +
+                        root_indirect_blocks;
+    printf("image_capacity: files=%d data_blocks=%llu indirect_blocks=%llu "
+           "root_blocks=%llu root_indirect=%llu required=%llu available=%d "
+           "free=%lld total=%d\n",
+           file_count, (unsigned long long)file_blocks,
+           (unsigned long long)indirect_blocks,
+           (unsigned long long)root_blocks,
+           (unsigned long long)root_indirect_blocks,
+           (unsigned long long)required, data_blocks,
+           (long long)data_blocks - (long long)required,
+           MKFS_FSSIZE);
+    if (file_count + 1 > NINODES) {
+        fprintf(stderr, "image_capacity: inode limit exceeded files=%d limit=%d\n",
+                file_count, NINODES - 1);
+        return 1;
+    }
+    if (required > (uint64_t)data_blocks) {
+        fprintf(stderr,
+                "image_capacity: FAIL required=%llu available=%d deficit=%lld\n",
+                (unsigned long long)required, data_blocks,
+                (long long)required - data_blocks);
+        return 1;
+    }
+    return 0;
+}
 
 // convert to little-endian byte order
 ushort xshort(ushort x)
@@ -106,9 +174,11 @@ int main(int argc, char *argv[])
 
     // 1 fs block = 1 disk sector
     nmeta = 2 + num_log_blocks + ninodeblocks + nbitmap;
-    num_data_blocks = FSSIZE - nmeta;
+    num_data_blocks = MKFS_FSSIZE - nmeta;
+    if (check_image_capacity(argc, argv, num_data_blocks) != 0)
+        exit(1);
 
-    sb.num_blocks = xint(FSSIZE);
+    sb.num_blocks = xint(MKFS_FSSIZE);
     sb.num_data_blocks = xint(num_data_blocks);
     sb.num_inodes = xint(NINODES);
     sb.num_log_blocks = xint(num_log_blocks);
@@ -119,11 +189,11 @@ int main(int argc, char *argv[])
     printf("nmeta %d (boot, super, log blocks %u inode blocks %u, bitmap blocks %u) blocks %d "
            "total %d\n",
            nmeta, num_log_blocks, ninodeblocks, nbitmap, num_data_blocks,
-           FSSIZE);
+           MKFS_FSSIZE);
 
     freeblock = nmeta; // the first free block that we can allocate
 
-    for (i = 0; i < FSSIZE; i++)
+    for (i = 0; i < MKFS_FSSIZE; i++)
         wsect(i, zeroes);
 
     memset(buf, 0, sizeof(buf));

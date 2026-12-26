@@ -1,0 +1,480 @@
+UPSTREAM_FINAL_COMMIT=1715f9b9df06add448bc58c4ab37def818a3d296
+COMPARE path=src/user/usertests/main.c normalized_same=0 snapshot_sha256_ok=1 expected_sha256=3d01adaba76f561543c3a03691cd2717099d4f4c7feb756891cdd127f8c906b4 upstream_sha256=3d01adaba76f561543c3a03691cd2717099d4f4c7feb756891cdd127f8c906b4 current_sha256=d13ff8260d1a4b6de7a5962bb184de83341c544102ef4e26d48aaf3a67d5218e
+--- upstream/src/user/usertests/main.c
++++ current/src/user/usertests/main.c
+@@ -1,9 +1,14 @@
++#include <fs/defines.h>
+ #include <assert.h>
++#include <errno.h>
+ #include <fcntl.h>
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/stat.h>
++#include <sys/uio.h>
++#include <sys/wait.h>
+ #include <unistd.h>
+ 
+ char buf[8192];
+@@ -153,14 +158,130 @@
+     printf("many creates, followed by unlink; ok\n");
+ }
+ 
++static void require(int condition, const char *message)
++{
++    if (!condition) {
++        printf("error: %s (errno=%d)\n", message, errno);
++        exit(1);
++    }
++}
++
++void fdtest(void)
++{
++    int dirfd, fd, dupfd, replacefd, dup3fd;
++    struct stat st;
++    char data[16] = {0};
++    struct iovec iov[2];
++
++    printf("fd and *at test\n");
++    unlinkat(AT_FDCWD, "fd-dir", AT_REMOVEDIR);
++    require(mkdir("fd-dir", 0700) == 0, "mkdir fd-dir");
++    dirfd = open("fd-dir", O_RDONLY | O_DIRECTORY);
++    require(dirfd >= 0, "open fd-dir");
++    fd = openat(dirfd, "item", O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
++    require(fd >= 0, "openat create item");
++    require((fcntl(fd, F_GETFD) & FD_CLOEXEC) != 0, "O_CLOEXEC");
++    require(write(fd, "abc", 3) == 3, "write item");
++    require(lseek(fd, 0, SEEK_SET) == 0, "lseek item");
++    require(read(fd, data, 3) == 3 && memcmp(data, "abc", 3) == 0,
++            "read item");
++    require(fstatat(dirfd, "item", &st, 0) == 0 && st.st_size == 3,
++            "newfstatat item");
++    require(openat(dirfd, "item", O_CREAT | O_EXCL | O_RDWR, 0600) == -1 &&
++            errno == EEXIST, "O_EXCL existing");
++    require(unlinkat(dirfd, "item", AT_REMOVEDIR) == -1,
++            "AT_REMOVEDIR on regular file");
++
++    dupfd = fcntl(fd, F_DUPFD, 0);
++    require(dupfd >= 0 && (fcntl(dupfd, F_GETFD) & FD_CLOEXEC) == 0,
++            "F_DUPFD clears FD_CLOEXEC");
++    close(dupfd);
++
++    printf("dup3 test\n");
++    replacefd = openat(dirfd, "replace", O_CREAT | O_RDWR, 0600);
++    require(replacefd >= 0 && write(replacefd, "victim", 6) == 6,
++            "prepare dup3 target descriptor");
++    /* The target is open on another file, so dup3 must replace that handle. */
++    dup3fd = dup3(fd, replacefd, O_CLOEXEC);
++    require(dup3fd == replacefd &&
++            (fcntl(dup3fd, F_GETFD) & FD_CLOEXEC) != 0,
++            "dup3 replaces target and installs FD_CLOEXEC");
++    require(dup3(dup3fd, dup3fd, 0) == -1 && errno == EINVAL,
++            "dup3 rejects identical descriptors");
++    require(fcntl(dup3fd, F_SETFD, 0) == 0 &&
++            dup3(fd, dup3fd, 0) == dup3fd &&
++            (fcntl(dup3fd, F_GETFD) & FD_CLOEXEC) == 0,
++            "dup3 replaces target and clears FD_CLOEXEC");
++    require(write(dup3fd, "d", 1) == 1, "dup3 shares open-file offset");
++    require(lseek(fd, 0, SEEK_SET) == 0 &&
++            read(dup3fd, data, 4) == 4 && memcmp(data, "abcd", 4) == 0,
++            "dup3 shares open-file description");
++    close(dup3fd);
++    close(fd);
++    printf("dup3 test ok\n");
++
++    iov[0].iov_base = "hello";
++    iov[0].iov_len = 5;
++    iov[1].iov_base = " world";
++    iov[1].iov_len = 6;
++    fd = openat(dirfd, "vector", O_CREAT | O_RDWR, 0600);
++    require(fd >= 0, "openat vector");
++    require(writev(fd, iov, 2) == 11, "writev");
++    require(lseek(fd, 0, SEEK_SET) == 0, "lseek vector");
++    memset(data, 0, sizeof(data));
++    iov[0].iov_base = data;
++    iov[0].iov_len = 5;
++    iov[1].iov_base = data + 5;
++    iov[1].iov_len = 6;
++    require(readv(fd, iov, 2) == 11 && memcmp(data, "hello world", 11) == 0,
++            "readv");
++    close(fd);
++    require(unlinkat(dirfd, "vector", 0) == 0, "unlinkat vector");
++    require(unlinkat(dirfd, "item", 0) == 0, "unlinkat item");
++    require(unlinkat(dirfd, "replace", 0) == 0, "unlink dup3 target file");
++
++    require(mkdirat(dirfd, "sub", 0700) == 0, "mkdirat sub");
++    require(unlinkat(dirfd, "sub", 0) == -1, "unlink directory without flag");
++    require(unlinkat(dirfd, "sub", AT_REMOVEDIR) == 0, "rmdir sub");
++    close(dirfd);
++    require(unlinkat(AT_FDCWD, "fd-dir", AT_REMOVEDIR) == 0, "rmdir fd-dir");
++    require(close(-1) == -1 && errno == EBADF, "close invalid fd");
++    require(fcntl(-1, F_DUPFD, 0) == -1 && errno == EBADF,
++            "F_DUPFD rejects invalid fd");
++    printf("fd and *at test ok\n");
++}
++
++void pipetest(void)
++{
++    int p[2];
++    char data[8] = {0};
++
++    printf("pipe test\n");
++    require(pipe2(p, O_CLOEXEC | O_NONBLOCK) == 0, "pipe2");
++    require((fcntl(p[0], F_GETFD) & FD_CLOEXEC) != 0 &&
++            (fcntl(p[1], F_GETFD) & FD_CLOEXEC) != 0,
++            "pipe2 O_CLOEXEC");
++    require(write(p[1], "pipe", 4) == 4, "pipe write");
++    require(read(p[0], data, 4) == 4 && memcmp(data, "pipe", 4) == 0,
++            "pipe read");
++    close(p[1]);
++    require(read(p[0], data, 4) == 0, "pipe EOF");
++    close(p[0]);
++    printf("pipe test ok\n");
++}
++
+ int main(int argc, char *argv[])
+ {
++    setvbuf(stdout, NULL, _IONBF, 0);
+     printf("usertests starting\n");
+ 
+     opentest();
+     writetest();
+     writetestbig();
+     createtest();
+-
++    fdtest();
++    pipetest();
++
++    printf("usertests: all tests succeeded\n");
+     exit(0);
+-}+}
+COMPARE path=src/user/mmaptest/main.c normalized_same=0 snapshot_sha256_ok=1 expected_sha256=1ca875d54d49dcd58785520f69a91fa1082de5d1adb5d1df33eec28d84744db8 upstream_sha256=1ca875d54d49dcd58785520f69a91fa1082de5d1adb5d1df33eec28d84744db8 current_sha256=e385c070fa310a84afb54c41e6fe1a9d6d8fb5c1eb00ef9389113a3af02de3a7
+--- upstream/src/user/mmaptest/main.c
++++ current/src/user/mmaptest/main.c
+@@ -1,17 +1,12 @@
+ #include <fcntl.h>
++#include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/mman.h>
++#include <sys/syscall.h>
+ #include <sys/wait.h>
+ #include <unistd.h>
+-
+-#define PROT_NONE 0x0
+-#define PROT_READ 0x1
+-#define PROT_WRITE 0x2
+-#define PROT_EXEC 0x4
+-
+-#define MAP_SHARED 0x01
+-#define MAP_PRIVATE 0x02
+ 
+ #define PGSIZE 4096
+ #define BSIZE 512
+@@ -19,14 +14,29 @@
+ 
+ void mmap_test();
+ void fork_test();
++void shared_mmap_test();
++void heap_test();
++static void syscall_output_cow_test(void);
+ char buf[BSIZE];
+-
+-#define MAP_FAILED ((char *)-1)
++static int private_cow_global;
++
++/* The course kernel extends Linux's syscall table with sbrk at number 12.
++ * musl's public sbrk wrapper intentionally supports query-only use here, so
++ * invoke the kernel interface directly for this kernel-specific test. */
++#define LAB_SYS_sbrk 12
++
++static void *lab_sbrk(intptr_t delta)
++{
++    return (void *)syscall(LAB_SYS_sbrk, delta);
++}
+ 
+ int main(int argc, char *argv[])
+ {
+     mmap_test();
+     fork_test();
++    shared_mmap_test();
++    syscall_output_cow_test();
++    heap_test();
+     printf("mmaptest: all tests succeeded\n");
+     exit(0);
+ }
+@@ -125,6 +135,37 @@
+ 
+     printf("test mmap f: OK\n");
+ 
++    printf("test munmap prefix offset\n");
++    const char *const offset_file = "mmap.offset";
++    unlink(offset_file);
++    int offset_fd = open(offset_file, O_WRONLY | O_CREATE);
++    if (offset_fd < 0)
++        err("create munmap offset file");
++    memset(buf, 'A', sizeof(buf));
++    for (i = 0; i < PGSIZE / BSIZE; i++)
++        if (write(offset_fd, buf, BSIZE) != BSIZE)
++            err("write first mapped page");
++    memset(buf, 'B', sizeof(buf));
++    for (i = 0; i < PGSIZE / BSIZE; i++)
++        if (write(offset_fd, buf, BSIZE) != BSIZE)
++            err("write second mapped page");
++    if (close(offset_fd) < 0)
++        err("close munmap offset file");
++    offset_fd = open(offset_file, O_RDONLY);
++    if (offset_fd < 0)
++        err("open munmap offset file");
++    char *offset_map = mmap(0, 2 * PGSIZE, PROT_READ, MAP_PRIVATE,
++                            offset_fd, 0);
++    if (offset_map == MAP_FAILED || munmap(offset_map, PGSIZE) < 0)
++        err("munmap mapped prefix");
++    for (i = 0; i < PGSIZE; i++)
++        if (offset_map[PGSIZE + i] != 'B')
++            err("munmap changed remaining file offset");
++    if (munmap(offset_map + PGSIZE, PGSIZE) < 0 || close(offset_fd) < 0)
++        err("munmap remaining file page");
++    unlink(offset_file);
++    printf("test munmap prefix offset: OK\n");
++
+     printf("test mmap private\n");
+     // should be able to map file opened read-only with private writable
+     // mapping
+@@ -294,4 +335,173 @@
+     _v1(p2);
+ 
+     printf("fork_test parent OK\n");
+-}+}
++
++/* Two MAP_SHARED views and a forked child must observe the same frame.
++ * A writable private/BSS page must instead be isolated by fork COW. */
++void shared_mmap_test(void)
++{
++    const char *const f = "mmap.shared";
++    printf("shared_mmap_test starting\n");
++    testname = "shared_mmap_test";
++    makefile(f);
++    int fd = open(f, O_RDWR);
++    if (fd < 0)
++        err("open shared");
++    char *p1 = mmap(0, PGSIZE * 2, PROT_READ | PROT_WRITE,
++                    MAP_SHARED, fd, 0);
++    char *p2 = mmap(0, PGSIZE * 2, PROT_READ | PROT_WRITE,
++                    MAP_SHARED, fd, 0);
++    if (p1 == MAP_FAILED || p2 == MAP_FAILED)
++        err("mmap shared");
++    close(fd);
++
++    p1[37] = 'S';
++    if (p2[37] != 'S')
++        err("two mappings do not share writes");
++    int pid = fork();
++    if (pid < 0)
++        err("fork shared");
++    if (pid == 0) {
++        if (p1[37] != 'S' || p2[37] != 'S')
++            err("child shared read");
++        p2[38] = 'C';
++        private_cow_global = 99;
++        if (p1[38] != 'C')
++            err("child shared write");
++        exit(0);
++    }
++    int status;
++    if (wait(&status) != pid)
++        err("wait shared");
++    if (p1[38] != 'C' || p2[38] != 'C')
++        err("parent did not observe child shared write");
++    if (private_cow_global != 0)
++        err("private BSS write leaked from child");
++
++    fd = open(f, O_RDONLY);
++    if (fd < 0 || read(fd, buf, BSIZE) != BSIZE)
++        err("reopen shared");
++    close(fd);
++    if (buf[37] != 'S' || buf[1] != 'A' || buf[38] != 'C')
++        err("shared mapping was not written back");
++    if (munmap(p1, PGSIZE * 2) || munmap(p2, PGSIZE * 2))
++        err("munmap shared");
++    unlink(f);
++    printf("shared_mmap_test: OK\n");
++}
++
++static char copyout_cow_buffer[16];
++
++static void syscall_output_cow_test(void)
++{
++    testname = "syscall_output_cow_test";
++    const char *const path = "mmap.copyout";
++    unlink(path);
++    int fd = open(path, O_WRONLY | O_CREATE);
++    if (fd < 0 || write(fd, "child-write", 11) != 11)
++        err("create copyout COW file");
++    if (close(fd) < 0)
++        err("close copyout COW file");
++    fd = open(path, O_RDONLY);
++    if (fd < 0)
++        err("open copyout COW file");
++    int marker_fd = open(path, O_WRONLY | O_APPEND);
++    if (marker_fd < 0)
++        err("open copyout COW marker");
++
++    char *cow_map = mmap(0, 2 * PGSIZE, PROT_READ | PROT_WRITE,
++                         MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++    if (cow_map == MAP_FAILED)
++        err("mmap COW output pages");
++    int *pipefd = (int *)(cow_map + PGSIZE - sizeof(int));
++    pipefd[0] = -1;
++    pipefd[1] = -1;
++    memset(copyout_cow_buffer, 'P', sizeof(copyout_cow_buffer));
++    int pid = fork();
++    if (pid < 0)
++        err("fork copyout COW test");
++    if (pid == 0) {
++        if (pipe(pipefd) < 0)
++            err("pipe COW output");
++        if (read(fd, copyout_cow_buffer, sizeof(copyout_cow_buffer)) != 11)
++            err("read COW output");
++        if (write(marker_fd, "!", 1) != 1)
++            err("write copyout COW marker");
++        close(pipefd[0]);
++        close(pipefd[1]);
++        close(marker_fd);
++        close(fd);
++        exit(0);
++    }
++
++    int status = -1;
++    int waited = waitpid(pid, &status, WNOHANG);
++    if (waited == 0)
++        waited = waitpid(pid, &status, 0);
++    if (waited != pid) {
++        printf("wait expected %d, got %d\n", pid, waited);
++        err("wait copyout COW test");
++    }
++    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
++        err("wait4 reports child status");
++    char marker;
++    if (read(fd, &marker, 1) != 1 || marker != '!')
++        err("child did not finish COW output test");
++    if (pipefd[0] != -1 || pipefd[1] != -1 || copyout_cow_buffer[0] != 'P')
++        err("kernel output modified parent COW page");
++    if (munmap(cow_map, 2 * PGSIZE) < 0)
++        err("munmap COW output pages");
++    close(marker_fd);
++    close(fd);
++    unlink(path);
++    printf("syscall_output_cow_test: OK\n");
++}
++
++/* Exercise the lazy anonymous heap directly: grow without touching memory,
++ * fault two zero-filled pages on first read, COW one on write, shrink it,
++ * then regrow and require a fresh zero page. Restore the original break so
++ * this kernel-specific test cannot disturb musl's allocator bookkeeping. */
++void heap_test(void)
++{
++    printf("heap_test starting\n");
++    testname = "heap_test";
++
++    uintptr_t old = (uintptr_t)lab_sbrk(0);
++    if (old == 0 || old == (uintptr_t)-1)
++        err("query initial break");
++    unsigned char *p = lab_sbrk(2 * PGSIZE);
++    if ((uintptr_t)p != old)
++        err("grow heap by two pages");
++
++    for (int i = 0; i < 2 * PGSIZE; i++) {
++        if (p[i] != 0)
++            err("new heap pages are not demand-zeroed");
++    }
++    memset(p, 0x5a, PGSIZE);
++    memset(p + PGSIZE, 0xa5, PGSIZE);
++
++    if ((uintptr_t)lab_sbrk(0) != old + 2 * PGSIZE)
++        err("query grown break");
++    uintptr_t shrunk = (uintptr_t)lab_sbrk(-PGSIZE);
++    if (shrunk != old + 2 * PGSIZE)
++        err("shrink heap return value");
++    if ((uintptr_t)lab_sbrk(0) != old + PGSIZE)
++        err("shrink heap by one page");
++    unsigned char *fresh = lab_sbrk(PGSIZE);
++    if ((uintptr_t)fresh != old + PGSIZE)
++        err("regrow heap by one page");
++    for (int i = 0; i < PGSIZE; i++) {
++        if (fresh[i] != 0)
++            err("shrunk heap page was not unmapped and zero-refaulted");
++    }
++    fresh[123] = 0x3c;
++    if (fresh[123] != 0x3c)
++        err("write refaulted heap page");
++
++    if ((uintptr_t)lab_sbrk(-2 * PGSIZE) != old + 2 * PGSIZE)
++        err("restore original break return value");
++    if ((uintptr_t)lab_sbrk(0) != old)
++        err("restore original break");
++    printf("heap_test: OK (break=%p)\n", (void *)old);
++}
+COMPARE path=src/user/CMakeLists.txt normalized_same=0 snapshot_sha256_ok=1 expected_sha256=4477dac46f4c94de4ae55140e0ca5cc3af2e97481061b0a0048e7f4f49d3b0e7 upstream_sha256=4477dac46f4c94de4ae55140e0ca5cc3af2e97481061b0a0048e7f4f49d3b0e7 current_sha256=f83b1eaf04eb56f7f2a823a8fe1983beb78e4116d7554ea1c4c54df38c496574
+--- upstream/src/user/CMakeLists.txt
++++ current/src/user/CMakeLists.txt
+@@ -6,6 +6,7 @@
+ set(CMAKE_C_COMPILER ${aarch64_gcc})
+ set(CMAKE_ASM_COMPILER ${aarch64_gcc})
+ 
++include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../musl/obj/include)
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../musl/arch/aarch64)
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../musl/arch/generic)
+@@ -16,7 +17,10 @@
+ 
+ # Add targets here if needed
+ # Note: you need to add the new executable name to boot/CMakeLists.txt too! Check that
+-set(bin_list cat echo init ls sh mkdir usertests mkfs mmaptest)
++set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest)
++if(OS_LAB_EXTENDED_IMAGE)
++    list(APPEND bin_list finaltests)
++endif()
+ 
+ add_custom_target(user_bin
+     DEPENDS ${bin_list})
+COMPARE path=boot/CMakeLists.txt normalized_same=0 snapshot_sha256_ok=1 expected_sha256=14fd6215a41b833000a5740ffa64e7a7078ffca350a7cf1e2f4a827152ef2d38 upstream_sha256=14fd6215a41b833000a5740ffa64e7a7078ffca350a7cf1e2f4a827152ef2d38 current_sha256=a9946078c4f4be4ced20fc71583bc09e667d8e942d834cf8e89eb7d7b6b4cba5
+--- upstream/boot/CMakeLists.txt
++++ current/boot/CMakeLists.txt
+@@ -17,6 +17,7 @@
+     "start4cd.elf")
+ 
+ set(user_files "init" 
++"envcheck"
+ "cat"
+ "sh"
+ "echo"
+@@ -25,6 +26,15 @@
+ "mkdir"
+ "usertests"
+ "mmaptest")
++if(OS_LAB_EXTENDED_IMAGE)
++    list(APPEND user_files "finaltests")
++endif()
++
++if(OS_LAB_EXTENDED_IMAGE)
++    set(image_environment "OS_LAB_EXTENDED_IMAGE=1")
++else()
++    set(image_environment "OS_LAB_EXTENDED_IMAGE=0")
++endif()
+ 
+ foreach(file ${user_files})
+     list(APPEND bin_list ../src/user/${file})
+@@ -33,7 +43,8 @@
+ add_custom_command(
+     OUTPUT sd.img
+     BYPRODUCTS boot.img
+-    COMMAND ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
++    COMMAND ${CMAKE_COMMAND} -E env ${image_environment}
++        ./generate-image.py ${CMAKE_CURRENT_BINARY_DIR} ${boot_files} ${user_files}
+     # bugfix: CMake won't rebuild sd.img when user_bin changes since it is a target-
+     # level dependency. This is a workaround that adds the binaries (i.e. bin_list) as
+     # file-level dependencies too.
+UPSTREAM_COMPARE files=4 different=4

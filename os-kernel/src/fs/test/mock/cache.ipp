@@ -18,11 +18,15 @@ static usize stub_alloc(OpContext *ctx) {
     return mock.alloc(ctx);
 }
 
+static usize stub_try_alloc(OpContext *ctx) {
+    return mock.try_alloc(ctx);
+}
+
 static void stub_free(OpContext *ctx, usize block_no) {
     mock.free(ctx, block_no);
 }
 
-static void stub_free_many(OpContext *ctx, const usize *block_nos, usize count) {
+static void stub_free_many(OpContext *ctx, const u32 *block_nos, usize count) {
     for (usize i = 0; i < count; i++)
         mock.free(ctx, block_nos[i]);
 }
@@ -46,6 +50,7 @@ static struct _Loader {
         cache.begin_op = stub_begin_op;
         cache.end_op = stub_end_op;
         cache.alloc = stub_alloc;
+        cache.try_alloc = stub_try_alloc;
         cache.free = stub_free;
         cache.free_many = stub_free_many;
         cache.acquire = stub_acquire;

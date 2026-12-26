@@ -1,0 +1,8 @@
+{
+  "operation": "rename",
+  "cut_writes_reached": 10,
+  "distinct_home_blocks": 4,
+  "op_max_num_blocks": 10,
+  "commit_header_block": 2,
+  "clean_header_block": 2
+}

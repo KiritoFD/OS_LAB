@@ -1,6 +1,7 @@
 #include <aarch64/intrinsic.h>
 #include <aarch64/mmu.h>
 #include <common/rc.h>
+#include <common/os_fault.h>
 #include <common/spinlock.h>
 #include <common/string.h>
 #include <driver/memlayout.h>
@@ -51,7 +52,35 @@ static u32 user_page_refs[NPAGE];
 
 static SpinLock page_lock;
 static void *page_free_list;    /* head of the reclaimed frames */
+static u64 page_free_list_count;
+static u64 page_allocations;
+static u64 page_first_page;      /* first frame managed by this allocator */
 static u64 page_first_unused;   /* first frame never handed out (physical) */
+
+#ifdef OS_LAB_FAULT_INJECTION
+static int object_alloc_fail_after = -1;
+static int page_alloc_fail_after = -1;
+
+static bool allocation_should_fail(int *countdown)
+{
+    int remaining = __atomic_load_n(countdown, __ATOMIC_RELAXED);
+    while (remaining >= 0) {
+        int next = remaining == 0 ? -1 : remaining - 1;
+        if (__atomic_compare_exchange_n(countdown, &remaining, next, false,
+                                        __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+            return remaining == 0;
+    }
+    return false;
+}
+
+void kalloc_fail_after(int kind, int successful_allocations)
+{
+    int *countdown = kind == OS_FAULT_ALLOC_OBJECT
+                         ? &object_alloc_fail_after
+                         : &page_alloc_fail_after;
+    __atomic_store_n(countdown, successful_allocations, __ATOMIC_RELAXED);
+}
+#endif
 
 /* Physical page number of a kernel virtual address, in [0, NPAGE). */
 static INLINE usize page_no(void *p)
@@ -65,21 +94,31 @@ void kinit()
     init_spinlock(&page_lock);
 
     page_free_list = NULL;
-    page_first_unused = round_up((u64)K2P((u64)end), PAGE_SIZE);
+    page_free_list_count = 0;
+    page_allocations = 0;
+    page_first_page = round_up((u64)K2P((u64)end), PAGE_SIZE);
+    page_first_unused = page_first_page;
 }
 
 void *kalloc_page()
 {
+#ifdef OS_LAB_FAULT_INJECTION
+    if (allocation_should_fail(&page_alloc_fail_after))
+        return NULL;
+#endif
     void *p = NULL;
 
     acquire_spinlock(&page_lock);
     if (page_free_list) {
         p = page_free_list;
         page_free_list = *(void **)p;
+        page_free_list_count--;
     } else if (page_first_unused < PHYSTOP) {
         p = (void *)P2K(page_first_unused);
         page_first_unused += PAGE_SIZE;
     }
+    if (p)
+        page_allocations++;
     release_spinlock(&page_lock);
 
     if (!p)
@@ -100,6 +139,7 @@ void kfree_page(void *p)
     acquire_spinlock(&page_lock);
     *(void **)p = page_free_list;
     page_free_list = p;
+    page_free_list_count++;
     release_spinlock(&page_lock);
 
     decrement_rc(&kalloc_page_cnt);
@@ -152,6 +192,11 @@ void *kalloc(unsigned long long size)
     if (size == 0 || size > PAGE_SIZE / 2)
         return NULL;
 
+#ifdef OS_LAB_FAULT_INJECTION
+    if (allocation_should_fail(&object_alloc_fail_after))
+        return NULL;
+#endif
+
     int ci = slab_class_of((usize)size);
 
     acquire_spinlock(&slab_lock);
@@ -191,6 +236,20 @@ void kfree(void *ptr)
 u64 left_page_cnt()
 {
     return (PHYSTOP - page_first_unused) / PAGE_SIZE;
+}
+
+/* Snapshot the frames managed by the allocator, including reclaimed frames.
+ * Keep both values under page_lock so an allocation/free cannot be counted in
+ * neither or both sides of the snapshot. */
+void physical_page_stats(u64 *total, u64 *free, u64 *allocations)
+{
+    acquire_spinlock(&page_lock);
+    *total = (PHYSTOP - page_first_page) / PAGE_SIZE;
+    *free = page_free_list_count +
+            (PHYSTOP - page_first_unused) / PAGE_SIZE;
+    if (allocations)
+        *allocations = page_allocations;
+    release_spinlock(&page_lock);
 }
 
 /* A single shared zero page, used for anonymous COW / swap mappings. */

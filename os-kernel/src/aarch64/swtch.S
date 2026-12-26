@@ -18,7 +18,6 @@
 
 .globl swtch
 swtch:
-// TODO: save and restore KernelContext
     pushp(x19, x20)
     pushp(x21, x22)
     pushp(x23, x24)

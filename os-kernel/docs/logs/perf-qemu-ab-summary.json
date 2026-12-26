@@ -1,0 +1,63 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "baseline": {
+        "read": 167448023,
+        "write": 1075381021
+      },
+      "candidate": {
+        "read": 178273978,
+        "write": 1201971263
+      }
+    },
+    {
+      "run": 2,
+      "candidate": {
+        "read": 204675550,
+        "write": 1401189411
+      },
+      "baseline": {
+        "read": 186429660,
+        "write": 1263877834
+      }
+    },
+    {
+      "run": 3,
+      "baseline": {
+        "read": 184741364,
+        "write": 1352443646
+      },
+      "candidate": {
+        "read": 173771465,
+        "write": 893547850
+      }
+    },
+    {
+      "run": 4,
+      "candidate": {
+        "read": 175414757,
+        "write": 1274944553
+      },
+      "baseline": {
+        "read": 207124324,
+        "write": 1189059110
+      }
+    },
+    {
+      "run": 5,
+      "baseline": {
+        "read": 194267169,
+        "write": 1280344148
+      },
+      "candidate": {
+        "read": 167292152,
+        "write": 1208079885
+      }
+    }
+  ],
+  "baseline_build": "/tmp/os-lab-perf-20261222T230634Z/baseline/os-kernel/build",
+  "candidate_build": "/tmp/os-lab-perf-20261222T230634Z/candidate/os-kernel/build",
+  "cpu": 4,
+  "qemu_extensions": false
+}

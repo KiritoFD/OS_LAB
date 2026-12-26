@@ -1,0 +1,5 @@
+read_indirect_128: acquires=129 releases=129 indirect_acquires=1 syncs=0
+write_indirect_8: acquires=9 releases=9 indirect_acquires=1 syncs=8
+write_append_1: acquires=3 releases=3 syncs=3
+parallel_inodes: 2 workers x 10 max-file round trips
+inode_map_test: OK

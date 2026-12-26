@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-perf-20261222T230634Z/candidate/os-kernel/build/qtest-pggrfnxi.img image_sha256=5f65a4f3830981c09cf67f5221b3621826daa8170c061f710b37851b77e80c84 commit=1e466a3f802776344fbbcd679d7216613530ae3d
+QTEST_RUN_META persistent_run=0

@@ -1,0 +1,6 @@
+extended-cpu4_EXIT=0
+extended-cpu1_EXIT=0
+extended-cpu2_EXIT=0
+official-cpu4_EXIT=0
+PROCESS_PROBE_EXIT=0
+PIPELINE_EXIT=0

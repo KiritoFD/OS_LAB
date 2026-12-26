@@ -1,0 +1,130 @@
+CPU 2: hello
+CPU 0: hello
+CPU 1: hello
+CPU 3: hello
+Hello, world! (Core 2)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 229838906 cycles, speed: 0.5 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 190951274 cycles, speed: 0.6 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ usertests
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe test ok
+RMDIR_RESOURCE_RECOVERY: OK
+FILESYSTEM_BONUS: OK
+usertests: all tests succeeded
+$ mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+Page fault: unhandled esr=9200000f iss=f far=10ffb000 pid=9
+Page fault: unhandled esr=9200004f iss=4f far=10ff9000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=10ff6000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=7ff000 pid=9
+Page fault: unhandled esr=8200000f iss=f far=10ff2000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=11000000 pid=9
+vm_memory_boundary_checks: OK
+vm_bonus_test: OK
+vm_page_allocation_experiment: OK reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=5 fork_cow_workload_alloc=13
+mmaptest: all tests succeeded
+$ mkdir qt-dir-1244
+$ echo hello > qt-1244.txt
+$ cat qt-1244.txt
+hello
+$ ls
+.              4000 1 1040
+..             4000 1 1040
+init           8000 2 13728
+envcheck       8000 3 9576
+cat            8000 4 34632
+sh             8000 5 46704
+echo           8000 6 34392
+ls             8000 7 34392
+mkfs           8000 8 42600
+mkdir          8000 9 30056
+usertests      8000 10 58736
+mmaptest       8000 11 66936
+console        2000 12 0
+qt-dir-1244    4000 13 32
+qt-1244.txt    8000 14 6
+$ echo device-write > console
+device-write
+$ echo alpha > qio-4dc.txt
+$ cat qio-4dc.txt
+alpha
+$ echo beta >> qio-4dc.txt
+$ cat qio-4dc.txt
+alpha
+beta
+$ rm qio-4dc.txt
+exec rm failed
+$ echo piped | cat
+piped
+$ echo chain | cat | cat
+chain
+$ echo quxp  k
+quk
+$ echo junk         echo clean
+clean
+$ cat < console
+console-read-payload
+^Dconsole-read-payload
+$ echo after-eof
+after-eof
+$ 

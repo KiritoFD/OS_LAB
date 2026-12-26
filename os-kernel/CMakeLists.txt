@@ -5,6 +5,17 @@ project(rpi-os VERSION 0.1.0 LANGUAGES C ASM)
 # Optional early boot gates for reproducible Lab1/2/3 evidence. Normal builds
 # leave these disabled so the allocator stress tests do not delay shell boot.
 set(OS_LAB_GATE "0" CACHE STRING "Early lab gate: 0=off, 1=allocator, 2=process, 3=user VM, 4=slab selector benchmark")
+option(OS_LAB_EXTENDED_IMAGE "Install all verification-only guest programs in a 4096-block filesystem image" OFF)
+option(OS_EXTENDED_IMAGE "Compatibility alias for OS_LAB_EXTENDED_IMAGE" OFF)
+option(OS_LAB_PROC_TESTS "Install process/Exec test probes in the guest image" OFF)
+option(OS_LAB_FAULT_INJECTION "Enable deterministic allocator fault-injection tests" OFF)
+set(OS_LAB_OPT_LEVEL "-Og" CACHE STRING "AArch64 code optimization level for controlled QEMU A/B runs")
+if(NOT OS_LAB_OPT_LEVEL MATCHES "^-O([0-3sg]|fast)$")
+    message(FATAL_ERROR "OS_LAB_OPT_LEVEL must be a single GCC -O level")
+endif()
+if(OS_EXTENDED_IMAGE)
+    set(OS_LAB_EXTENDED_IMAGE ON)
+endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS True)
 

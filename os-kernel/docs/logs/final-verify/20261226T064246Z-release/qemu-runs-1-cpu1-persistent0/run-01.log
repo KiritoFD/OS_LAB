@@ -1,0 +1,52 @@
+RUN=01 CPUS=1 PERSISTENT=0
+COMMIT=aad717eff00d4b7293b0aae3277cc68ee52ddf88
+BASE_COMMIT=1b72045
+QEMU_VERSION=QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+SEED=none
+IMAGE_SOURCE=/root/os-lab-final-current-e6d989/build-final-release/final-extended/boot/sd.img
+IMAGE_SHA256_BEFORE=041a0a6209b5148234cab91b9c02001af9d4e3e55a57587fd0f88c726490d5f5
+IMAGE_SHA256_AFTER=5b36f28f79bc4573ac8f52d9c2ac52c26f52efd6641e84d3085b54e602eadaaa
+SECONDS=51.64
+QTEST_EXIT=0
+GUEST_LOG=run-01.guest.log
+
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+EXTENSION_ABI: OK
+QTEST_FAMILY_TIME family=abi seconds=0.083322
+EXTENSION_FD: OK
+QTEST_FAMILY_TIME family=fd seconds=0.231249
+EXTENSION_PATH: OK
+QTEST_FAMILY_TIME family=path seconds=0.121667
+EXTENSION_IO: OK
+QTEST_FAMILY_TIME family=io seconds=0.151490
+EXTENSION_PIPE: OK
+QTEST_FAMILY_TIME family=pipe seconds=0.159127
+EXTENSION_VM: OK
+QTEST_FAMILY_TIME family=vm seconds=0.113792
+PROCTEST: OK
+EXTENSION_PROC: OK
+QTEST_FAMILY_TIME family=proc seconds=3.400851
+EXTENSION_EXEC: OK
+QTEST_FAMILY_TIME family=exec seconds=0.143887
+EXTENSION_COURSE: OK
+QTEST_FAMILY_TIME family=course seconds=4.238641
+EXTENSION_FS: OK
+QTEST_FAMILY_TIME family=fs seconds=4.245907
+EXTENSION_POLL: OK
+QTEST_FAMILY_TIME family=poll seconds=0.141598
+EXTENSION_TOOLS: OK
+QTEST_FAMILY_TIME family=tools seconds=0.723166
+EXTENSION_PRESSURE: NOT RUN
+EXTENSION_OOM: OK
+QTEST_FAMILY_TIME family=oom seconds=0.462241
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=1 persistent=0 extensions=1 fault_injection=1 proc_tests=1 boot_timeout=180 image_owned=0 image=/root/os-lab-final-current-e6d989/docs/logs/final-verify/20261226T064246Z-release/qemu-runs-1-cpu1-persistent0/image-01-imqqkvpu.img image_sha256=5b36f28f79bc4573ac8f52d9c2ac52c26f52efd6641e84d3085b54e602eadaaa commit=aad717eff00d4b7293b0aae3277cc68ee52ddf88
+QTEST_RUN_META persistent_run=1
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK

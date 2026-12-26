@@ -1,0 +1,5 @@
+Required files checked: 302
+First-party text files scanned for credentials: 1430
+Executable entry points checked: 41
+Local documentation links checked: 0 broken
+FAIL: evidence marker absent: docs/logs/lab5-cache-test.log: (info) OK: 23 tests passed.

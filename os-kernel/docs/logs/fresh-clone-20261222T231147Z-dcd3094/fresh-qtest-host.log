@@ -1,0 +1,9 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=4 persistent=0 extensions=0 boot_timeout=180 image_owned=1 image=/tmp/os-lab-fresh-release-20261222T231147Z/os-kernel/build/qtest-j4uu92d3.img image_sha256=b9401c2aa5e60948eaedeeb007ee765676b0ccad7fb502f490aa84fa3fdfefe4 commit=dcd3094be4b622d9d1ad2b469e09ab05d0bcb426
+QTEST_RUN_META persistent_run=0

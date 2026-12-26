@@ -1,0 +1,5 @@
+directory_direct_12: tail_acquires=12 indirect=0 miss_acquires=12
+directory_indirect_140: boundary_acquires=14 tail_acquires=141 indirect=1
+directory_indirect_140_miss: acquires=141 indirect=1
+directory_sparse_140: later_acquires=70 indirect=1 duplicate=rejected insert=reused
+inode_directory_test: OK
