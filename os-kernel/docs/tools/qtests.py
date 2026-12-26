@@ -406,6 +406,9 @@ try:
         for family in FAMILIES:
             if family == "oom" and not FAULT_INJECTION:
                 continue
+            if family == "pressure" and os.environ.get("QTEST_DISABLE_PRESSURE") == "1":
+                print("EXTENSION_PRESSURE: NOT RUN", flush=True)
+                continue
             family_started = time.monotonic()
             run_family(family)
             print("QTEST_FAMILY_TIME family=%s seconds=%.6f" %

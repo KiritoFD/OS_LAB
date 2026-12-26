@@ -7,6 +7,8 @@ CPUS=4
 RUNS=30
 REUSE_RUNS=10
 PRESSURE_SECONDS=7200
+QTEST_DISABLE_PRESSURE=1
+export QTEST_DISABLE_PRESSURE
 
 while (($#)); do
     case "$1" in
@@ -132,10 +134,10 @@ if [[ "$PROFILE" == stress ]]; then
             --operation "$operation" --cuts 20 --cpus 1 || exit $?
     done
     run_qemu_repeat 1 0 "$CPUS" || exit $?
-    run_stage mixed-pressure python3 "$ROOT/scripts/pressure_qemu.py" \
-        --build "$EXTENDED_BUILD" --seconds "$PRESSURE_SECONDS" \
-        --cpus "$CPUS" --output "$EVIDENCE/mixed-pressure-guest.log"
-    exit $?
+    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable duration_seconds=%s\n' \
+        "$PRESSURE_SECONDS" | tee "$EVIDENCE/mixed-pressure-not-run.log"
+    printf 'STRESS_PROFILE status=PARTIAL crash-cuts=complete pressure=NOT_RUN\n'
+    exit 3
 fi
 
 if [[ "$PROFILE" == full || "$PROFILE" == release ]]; then
@@ -202,12 +204,10 @@ if [[ "$PROFILE" == release ]]; then
     run_qemu_repeat 1 0 2 || exit $?
     run_qemu_repeat "$RUNS" 0 4 || exit $?
     run_qemu_repeat "$REUSE_RUNS" 1 4 || exit $?
-    run_stage mixed-pressure python3 "$ROOT/scripts/pressure_qemu.py" \
-        --build "$EXTENDED_BUILD" --seconds "$PRESSURE_SECONDS" \
-        --cpus 4 --output "$EVIDENCE/mixed-pressure-guest.log" || exit $?
-    printf 'RELEASE_PROFILE status=PASS core-matrices=complete performance=measured pressure_seconds=%s\n' \
-        "$PRESSURE_SECONDS"
-    exit 0
+    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable duration_seconds=%s\n' \
+        "$PRESSURE_SECONDS" | tee "$EVIDENCE/mixed-pressure-not-run.log"
+    printf 'RELEASE_PROFILE status=PARTIAL core-matrices=complete performance=measured pressure=NOT_RUN\n'
+    exit 3
 fi
 
 printf 'FULL_PROFILE status=BLOCKED reason=full-D-matrix-and-Bonus-implementation-incomplete\n'
