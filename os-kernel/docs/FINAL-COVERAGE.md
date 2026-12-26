@@ -81,7 +81,7 @@ historical rows below remain useful source/test coverage references.
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | PARTIAL | Candidate `148852d` includes focused unknown-syscall and tools/VM follow-ups. The parent `aad717e` stopped run and current focused logs are recorded in `FINAL-VALIDATION.md`. G10, the short pressure family and parallel cache workloads remain NOT RUN; CPU2 completion, CPU4 repeat and 30/10 matrix remain incomplete. |
+| G00–G11 | PARTIAL | Candidate `bf6d31a` includes focused ENOSYS boot validation and tool argument/cwd fixes. The parent `aad717e` stopped run and current focused logs are recorded in `FINAL-VALIDATION.md`. G10, the short pressure family and parallel cache workloads remain NOT RUN; CPU2 completion, CPU4 repeat and 30/10 matrix remain incomplete. |
 
 ## A5 baseline and executable extension inventory
 
@@ -93,7 +93,7 @@ requires these records plus the expected case IDs.
 
 | Family / case IDs | Requirements exercised | Implementation | Status / evidence |
 |---|---|---|---|
-| ABI: `abi-layout`, `unknown-syscall-enosys`, `stats-proc-snapshot` | frozen AArch64 stats/proc-info layout; unregistered syscall returns `ENOSYS`; versioned stats and process-info snapshots, invalid version/size/pointer/PID errors | `finaltests abi`; `src/kernel/syscall.c`; registry ABI table | Registered on the current candidate; focused guest result pending |
+| ABI: `abi-layout`, `stats-proc-snapshot`; boot `envcheck` | frozen AArch64 stats/proc-info layout; unknown syscall returns `ENOSYS`; versioned stats and process-info snapshots with invalid version/size/pointer/PID errors | `envcheck` boot assertion; `finaltests abi`; `src/kernel/syscall.c`; QEMU bootstrap protocol | PASS in focused current-candidate run: `final-complete-functional-check.log`; earlier standalone ABI proof: `unknown-syscall-enosys.log` |
 | FD: `fd-dup-offset`, `fd-flags-closed`, `fd-limit-recovery`, `fd-append-shared-status`, `fd-ofd-shared-flags`, `fd-exhaustion-rollback` | shared/independent OFD offsets; CLOEXEC/EBADF; EMFILE recovery; shared `F_SETFL` across dup/fork without changing access mode; failed open/pipe2 rollback, output preservation and subsequent recovery | `finaltests fd` plus `fdtest` | PASS: `docs/logs/d14-closed-20261223T110856Z/guest.log` |
 | Path: `path-dirfd`, `path-dot-parent` | `mkdirat/openat/unlinkat` relative-dirfd lifecycle; dot/dot-dot and directory open | `finaltests path` | PASS: exact extended guest log |
 | I/O: `io-zero-length`, `io-pread-pwrite-offset` | zero-length null buffers; positional I/O without shared offset mutation | `finaltests io` | PASS: exact extended guest log |

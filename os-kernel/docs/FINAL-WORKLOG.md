@@ -1,18 +1,33 @@
 # LabFinal G00–G11 Worklog
 
-## Current release candidate — `aad717e`
+## Shortened release candidate — `aad717e`
+
+### Focused follow-up — `bf6d31a`
+
+- The unknown-syscall assertion now runs in startup `envcheck` and is a required
+  QEMU bootstrap marker. This preserves the `finaltests` binary below the
+  teaching filesystem's 140-block per-file limit.
+- `kill` tools reject PID/signal values outside the kernel's signed integer
+  ABI before casting. Current extended image build and private-image guest run
+  pass `envcheck`, the tools family and `mmaptest`; the log is
+  `docs/logs/final-complete-functional-check.log`.
+- Host delivery audit and the QEMU harness positive/negative/registry
+  self-test pass. Long release matrices and pressure remain unrun as recorded
+  in the validation table.
 
 ### Follow-up implementation — `90946b4`
 
 - Unknown syscall dispatch now returns `-ENOSYS` instead of `-1`/`EPERM`.
-- Added and registered `unknown-syscall-enosys`; the exact implementation
-  rebuild and focused `finaltests abi` QEMU run pass. The guest transcript is
-  `docs/logs/unknown-syscall-enosys.log`; harness negative/registry self-test
-  also passes.
+- The focused ABI proof was moved into the startup `envcheck` path so it does
+  not grow `finaltests` past the course per-file block limit. The harness
+  requires `envcheck: unknown syscall ENOSYS verified` at boot.
+- Tool `kill` now rejects PID/signal values that overflow `pid_t`/`int` before
+  narrowing, preventing a large argument from turning into a different valid
+  kill request.
 - This is a focused correctness follow-up, not a rerun of the stopped
   release-scale matrices recorded below. Pressure and G10 remain NOT RUN.
 
-### Tool/VM focused follow-up — `148852d`
+### Tool/VM focused follow-up — `148852d` / `bf6d31a`
 
 - Replaced the `pwd` alias's upward `chdir` walk with `getcwd`, so it no longer
   mutates the tool process's current directory. Removed the unused inode-format
@@ -100,7 +115,7 @@
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
 - The final PDF was regenerated after the follow-up implementation and
   validation status were recorded. SHA-256:
-  `2fd5c76840b1db8c7e8960c477fb8b143f3e6d072ee1ce9e36e4de27b40d7a6f`.
+  `7df182583c333ad085dc90e4081adc01a40cdad384d2f0892cdd7f9c46dedb3b`.
 
 ## Exact release verification — December 24, 2026
 

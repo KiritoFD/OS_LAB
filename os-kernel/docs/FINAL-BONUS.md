@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-The current implementation candidate is `148852d` on `final/complete`, based on the isolated integration and release-hardening work. The stopped `aad717e` release evidence and focused `90946b4`/`148852d` follow-ups are recorded separately below. Per user instruction, pressure tests (including the short pressure family) remain NOT RUN; CPU2/CPU4 and 30/10 release-scale matrices are incomplete.
+The current implementation candidate is `bf6d31a` on `final/complete`, based on the isolated integration and release-hardening work. The stopped `aad717e` release evidence and focused follow-ups are recorded separately below. Per user instruction, pressure tests (including the short pressure family) remain NOT RUN; CPU2/CPU4 and 30/10 release-scale matrices are incomplete.
 
 ## Bonus A — Unix filesystem
 
@@ -27,7 +27,7 @@ Historical exact-candidate evidence: `a49e258` passed `VM_BONUS`, `EXTENSION_VM`
 
 Outstanding BB acceptance evidence confirmed against `spec.md`:
 
-- The candidate adds versioned `os_stats_v2` (288-byte V1-prefix ABI) with `physical_page_allocations`, counting successful physical-frame allocations since boot, while preserving the 280-byte V1 snapshot. The current VM guest experiment measures a 64 MiB lazy reservation, sparse touches and fork/COW: `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=4 fork_cow_workload_alloc=13`.
+- Versioned `os_stats_v2` (288-byte V1-prefix ABI) appends `physical_page_allocations` while preserving the 280-byte V1 snapshot. Historical candidate `a49e258` measured a 64 MiB lazy reservation, sparse touches and fork/COW as `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=4 fork_cow_workload_alloc=13`. The focused current continuation run measured `reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=5 fork_cow_workload_alloc=13` in `docs/logs/final-complete-functional-check.log`.
 - BB2 has same-boot `msync(MS_SYNC/MS_ASYNC)` behavior and boundary/flag checks plus a dedicated raw-image two-boot test. The guest writes a shared mapping, calls `msync(MS_SYNC)`, then blocks; the host kills QEMU before `munmap`/exit; the second boot checks the file bytes on the same private image. Exact candidate evidence appears in the QEMU log above.
 - BB5 writeback is chunked to at most four data blocks per transaction, with current `OP_MAX_NUM_BLOCKS=10`. The exact `aad717e` Host Mock `inode_write_test` captures the committed log header and verifies a four-data-block transaction uses exactly 7 distinct blocks (four data, indirect, bitmap and inode-table). Its release log is `docs/logs/final-verify/20261226T064246Z-release/host-shared-writeback-budget.log`; the complete shared-alias/error lifecycle matrix remains open.
 
@@ -39,7 +39,8 @@ are covered.
 
 Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
 
-The `tools-commands` guest case passes on the current continuation. `pwd` now
+The `tools-commands` guest case passes on the current continuation. It rejects
+out-of-range PID/signal arguments before narrowing to the kernel ABI. `pwd` now
 uses the non-mutating `getcwd` syscall; a focused nested-cwd probe printed
 `/pwd-check`. Exact guest output records real `ps`, `free`, `vmstat`, `df`,
 `iostat`, process-control and filesystem-tool behavior in
