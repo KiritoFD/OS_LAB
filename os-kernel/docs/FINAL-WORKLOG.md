@@ -11,6 +11,17 @@
   also passes.
 - This is a focused correctness follow-up, not a rerun of the stopped
   release-scale matrices recorded below. Pressure and G10 remain NOT RUN.
+
+### Tool/VM focused follow-up — `148852d`
+
+- Replaced the `pwd` alias's upward `chdir` walk with `getcwd`, so it no longer
+  mutates the tool process's current directory. Removed the unused inode-format
+  include from the shared tools source.
+- Rebuilt the extended tools/image targets. A private-image QEMU check ran
+  `mkdir pwd-check; cd pwd-check; pwd` and observed `/pwd-check`, then ran the
+  registered `tools-commands` family and full `mmaptest`; both passed. Raw
+  output is `docs/logs/final-complete-functional-check.log`.
+- This focused run did not start pressure or the long release matrices.
 - Follow-up review found that the `pwd` alias walked to the root by changing
   its own cwd. It now calls `getcwd` directly. The extended image and `pwd`
   targets rebuilt; a private QEMU image verified `/pwd-check`, and the ABI
@@ -87,8 +98,9 @@
 - Directory move reached all 10 WAL writes over four distinct home blocks; regular-file replacement with a retained old-target hard link reached all 8 writes over three distinct home blocks. Every cut recovered the complete OLD state before log-header publication or NEW state after publication, then accepted a post-recovery write and verified it after a third boot.
 - The driver also re-ran the existing writeback WAL cuts (10/10). Static source accounting bounds the rename transaction at seven distinct home blocks under `OP_MAX_NUM_BLOCKS=10`; that bound is not a guest test at the indirect-directory or empty-directory-overwrite boundaries.
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
-- The final PDF was regenerated after the exact-source run status was recorded.
-  SHA-256: `d8dbfc6bcdb7b114109ec4a6d64e5a595069f8bc165d7100280a9f4ea263d677`.
+- The final PDF was regenerated after the follow-up implementation and
+  validation status were recorded. SHA-256:
+  `2fd5c76840b1db8c7e8960c477fb8b143f3e6d072ee1ce9e36e4de27b40d7a6f`.
 
 ## Exact release verification — December 24, 2026
 

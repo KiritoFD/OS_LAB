@@ -1,0 +1,67 @@
+finaltests tools
+PID PPID STATE TICKS
+1 0 1 1109
+2 0 1 0
+3 0 1 0
+4 0 1 0
+5 5 1 23
+6 5 3 0
+7 6 3 0
+8 7 3 0
+9 8 3 0
+10 9 2 0
+total: 259989 pages (1015 MiB)
+free:  259882 pages (1015 MiB)
+pages: total=259989 free=259882 allocated-since-boot=218
+page faults: translation=7 permission=32 cow=39 zero=7 file=0
+mappings: 20 live, 0 shared pages
+processes: 10 live, 0 zombie, 7 forks, 3 exits
+blocks: 4096 total, 1441 free, block-size 512
+inodes: 199 total, 165 free
+block requests: 719 reads, 6 writes, 1 commits
+virtio requests: 25300 total, 13008 reads, 12292 writes
+pipe bytes: 0 read, 0 written; waits=0
+console bytes: 17 received, 1245 transmitted
+/
+0
+GUEST_CASE id=tools-commands result=PASS
+GUEST_FAMILY family=tools cases=1 failures=0
+GUEST_EXIT_STATUS program=finaltests family=tools code=0 signal=0
+mmaptest
+$ mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+vm_split_oom_atomicity: OK
+Page fault: unhandled esr=9200000f iss=f far=10ffb000 pid=9
+Page fault: unhandled esr=9200004f iss=4f far=10ff9000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=10ff6000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=7ff000 pid=9
+Page fault: unhandled esr=8200000f iss=f far=10ff2000 pid=9
+Page fault: unhandled esr=92000007 iss=7 far=11000000 pid=9
+vm_memory_boundary_checks: OK
+vm_bonus_test: OK
+vm_page_allocation_experiment: OK reserve=16384 pages untouched_alloc=0 sparse_touch_alloc=5 fork_cow_workload_alloc=13
+mmaptest: all tests succeeded

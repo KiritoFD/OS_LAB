@@ -2,7 +2,7 @@
 
 No Bonus item is marked complete until it has real guest behavior, boundary/error tests, resource/lifecycle tests, and a current log on the release commit.
 
-The current exact release source is `aad717eff00d4b7293b0aae3277cc68ee52ddf88`, with kernel/guest implementation from `1dd94e0`, rename-boundary crash cases and non-pressure verifier fixes. Earlier `a49e258` and `eb171b0` guest evidence below is historical; namespace create/unlink/link/truncate cuts passed at `eb171b0` and are included in the exact-source rerun. Per user instruction, pressure tests (including the short pressure family) are not run; G10 remains NOT RUN.
+The current implementation candidate is `148852d` on `final/complete`, based on the isolated integration and release-hardening work. The stopped `aad717e` release evidence and focused `90946b4`/`148852d` follow-ups are recorded separately below. Per user instruction, pressure tests (including the short pressure family) remain NOT RUN; CPU2/CPU4 and 30/10 release-scale matrices are incomplete.
 
 ## Bonus A — Unix filesystem
 
@@ -31,12 +31,19 @@ Outstanding BB acceptance evidence confirmed against `spec.md`:
 - BB2 has same-boot `msync(MS_SYNC/MS_ASYNC)` behavior and boundary/flag checks plus a dedicated raw-image two-boot test. The guest writes a shared mapping, calls `msync(MS_SYNC)`, then blocks; the host kills QEMU before `munmap`/exit; the second boot checks the file bytes on the same private image. Exact candidate evidence appears in the QEMU log above.
 - BB5 writeback is chunked to at most four data blocks per transaction, with current `OP_MAX_NUM_BLOCKS=10`. The exact `aad717e` Host Mock `inode_write_test` captures the committed log header and verifies a four-data-block transaction uses exactly 7 distinct blocks (four data, indirect, bitmap and inode-table). Its release log is `docs/logs/final-verify/20261226T064246Z-release/host-shared-writeback-budget.log`; the complete shared-alias/error lifecycle matrix remains open.
 
-Accordingly BB1–BB8 remain `PARTIAL` until worst-case shared-writeback budget evidence and the remaining rubric/quantitative experiments have current evidence on the release commit.
+BB1–BB8 have implementations and registered guest cases, but remain `PARTIAL`
+until the full current-source rubric/error matrix and quantitative experiments
+are covered.
 
 ## Bonus C — observability and tools
 
 Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
 
-The historical `a49e258` extended run reports `EXTENSION_TOOLS: OK`, and the `tools-commands` guest case executes the installed aliases and lifecycle commands. A focused continuation fixed `pwd` to call the non-mutating `getcwd` syscall; nested `/pwd-check` output and the ABI family pass on the current candidate. Full BC error/resource matrix and broad release reruns remain open.
+The `tools-commands` guest case passes on the current continuation. `pwd` now
+uses the non-mutating `getcwd` syscall; a focused nested-cwd probe printed
+`/pwd-check`. Exact guest output records real `ps`, `free`, `vmstat`, `df`,
+`iostat`, process-control and filesystem-tool behavior in
+`docs/logs/final-complete-functional-check.log`. The full BC error/resource
+matrix and release-scale repeat gates remain open.
 
 Other subsystem evidence tables are maintained by their owners. A3 logs are copied into `docs/logs/` only after the final rerun on the current source.

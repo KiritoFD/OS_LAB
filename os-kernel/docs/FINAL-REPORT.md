@@ -4,7 +4,7 @@
 
 Release source SHA is recorded in each exact QEMU/host evidence manifest and
 in the fresh-clone `clone-meta.log`. The current isolated release candidate is
-`aad717eff00d4b7293b0aae3277cc68ee52ddf88` on `final/vm-release`.
+`148852d` on the isolated `final/complete` branch.
 
 Earlier guest artifacts and logs remain bound to their exact commits and are
 historical. The exact-source non-pressure release profile is being rerun;
@@ -63,6 +63,12 @@ and CPU4 repeat plus 30/10 image matrices were not run. The stress profile,
 short pressure family and G10 remain disabled/NOT RUN. The run outcome and raw
 logs are in `docs/logs/final-verify/20261226T064246Z-release/`; no G00–G11
 all-pass claim is made.
+
+Focused follow-up `148852d` fixes unknown syscall return to `ENOSYS` and makes
+the `pwd` alias use `getcwd` without changing its working directory. A private
+QEMU image passes nested `pwd`, the registered tools family and `mmaptest`;
+the ABI family also includes the new `ENOSYS` check. Current logs are in
+`docs/logs/final-complete-*.log`.
 
 ## Open release gates
 
