@@ -333,6 +333,10 @@ The A1 merge snapshot in `final-hardening` was copied to fresh WSL-native `/tmp/
 - Integration fixes found by that run: removed the undefined `init_space_accounting()` call (block/inode accounting initializes in their owning layers), set read/execute permissions on the bootstrap icode section, matched the nonblocking-pipe test buffer to its 4096-byte capacity, preserved `O_SYNC` in `F_SETFL`, and revoked resident shared aliases wholly beyond a shrunken file's EOF.
 - This was a single CPU1 functional run; pressure, G10, and long repeat matrices remain NOT RUN.
 
+### A5 verification history integration
+
+- Merged the `final/verify` commit history after comparing its tree with current main. It has no branch-only paths; current main already contains the verifier artifacts with newer release, msync-reboot, and extension handling. The older branch snapshots were not used to replace them. The release verifier rejects stress, and G10 remains NOT RUN.
+
 ### M1 official Lab2 baseline failure
 
 The first complete serial `scripts/verify.sh` run in a fresh native-WSL integration snapshot built the kernel, passed Lab1 3/3, then failed Lab2. Reproduction confirmed the same hang. Raw `docs/logs/m1-lab2-gate-run1.log` and `m1-lab2-gate-run2.log` end after `proc 1 exit` and `proc 2 exit`; `proc_test PASS` is absent, with no panic/fail marker. Both runs reached the 300-second gate deadline. Full host context is in `docs/logs/m1-full-verify-console.log`; targeted reproduction output is `m1-lab2-repro-console.log`. A2 and A5 are investigating; G01 remains FAIL until fixed and the whole gate reruns.

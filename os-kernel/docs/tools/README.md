@@ -12,10 +12,10 @@
 - `qtest_protocol.py` / `qtest_harness_selftest.py`：共享的 guest case/status/fatal-output 协议及 echo-only、marker 缺失、失败状态、超时、异常 QEMU 错误负例。
 - `final-test-cases.json`：扩展 family、冻结 ABI 布局和明确阻塞项目的机器可读注册表。
 - `image_capacity_test.py`：用真实 host `mkfs` 覆盖官方镜像可容纳、官方镜像超额拒绝、单文件上限及扩展镜像可容纳；每次 image generation 也运行容量预检。
-- `verify_mock_evidence.py`：为 stress/release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
+- `verify_mock_evidence.py`：为 release profile 核对 host Mock 官方 cache/inode 与 22 点 crash-cut 日志，不把这些结果标为 guest PASS。
 - `g06_crash_qemu.py --operation rename|rename-file`：对私有 raw images 在每个已完成 WAL block write 后杀死 QEMU，分别验证跨目录目录移动和跨目录普通文件覆盖只能恢复为完整 OLD/NEW namespace；再次写入并第三次启动校验恢复后的 filesystem。输出 WAL home-block distinct count 与 `OP_MAX_NUM_BLOCKS` 对照；这两种 rename shape 不替代间接目录边界/空目录覆盖切点或 create/truncate/link/unlink 全命名空间 crash matrix。
-- `scripts/verify-final.sh --profile quick|full|stress|release`：分层验证入口。`stress` 默认运行 7200 秒混合 guest 压力；Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
-- `scripts/pressure_qemu.py`：在扩展镜像私有副本上交错运行 FS、Pipe、VM、工具和课程测试；定期写日志 checkpoint，结束后重跑 `usertests`/`mmaptest` 并记录 guest `df` 资源快照。
+- `scripts/verify-final.sh --profile quick|full|release`：分层验证入口；stress profile 被拒绝。Windows 用 `scripts/verify-final-wsl.ps1`，所有构建和 QEMU 均在唯一 WSL `/tmp/os-lab-final-verify/<run-id>` 下运行。
+- `scripts/pressure_qemu.py`：混合压力 driver 保留在仓库中；当前验证入口不会调用它，G10 按用户要求保持 NOT RUN。
 - `render_log.py`：把真实日志渲染为终端风格 PNG，可用 `--head` 或 `--tail` 选择片段。
 - `md2pdf.py`：把 Markdown 报告转换为分页 PDF；需要在具备 WeasyPrint 及其系统依赖的 WSL 环境中运行。
 
@@ -71,8 +71,8 @@ python3 docs/tools/repeat_final.py --runs 30 --cpus 4
 
 正式 Windows/WSL release 流程使用
 `./scripts/verify-final-wsl.ps1 -Profile release`; 它构建扩展 image、运行
-1/2/4 CPU 子集、30 轮独立 image 和 10 轮私有 image persistence。G10 通过
-`--profile stress` 单独执行，默认 7200 秒，避免与持久镜像矩阵并发。
+1/2/4 CPU 子集、30 轮独立 image 和 10 轮私有 image persistence。release
+profile 不运行压力测试；stress profile 被拒绝，G10 保持 NOT RUN。
 
 生成报告 PDF：
 
