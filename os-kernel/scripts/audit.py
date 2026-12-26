@@ -706,6 +706,7 @@ for name, required in markers.items():
     if preflight and name in stale_final_logs:
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
+    text = re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]", "", text)
     if name == "docs/logs/lab6-inode-test.log" and ("(error)" in text or "(fatal)" in text):
         errors.append("inode_test emitted error/fatal output")
     for marker in required:

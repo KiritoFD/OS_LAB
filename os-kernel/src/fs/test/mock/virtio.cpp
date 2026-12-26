@@ -3,7 +3,7 @@
 static Buf host_buffer;
 
 // Host tests inject block devices; reaching the live driver is an error.
-extern "C" int virtio_blk_rw(Buf *buffer)
+extern "C" __attribute__((weak)) int virtio_blk_rw(Buf *buffer)
 {
     (void)buffer;
     return -1;

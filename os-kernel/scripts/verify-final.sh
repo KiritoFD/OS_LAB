@@ -61,9 +61,9 @@ run_host_checks() {
         "$ROOT/docs/tools/final-test-cases.json" || return $?
 }
 
-EXTENDED_BUILD="$ROOT/build/final-extended"
+EXTENDED_BUILD="$ROOT/build-final-release/final-extended"
 EXTENDED_IMAGE="$EXTENDED_BUILD/boot/sd.img"
-PERF_BASELINE_BUILD="$ROOT/build/perf-baseline"
+PERF_BASELINE_BUILD="$ROOT/build-final-release/perf-baseline"
 
 build_extended_image() {
     run_stage extended-configure cmake -S "$ROOT" -B "$EXTENDED_BUILD" -G Ninja \
@@ -114,7 +114,7 @@ if [[ "$PROFILE" == quick ]]; then
 fi
 
 if [[ "$PROFILE" == stress ]]; then
-    host_build="$ROOT/build/stress-host"
+    host_build="$ROOT/build-final-release/stress-host"
     run_stage host-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
         -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
     run_stage host-build cmake --build "$host_build" \
@@ -148,7 +148,7 @@ if [[ "$PROFILE" == full || "$PROFILE" == release ]]; then
 fi
 
 if [[ "$PROFILE" == release ]]; then
-    host_build="$ROOT/build/verify-host"
+    host_build="$ROOT/build-final-release/verify-host"
     run_stage host-fault-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
         -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
     run_stage host-fault-build cmake --build "$host_build" \
