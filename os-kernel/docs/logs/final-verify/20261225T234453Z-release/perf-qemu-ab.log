@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/root/os-lab-final-current-e6d989/docs/tools/perf_qemu.py", line 148, in <module>
+    main()
+  File "/root/os-lab-final-current-e6d989/docs/tools/perf_qemu.py", line 108, in main
+    pair[label] = run_once(
+                  ^^^^^^^^^
+  File "/root/os-lab-final-current-e6d989/docs/tools/perf_qemu.py", line 60, in run_once
+    raise RuntimeError(f"{label} run {run_number} failed: {host}")
+RuntimeError: baseline run 1 failed: /root/os-lab-final-current-e6d989/docs/logs/final-verify/20261225T234453Z-release/perf-qemu-ab/baseline-01.host.log

@@ -26,12 +26,13 @@ void block_device_mark_failed(void)
     @param[out] buffer the buffer to store the data
  */
 static void sd_read(usize block_no, u8 *buffer) {
-    Buf b;
-    b.block_no = (u32)(block_no + fs_partition_lba);
-    b.flags = 0;
-    if (virtio_blk_rw(&b) != 0)
+    Buf *b = virtio_buf_alloc();
+    b->block_no = (u32)(block_no + fs_partition_lba);
+    b->flags = 0;
+    if (virtio_blk_rw(b) != 0)
         block_device_mark_failed();
-    memcpy(buffer, b.data, BLOCK_SIZE);
+    memcpy(buffer, b->data, BLOCK_SIZE);
+    virtio_buf_free(b);
 }
 
 /**
@@ -41,12 +42,13 @@ static void sd_read(usize block_no, u8 *buffer) {
     @param[in] buffer the buffer to write from
  */
 static void sd_write(usize block_no, u8 *buffer) {
-    Buf b;
-    b.block_no = (u32)(block_no + fs_partition_lba);
-    b.flags = B_DIRTY | B_VALID;
-    memcpy(b.data, buffer, BLOCK_SIZE);
-    if (virtio_blk_rw(&b) != 0)
+    Buf *b = virtio_buf_alloc();
+    b->block_no = (u32)(block_no + fs_partition_lba);
+    b->flags = B_DIRTY | B_VALID;
+    memcpy(b->data, buffer, BLOCK_SIZE);
+    if (virtio_blk_rw(b) != 0)
         block_device_mark_failed();
+    virtio_buf_free(b);
 }
 
 /**

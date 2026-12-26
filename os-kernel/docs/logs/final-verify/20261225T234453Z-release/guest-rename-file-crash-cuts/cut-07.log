@@ -1,0 +1,11 @@
+{
+  "cut": 7,
+  "operation": "rename-file",
+  "image_sha256_before": "475f74b00e01c7a6fccc80fdcf150799f04b6d64d6141dc034889f0eee5f2a51",
+  "reached": true,
+  "ordinal": 7,
+  "block": 2647,
+  "recovery": "crashtest rename-file-recover\r\nG06_RENAME_RECOVER state=NEW\r\nG06_RENAME_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest rename-postcheck\r\nG06_RENAME_POSTCHECK: OKecho $?\r\n\r\n$ ",
+  "image_sha256_after": "4277c091899fd95ca2ab83d9de0f08ab849e1da7d72e7bbb2a9d200d48232d53"
+}

@@ -2,7 +2,10 @@
 
 Status values are `PASS`, `FAIL`, `NOT RUN`, or `IN PROGRESS`. A PASS requires current source, current command, current log, and the commit SHA that produced it.
 
-## Exact release-commit guest evidence
+## Historical release-commit guest evidence
+
+The following evidence is inherited from an earlier candidate and is not a
+pass claim for the current `eb171b0` release profile.
 
 Commit `dcd3094be4b622d9d1ad2b469e09ab05d0bcb426` was built in native WSL with
 separate official and 4096-block extended images. The exact logs are under
@@ -18,7 +21,9 @@ separate official and 4096-block extended images. The exact logs are under
 
 ## Course items and known defects
 
-Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 still requires rerunning every original suite on the release commit.
+Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`. The
+current exact-commit G01 rerun is part of the active release profile; the
+historical rows below remain useful source/test coverage references.
 
 | ID | Requirement | Source owner | Test family/case | Log | Commit | Status |
 |---|---|---|---|---|---|---|
@@ -68,7 +73,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; BA6 now has all-WAL-write-point guest cuts for cross-directory directory move and regular-file overwrite on `5bffd4d`; indirect-boundary/empty-directory overwrite and full BA evidence matrix remain pending |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; current `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Indirect-boundary/empty-directory overwrite rename cases and the full BA evidence matrix remain pending |
 | BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `a49e258` run `docs/logs/final-verify/20261225T144353Z-quick/` passes VM markers, V2 stats, the `msync`-only reboot check and allocation experiment; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. Worst-case shared-writeback budget evidence and remaining rubric cases are pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
@@ -76,7 +81,7 @@ Original-test source preservation is audited in `FINAL-ORIGINAL-TESTS.md`; G01 s
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | G00/G01/G02/G06/G07/G08/G11 have evidence; G03/G04/G05/G09 remain partial; G10 pressure testing is explicitly excluded from the active plan. The latest G06 rename cut evidence is candidate `5bffd4d`; see `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | Exact-source release run is active on `eb171b0e2540bc7adcc8abb8ab2d5ddbff98ce4e`, including the 2-hour mixed-pressure gate. All four namespace crash-cut operations have passed their targeted run; the full profile is repeating them and the remaining release matrix. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

@@ -1,0 +1,79 @@
+{
+  "operation": "namespace-truncate",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "4b2bf002ddcbc80b7082955788215592b568d0149a203739140a1449a02f5d6e"
+    },
+    {
+      "cut": 2,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "4b2bf002ddcbc80b7082955788215592b568d0149a203739140a1449a02f5d6e"
+    },
+    {
+      "cut": 3,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 3,
+      "block": 2,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "d55cfb751d3bc3231a378e6bb228aba8e751e9efc64a14d01070da0ba369ff36"
+    },
+    {
+      "cut": 4,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 4,
+      "block": 91,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "d55cfb751d3bc3231a378e6bb228aba8e751e9efc64a14d01070da0ba369ff36"
+    },
+    {
+      "cut": 5,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 5,
+      "block": 69,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "d55cfb751d3bc3231a378e6bb228aba8e751e9efc64a14d01070da0ba369ff36"
+    },
+    {
+      "cut": 6,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": true,
+      "ordinal": 6,
+      "block": 2,
+      "recovery": "crashtest namespace-recover truncate\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OKecho $?\r\n\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "d55cfb751d3bc3231a378e6bb228aba8e751e9efc64a14d01070da0ba369ff36"
+    },
+    {
+      "cut": 7,
+      "operation": "namespace-truncate",
+      "image_sha256_before": "745978c1a8eb617a541aa66af08906bf9c23987f63b6d4e8b7f10fb99696d576",
+      "reached": false,
+      "output": "crashtest namespace-cut truncate 7\r\nG06_NAMESPACE_CUT_NOT_REACHED operation=truncate cut=7 result=0 errno=2\r\n$ "
+    }
+  ],
+  "cpus": 1
+}

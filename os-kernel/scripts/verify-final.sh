@@ -187,7 +187,7 @@ if [[ "$PROFILE" == release ]]; then
     run_stage perf-baseline-configure cmake -S "$ROOT" -B "$PERF_BASELINE_BUILD" \
         -G Ninja -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 \
         -DOS_LAB_EXTENDED_IMAGE=ON -DOS_LAB_PROC_TESTS=ON \
-        -DOS_LAB_OPT_LEVEL=-O0 || exit $?
+        -DOS_LAB_OPT_LEVEL=-O1 || exit $?
     run_stage perf-baseline-libc cmake --build "$PERF_BASELINE_BUILD" \
         --target libc -j4 || exit $?
     run_stage perf-baseline-image cmake --build "$PERF_BASELINE_BUILD" \
@@ -196,7 +196,7 @@ if [[ "$PROFILE" == release ]]; then
         --baseline-build "$PERF_BASELINE_BUILD" \
         --candidate-build "$EXTENDED_BUILD" \
         --driver "$ROOT/docs/tools/qtests.py" \
-        --baseline-commit "${COMMIT}-O0" --candidate-commit "$COMMIT" \
+        --baseline-commit "${COMMIT}-O1" --candidate-commit "$COMMIT" \
         --output-dir "$EVIDENCE/perf-qemu-ab" --runs 5 || exit $?
     run_qemu_repeat 1 0 1 || exit $?
     run_qemu_repeat 1 0 2 || exit $?

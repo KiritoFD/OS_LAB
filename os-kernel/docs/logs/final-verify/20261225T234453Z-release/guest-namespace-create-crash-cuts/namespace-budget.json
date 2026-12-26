@@ -1,0 +1,6 @@
+{
+  "operation": "namespace-create",
+  "cut_writes_reached": 6,
+  "distinct_home_blocks": 2,
+  "op_max_num_blocks": 10
+}

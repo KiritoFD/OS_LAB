@@ -1,12 +1,30 @@
 # LabFinal G00–G11 Worklog
 
+## Current committed release candidate — `eb171b0`
+
+- Commit `eb171b0e2540bc7adcc8abb8ab2d5ddbff98ce4e` includes the current shared
+  VM/FS synchronization, path errno, test-registry, host-virtio mock and
+  transaction-width changes. The `inode_clear` block-number list now uses the
+  on-disk `u32` width so deep inode cleanup stays within the 4 KiB kernel stack.
+- Native-WSL host FS/Mock tests, cache crash cuts (22/22), the targeted
+  `inode_clear_test`, and short extended QEMU runs at CPUs 1/2/4 passed before
+  commit. The exact-commit release profile reruns those gates and all release
+  matrices.
+- Current-source namespace crash cuts passed create/unlink/link/truncate at
+  6/8/6/6 WAL writes and 2/3/2/2 distinct home blocks. Raw logs and budget
+  summaries are preserved in `docs/logs/final-verify/eb171b0-namespace/`.
+- The exact-commit release command is active:
+  `bash scripts/verify-final.sh --profile release --runs 30 --reuse-runs 10
+  --duration-seconds 7200`. G08–G10 and final G00–G07/G11 status remain pending
+  until its raw stage logs are copied and reviewed.
+
 ## BA6 rename crash-cut evidence — December 26, 2026
 
 - Candidate commit `5bffd4d4f536547d129e3934f999c92aa34c74ca` adds a private-image guest crash driver for two cross-directory rename shapes. The exact source hashes and build/run logs are in `docs/logs/ba6-rename-crash-20261226-final/`.
 - Directory move reached all 10 WAL writes over four distinct home blocks; regular-file replacement with a retained old-target hard link reached all 8 writes over three distinct home blocks. Every cut recovered the complete OLD state before log-header publication or NEW state after publication, then accepted a post-recovery write and verified it after a third boot.
 - The driver also re-ran the existing writeback WAL cuts (10/10). Static source accounting bounds the rename transaction at seven distinct home blocks under `OP_MAX_NUM_BLOCKS=10`; that bound is not a guest test at the indirect-directory or empty-directory-overwrite boundaries.
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
-- The student report and PDF include the new BA6 evidence; `docs/24300240055-final.pdf` SHA-256 is `6C060950B4D38579ECB2D5455BEB5F78EB5398996AE568E46B5694F443483038`.
+- The student report and PDF include the current `eb171b0` status, namespace cut results and the active release-profile state; `docs/24300240055-final.pdf` SHA-256 is `203c5ed949305be8b0ad225935dde9b9a9e3e3e11a5c06ac6ac96e4e4aa4e302`.
 
 ## Exact release verification — December 24, 2026
 
