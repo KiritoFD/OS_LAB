@@ -14,10 +14,10 @@ Static rename transaction accounting gives a seven-distinct-home-block upper bou
 
 | Item | Evidence | Status |
 |---|---|---|
-| BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` and course markers | PASS for registered QEMU case set |
-| BA3 | `fsync/fdatasync` sync the shared-page registry and commit through the teaching block-device model; registered `fs-shared-fsync-inode` and `fs-shared-fsync-enospc` cases | PASS for registered cases; exact release rerun pending |
+| BA1, BA2, BA4–BA10 | exact extended QEMU `EXTENSION_IO/PATH/FS` plus `piotest`/`dirtest` focused guest matrix | PASS for focused current continuation; raw output `docs/logs/bonus-a-guest-tests.log` |
+| BA3 | `fsync/fdatasync` sync the shared-page registry and commit through the teaching block-device model; registered `fs-shared-fsync-inode` and `fs-shared-fsync-enospc` cases | PASS for registered cases; broad release rerun pending |
 | BA6 crash injection | `docs/logs/final-verify/20261226T064246Z-release/guest*-crash-cuts/` | PASS for tested shapes on exact `aad717e`: directory move 10/4, file replacement 8/3, indirect-boundary insertion 14/6, empty-directory overwrite 12/5, and namespace create/unlink/link/truncate 6/8/6/6 writes with 2/3/2/2 distinct home blocks; all budgets are below 10 |
-| BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases |
+| BA11 | Host file-table exhaustion/concurrency, ENOSPC/reclaim/retry, guest EMFILE rollback; `a3-file-table.log`, `a3-file-io.log`, `a3-qemu.log` | PASS for tested cases; joint stress matrix pending |
 
 ## Bonus B — VM mapping
 

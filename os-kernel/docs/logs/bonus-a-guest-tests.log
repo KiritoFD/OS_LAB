@@ -1,0 +1,33 @@
+mkdir qt-dir-123abc
+$ echo hello > qt-123abc.txt
+$ dirtest --fixture qt-dir-123abc
+dirtest: ABI, holes, errors, dup/fork and legacy read OK
+dirtest: readdir refill, telldir, seekdir and rewinddir OK
+dirtest: directory, file, device types and last close OK
+dirtest: all tests succeeded
+echo link-source > ql-123abc.txt
+$ piotest --link-fixture ql-123abc.txt
+$ piotest: hard-link identity, dirfd, errors and lifecycle OK
+piotest: rename replacement, nonempty target, cycle and parent links OK
+piotest: all tests succeeded
+piotest --fixture qt-123abc.txt
+$ piotest: POSIX append, dup/fork cursor and cross-page COW OK
+piotest: 64-bit offsets, zero length, bad buffers, modes and types OK
+piotest: multi-chunk I/O and two-way MAP_SHARED visibility OK
+piotest: concurrent sequential and positioned writers OK
+piotest: sparse gap, short write, reopen and unlink OK
+piotest: all tests succeeded
+piotest --truncate
+$ BA2: shrink/grow zero fill, shared mappings and errors OK
+piotest --fd-exhaust
+$ BA10: fd exhaustion leaves truncate/create side-effect free and recovers
+piotest --sync-flags
+$ BA8: O_SYNC/O_DSYNC status and committed writes OK
+piotest --cwd
+$ BA4: root, deep cwd, ERANGE, bad buffer and deleted cwd OK
+piotest --statfs
+$ BA7: blocks/free inodes/free: 4096 1201 199 163
+BA7: musl statvfs, path, descriptor and buffer errors OK
+BA7: sparse data, indirect index, hard links and last close OK
+BA7: cross-page COW, concurrent directory accounting and recovery OK
+BA7: last usable inode, di

@@ -28,6 +28,7 @@ set(user_files "init"
 "mmaptest")
 if(OS_LAB_EXTENDED_IMAGE)
     list(APPEND user_files "finaltests" "fdtest" "ipctest" "tools"
+         "piotest" "dirtest"
          "ps" "kill" "sleep" "free" "vmstat" "df" "iostat" "pwd"
          "rm" "touch" "wc" "mv" "ln")
     set(image_environment "OS_LAB_EXTENDED_IMAGE=1")

@@ -40,6 +40,10 @@ struct linux_dirent64 {
     char name[];
 } __attribute__((packed));
 
+#define LINUX_DT_CHR 2
+#define LINUX_DT_DIR 4
+#define LINUX_DT_REG 8
+
 define_syscall(getdents64, int fd, void *buffer, usize size)
 {
     File *f = fd2file(fd);
@@ -48,7 +52,7 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
     if (size > LONG_MAX)
         return -EINVAL;
     if (size == 0)
-        return 0;
+        return -EINVAL;
     if (!user_writeable(buffer, size))
         return -EFAULT;
     if (f->type != FD_INODE)
@@ -64,9 +68,22 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
         release_sleeplock(&fs_namespace_lock);
         return -ENOTDIR;
     }
+    if (ip->entry.num_links == 0) {
+        inodes.unlock(ip);
+        release_sleeplock(&f->lock);
+        release_sleeplock(&fs_namespace_lock);
+        return -ENOENT;
+    }
+    if (f->off % sizeof(DirEntry) != 0) {
+        inodes.unlock(ip);
+        release_sleeplock(&f->lock);
+        release_sleeplock(&fs_namespace_lock);
+        return -EINVAL;
+    }
 
     usize cursor = f->off;
     usize written = 0;
+    usize returned_cursor = cursor;
     while (cursor + sizeof(DirEntry) <= ip->entry.num_bytes) {
         DirEntry entry;
         if (inodes.read(ip, (u8 *)&entry, cursor, sizeof(entry)) != sizeof(entry)) {
@@ -110,7 +127,27 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
         de->ino = entry.inode_no;
         de->off = next;
         de->reclen = (u16)reclen;
-        de->type = 0; /* DT_UNKNOWN is a valid d_type for this compact inode FS. */
+        if (strncmp(entry.name, ".", sizeof(entry.name)) == 0 ||
+            strncmp(entry.name, "..", sizeof(entry.name)) == 0) {
+            de->type = LINUX_DT_DIR;
+        } else {
+            Inode *child = inodes.get(entry.inode_no);
+            if (child == NULL) {
+                inodes.unlock(ip);
+                release_sleeplock(&f->lock);
+                release_sleeplock(&fs_namespace_lock);
+                return written ? (i64)written : -ENOMEM;
+            }
+            inodes.lock(child);
+            switch (child->entry.type) {
+            case INODE_DIRECTORY: de->type = LINUX_DT_DIR; break;
+            case INODE_REGULAR: de->type = LINUX_DT_REG; break;
+            case INODE_DEVICE: de->type = LINUX_DT_CHR; break;
+            default: de->type = 0; break;
+            }
+            inodes.unlock(child);
+            inodes.put(NULL, child);
+        }
         memcpy(de->name, entry.name, name_len);
         if (copyout_prepared(&thisproc()->pgdir, (u8 *)buffer + written,
                              record, reclen) != 0) {
@@ -120,9 +157,10 @@ define_syscall(getdents64, int fd, void *buffer, usize size)
             return written != 0 ? (i64)written : -EFAULT;
         }
         cursor = next;
+        returned_cursor = next;
         written += reclen;
     }
-    f->off = cursor;
+    f->off = written ? returned_cursor : cursor;
     inodes.unlock(ip);
     release_sleeplock(&f->lock);
     release_sleeplock(&fs_namespace_lock);
@@ -133,6 +171,17 @@ define_syscall(pread64, int fd, char *buffer, usize size, u64 offset)
 {
     File *f = fd2file(fd);
     if (f == NULL)
+        return -EBADF;
+    if (f->type != FD_INODE)
+        return -ESPIPE;
+    inodes.lock(f->ip);
+    InodeType type = f->ip->entry.type;
+    inodes.unlock(f->ip);
+    if (type == INODE_DIRECTORY)
+        return -EISDIR;
+    if (type != INODE_REGULAR)
+        return -ESPIPE;
+    if (!f->readable)
         return -EBADF;
     if ((i64)offset < 0 || size > LONG_MAX)
         return -EINVAL;
@@ -147,6 +196,17 @@ define_syscall(pwrite64, int fd, const char *buffer, usize size, u64 offset)
 {
     File *f = fd2file(fd);
     if (f == NULL)
+        return -EBADF;
+    if (f->type != FD_INODE)
+        return -ESPIPE;
+    inodes.lock(f->ip);
+    InodeType type = f->ip->entry.type;
+    inodes.unlock(f->ip);
+    if (type == INODE_DIRECTORY)
+        return -EISDIR;
+    if (type != INODE_REGULAR)
+        return -ESPIPE;
+    if (!f->writable)
         return -EBADF;
     if ((i64)offset < 0 || size > LONG_MAX)
         return -EINVAL;
@@ -221,10 +281,15 @@ define_syscall(ftruncate, int fd, u64 length)
         return -EBADF;
     if ((i64)length < 0)
         return -EINVAL;
-    if (!f->writable)
-        return -EBADF;
     if (f->type != FD_INODE)
         return -EINVAL;
+    inodes.lock(f->ip);
+    InodeType type = f->ip->entry.type;
+    inodes.unlock(f->ip);
+    if (type != INODE_REGULAR)
+        return -EINVAL;
+    if (!f->writable)
+        return -EBADF;
     if (length > INODE_MAX_BYTES)
         return -EFBIG;
 
@@ -406,8 +471,10 @@ static void fill_statfs(struct statfs *st)
 define_syscall(statfs, const char *path, struct statfs *st)
 {
     char kpath[256];
-    if (copy_path(path, kpath, sizeof(kpath)) != 0 ||
-        !user_writeable(st, sizeof(*st)))
+    int path_result = copy_path(path, kpath, sizeof(kpath));
+    if (path_result != 0)
+        return path_result;
+    if (!user_writeable(st, sizeof(*st)))
         return -EFAULT;
     acquire_sleeplock(&fs_namespace_lock);
     int path_error = 0;
@@ -477,7 +544,7 @@ define_syscall(linkat, int olddirfd, const char *oldpath,
         inodes.put(&ctx, src);
         bcache.end_op(&ctx);
         release_sleeplock(&fs_namespace_lock);
-        return -EPERM;
+        return -EISDIR;
     }
     inodes.unlock(src);
 
@@ -819,17 +886,16 @@ define_syscall(newfstatat, int dirfd, const char *path, struct stat *st,
 
 int copy_path(const char *path, char *buf, usize size)
 {
-    usize len = user_strlen(path, size);
-    /* user_strlen() includes NUL; leave room for it in the destination. */
-    if (len == 0 || len >= size)
+    if (path == NULL || size == 0)
         return -EFAULT;
-    for (usize i = 0; i < len; i++) {
-        PTEntriesPtr pte = get_pte(&thisproc()->pgdir, (u64)path + i, false);
-        if (pte == NULL || !(*pte & PTE_VALID))
+    for (usize i = 0; i < size; i++) {
+        if (!user_readable(path + i, 1))
             return -EFAULT;
-        buf[i] = *(char *)(P2K(PTE_ADDRESS(*pte)) + (((u64)path + i) & 0xfff));
+        buf[i] = path[i];
+        if (buf[i] == 0)
+            return 0;
     }
-    return 0;
+    return -ENAMETOOLONG;
 }
 
 /* Resolve a dirfd for the *at calls. Absolute paths ignore it. The returned

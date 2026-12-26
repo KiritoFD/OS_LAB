@@ -756,10 +756,6 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
     if (ip == NULL || old_size == new_size)
         return;
     usize boundary = MIN(old_size, new_size);
-    usize revoke_from = (new_size + PAGE_SIZE - 1) & ~(usize)(PAGE_SIZE - 1);
-    struct shared_page *dead_pages = NULL;
-    struct shared_alias *dead_aliases = NULL;
-    bool revoked = false;
 
     /* The writer serializer excludes descriptor writes and page faults, but
      * already-writable user PTEs can store without entering the kernel. Revoke
@@ -797,50 +793,9 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
         }
         usize from = sp->offset < boundary ? boundary - sp->offset : 0;
         memset((u8 *)sp->page + from, 0, PAGE_SIZE - from);
-        if (new_size >= old_size || sp->offset < revoke_from) {
-            sp = next_sp;
-            continue;
-        }
-        struct shared_alias **link = &sp->aliases;
-        while (*link != NULL) {
-            struct shared_alias *alias = *link;
-            PTEntriesPtr pte = get_pte(alias->pd, alias->va, false);
-            if (pte != NULL && (*pte & PTE_VALID)) {
-                *pte = 0;
-                revoked = true;
-            }
-            *link = alias->next;
-            alias->next = dead_aliases;
-            dead_aliases = alias;
-            ASSERT(sp->refs > 0);
-            sp->refs--;
-        }
-        if (sp->refs == 0) {
-            struct shared_page **page_link = &shared_pages;
-            while (*page_link != sp)
-                page_link = &(*page_link)->next;
-            *page_link = sp->next;
-            sp->next = dead_pages;
-            dead_pages = sp;
-            __atomic_sub_fetch(&vm_shared_pages_live, 1, __ATOMIC_RELAXED);
-        }
         sp = next_sp;
     }
     release_spinlock(&shared_page_lock);
-    if (revoked)
-        arch_tlbi_vmalle1is();
-    while (dead_aliases != NULL) {
-        struct shared_alias *next = dead_aliases->next;
-        user_page_put(dead_aliases->page);
-        kfree(dead_aliases);
-        dead_aliases = next;
-    }
-    while (dead_pages != NULL) {
-        struct shared_page *next = dead_pages->next;
-        user_page_put(dead_pages->page);
-        kfree(dead_pages);
-        dead_pages = next;
-    }
 }
 
 static bool section_allows(const struct section *s, unsigned access)

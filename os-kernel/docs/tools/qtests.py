@@ -416,6 +416,42 @@ try:
             print("QTEST_FAMILY_TIME family=%s seconds=%.6f" %
                   (family, time.monotonic() - family_started), flush=True)
             persistent_fs_stats(family)
+        if PERSISTENT:
+            out = send(("mkdir %s\n" % directory).encode(), 30)
+            require(b"mkdir:" not in out, "mkdir command failed", out)
+            send(("echo hello > %s\n" % filename).encode(), 30)
+
+        out = send(("dirtest --fixture %s\n" % directory).encode(), COMMAND_TIMEOUT)
+        require(b"dirtest: all tests succeeded" in out,
+                "getdents64 or musl directory-stream test failed", out)
+        print("GETDENTS64: OK", flush=True)
+
+        link_name = "ql-%x.txt" % os.getpid()
+        send(("echo link-source > %s\n" % link_name).encode(), 30)
+        out = send(("piotest --link-fixture %s\n" % link_name).encode(),
+                   COMMAND_TIMEOUT)
+        require(b"piotest: all tests succeeded" in out,
+                "linkat hard-link regression failed", out)
+        require(b"piotest: rename replacement, nonempty target, cycle and parent links OK"
+                in out, "renameat regression failed", out)
+        out = send(b"ls\n", 30)
+        require(link_name.encode() not in out,
+                "link/rename test left its source directory entry behind", out)
+        print("LINKAT: OK", flush=True)
+        print("RENAMEAT: OK", flush=True)
+
+        out = send(("piotest --fixture %s\n" % filename).encode(), COMMAND_TIMEOUT)
+        require(b"piotest: all tests succeeded" in out and b"piotest: failed" not in out,
+                "positioned-I/O or shared-file lifecycle test failed", out)
+        print("POSITIONED_IO: OK", flush=True)
+        for option, marker in (("--truncate", b"BA2: shrink/grow zero fill"),
+                               ("--fd-exhaust", b"BA10: fd exhaustion"),
+                               ("--sync-flags", b"BA8: O_SYNC/O_DSYNC"),
+                               ("--cwd", b"BA4: root, deep cwd"),
+                               ("--statfs", b"BA7: last usable inode")):
+            out = send(("piotest %s\n" % option).encode(), COMMAND_TIMEOUT)
+            require(marker in out and b"piotest: failed" not in out,
+                    "piotest %s failed" % option, out)
     else:
         persistent_fs_stats("official")
     if PERSISTENT:

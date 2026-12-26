@@ -37,6 +37,19 @@
   registered `tools-commands` family and full `mmaptest`; both passed. Raw
   output is `docs/logs/final-complete-functional-check.log`.
 - This focused run did not start pressure or the long release matrices.
+
+### Bonus A focused continuation — pending commit
+
+- Extended image now installs `piotest` and `dirtest`, and the QEMU extension
+  runner invokes them after the registered families.
+- Fixed `getdents64` zero-size/unaligned/deleted-directory behavior, directory
+  `d_type` reporting without recursive `.` locking, cursor preservation after a
+  short record, directory `pread`/`ftruncate` errno, `linkat` directory errno,
+  path `ENAMETOOLONG`, `O_SYNC` preservation under `F_SETFL`, and shared-file
+  truncate alias retention/zeroing.
+- Focused guest output passes BA1/BA2/BA4/BA5/BA6/BA7/BA8/BA9/BA10 markers in
+  `docs/logs/bonus-a-guest-tests.log`. The long release and pressure matrices
+  remain intentionally unrun.
 - Follow-up review found that the `pwd` alias walked to the root by changing
   its own cwd. It now calls `getcwd` directly. The extended image and `pwd`
   targets rebuilt; a private QEMU image verified `/pwd-check`, and the ABI

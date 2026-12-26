@@ -20,7 +20,7 @@ set(CMAKE_EXE_LINKER_FLAGS "")
 set(bin_list cat echo envcheck init ls sh mkdir usertests mkfs mmaptest)
 set(tool_aliases ps kill sleep free vmstat df iostat pwd rm touch wc mv ln)
 if(OS_LAB_EXTENDED_IMAGE)
-    list(APPEND bin_list finaltests fdtest ipctest tools
+    list(APPEND bin_list finaltests fdtest ipctest tools piotest dirtest
          ps kill sleep free vmstat df iostat pwd rm touch wc mv ln)
 endif()
 if(OS_LAB_PROC_TESTS)
