@@ -303,14 +303,14 @@ After cherry-picking only A2's wait-header fix (`773e79c`, integration cherry-pi
 | Agent | Ownership | Worktree | Commit/evidence |
 |---|---|---|---|
 | A1 VM | D01–03, D15–20, D28 VM; BB1–BB8 | `final/vm` | `13939df` integrated; `section_fork_test` added to current mmaptest |
-| A2 Process/Exec | D10, D25–26 process; Exec/Bonus C process control | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-proc` | active; commit pending |
-| A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-fs` | active; commit pending |
-| A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-ipc` | active; commit pending |
-| A5 Verification | D23–24, D27; harness, tests, documents and evidence | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-verify` | active; commit pending |
+| A2 Process/Exec | D10, D25–26 process; Exec/Bonus C process control | `final/proc` | `d54336d` merged; owner evidence in `docs/logs/proc-final-validation.log` |
+| A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | `final/fs` | `0a4e839` already in main history |
+| A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `final/ipc` | `06bfdfc` merged; current IPC/console markers pass in `final-merge-vm-qtests.log` |
+| A5 Verification | D23–24, D27; harness, tests, documents and evidence | `final/verify` | `ded649f` merged; current verifier/tools retained |
 
-### A2 first delivery (integration review in progress)
+### A2 integrated Process/Exec delivery
 
-A2 commits `773e79c`, `8ea73da`, `4547c40`, `d7b1182`, `d562041` delivered the freestanding wait-option fix, process/wait/kill/nanosleep/proc-info, Exec probes, and full GPR/SIMD/FP context support. Owner logs `proc-validation-summary.log`, `proc-official-qemu.log`, `proc-qtests-markers.log`, and `proctest-qemu.log` record its isolated native build and guest results. Current owner report has explicit open items: lazy Exec argv/envp integration with A1, deterministic guest OOM injection, static ET_EXEC-only format support, and rejection of unsupported signal/rusage behavior. Main review also found x23 lacks a direct contextprobe assertion and production weak no-op stats hooks must be removed before release. A2 is continuing follow-up; this delivery is not yet merged or treated as release PASS.
+A2 commits `773e79c`, `8ea73da`, `4547c40`, `d7b1182`, `d562041` and follow-ups through `c02eeb6` delivered process/wait/kill/nanosleep/proc-info, Exec probes, and GPR/SIMD/FP context support. The branch was integrated by `d54336d`; owner build and guest evidence remains under `docs/logs/proc-*`. Scope limits include static `ET_EXEC` only, no full POSIX signal handlers/process groups, rejected non-null `wait4` rusage, and no deterministic guest allocator-exhaustion test. These owner results do not claim every release gate is closed.
 
 ### A1 integration build
 
