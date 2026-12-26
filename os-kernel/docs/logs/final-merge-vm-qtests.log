@@ -1,0 +1,12 @@
+USERTESTS: OK
+MMAPTEST: OK
+VM_BONUS: OK
+SHELL_IO: OK
+FILESYSTEM_SMOKE: OK
+DEVICE_FILE: OK
+CONSOLE_EOF: OK
+QTEST_META cpus=1 persistent=0 extensions=0 fault_injection=0 proc_tests=0 boot_timeout=60 image_owned=1 image=/home/xy/.cache/os-lab-main-vm-merge-20261226/build/qtest-teistl92.img image_sha256=de2f7b42408d935ec48f35d5a8fabfca2260f74d3d764eb6847adf2212bc9751 commit=unrecorded-source-snapshot
+QTEST_RUN_META persistent_run=0
+MSYNC_REBOOT_STAGE stage=prepare result=PASS
+MSYNC_REBOOT_STAGE stage=reboot-check result=PASS
+MSYNC_REBOOT: OK

@@ -111,7 +111,12 @@ NO_RETURN void kernel_entry()
     /* execve validates the bootstrap /init string against the section list. */
     struct section *code = kalloc(sizeof(*code));
     ASSERT(code != NULL);
-    *code = (struct section){ .flags = ST_RO | ST_EXEC, .end = eicode - icode };
+    *code = (struct section){
+        .flags = ST_RO | ST_EXEC,
+        .prot = VM_PROT_READ | VM_PROT_EXEC,
+        .max_prot = VM_PROT_READ | VM_PROT_EXEC,
+        .end = eicode - icode,
+    };
     _insert_into_list(&p->pgdir.section_head, &code->stnode);
     /* Fabricate the first user context: x0 = 0, elr = 0 (icode), spsr = EL0. */
     UserContext *uctx = (UserContext *)((char *)p->kstack + PAGE_SIZE) - 1;

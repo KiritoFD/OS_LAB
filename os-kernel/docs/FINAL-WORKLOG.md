@@ -302,7 +302,7 @@ After cherry-picking only A2's wait-header fix (`773e79c`, integration cherry-pi
 
 | Agent | Ownership | Worktree | Commit/evidence |
 |---|---|---|---|
-| A1 VM | D01–03, D15–20, D28 VM; BB1–BB8 | `final/vm` | `4ef3f65`; compile evidence only, runtime NOT RUN |
+| A1 VM | D01–03, D15–20, D28 VM; BB1–BB8 | `final/vm` | `13939df` integrated; `section_fork_test` added to current mmaptest |
 | A2 Process/Exec | D10, D25–26 process; Exec/Bonus C process control | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-proc` | active; commit pending |
 | A3 FS/FD | D09, D13–14, D21–22, D26, D28 FS; BA1–BA11 | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-fs` | active; commit pending |
 | A4 IPC/Shell | D04–08, D11–12, D22 IPC; Pipe/Console/Poll/tools | `C:\Users\xy\.local\share\opencode\worktree\e6d989\final-ipc` | active; commit pending |
@@ -323,6 +323,15 @@ The A1 merge snapshot in `final-hardening` was copied to fresh WSL-native `/tmp/
 - Owner compile logs are in the VM worktree (`logs/review-final-compile.log`, `logs/sysvm-final-compile.log`); they are compile-only. Owner full build was blocked by the then-unfixed `sysproc.c` wait-header collision. No VM runtime PASS is claimed.
 - A1 requires unified trap dispatch to pass instruction-abort identity while retaining A2 atomic kill/exit-signal logic; Exec must authorize new-stack construction with `ST_BUILD` and set `prot/max_prot` for ELF/stack/guard VMAs.
 - D28 truncate/inode invalidation remains open for A3; stale mapping correctness after truncate is not claimed.
+
+### VM section-fork regression integration
+
+- Integrated `section_fork_test` from `final/vm` into the current `mmaptest`, retaining the newer VM bonus and msync-reboot coverage.
+- The underlying sentinel bug is already fixed by the `_for_in_list` termination change from `d7b1182`. The additional per-loop sentinel skips in `13939df` are redundant with that macro and were not carried into the current implementation.
+- Branch evidence under `logs/m1-sentinel-qtests-{guest,host}.log` reaches `section_fork_test: OK`, then stops at `Unknown syscall 501` in that older staged snapshot. This is regression evidence only, not a full-suite pass for the integrated head.
+- The current merged source was rebuilt in a clean WSL-native snapshot and passed `qtests.py` at CPU1 with extensions and pressure disabled: official usertests, mmap/VM bonus (including `section_fork_test` and whole-page truncate faults), shell/filesystem/device/console tests, and the msync reboot check. Evidence: `docs/logs/final-merge-vm-{image-build,guest,qtests,hashes}.log`.
+- Integration fixes found by that run: removed the undefined `init_space_accounting()` call (block/inode accounting initializes in their owning layers), set read/execute permissions on the bootstrap icode section, matched the nonblocking-pipe test buffer to its 4096-byte capacity, preserved `O_SYNC` in `F_SETFL`, and revoked resident shared aliases wholly beyond a shrunken file's EOF.
+- This was a single CPU1 functional run; pressure, G10, and long repeat matrices remain NOT RUN.
 
 ### M1 official Lab2 baseline failure
 

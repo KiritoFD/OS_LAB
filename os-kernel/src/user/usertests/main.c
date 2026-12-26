@@ -376,7 +376,7 @@ void pipetest(void)
 {
     int p[2];
     char data[8] = {0};
-    char full[512];
+    char full[4096];
 
     printf("pipe test\n");
     require(pipe2(p, O_CLOEXEC | O_NONBLOCK) == 0, "pipe2");

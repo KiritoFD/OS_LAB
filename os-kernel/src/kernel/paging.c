@@ -780,6 +780,41 @@ void shared_page_truncate(Inode *ip, usize old_size, usize new_size)
     if (protect)
         arch_tlbi_vmalle1is();
 
+    if (new_size < old_size) {
+        u64 first_invalid_page = (new_size + PAGE_SIZE - 1) &
+                                 ~(u64)(PAGE_SIZE - 1);
+        for (;;) {
+            struct pgdir *pd = NULL;
+            u64 va = 0;
+            u64 offset = 0;
+            void *page = NULL;
+
+            acquire_spinlock(&shared_page_lock);
+            for (struct shared_page *sp = shared_pages; sp != NULL;
+                 sp = sp->next) {
+                if (sp->inode != ip || sp->offset < first_invalid_page ||
+                    sp->aliases == NULL)
+                    continue;
+                struct shared_alias *alias = sp->aliases;
+                pd = alias->pd;
+                va = alias->va;
+                offset = sp->offset;
+                page = alias->page;
+                break;
+            }
+            release_spinlock(&shared_page_lock);
+            if (pd == NULL)
+                break;
+
+            PTEntriesPtr pte = get_pte(pd, va, false);
+            ASSERT(pte != NULL && (*pte & PTE_VALID));
+            *pte = 0;
+            arch_tlbi_vmalle1is();
+            shared_page_alias_drop_locked(ip, offset, pd, va);
+            user_page_put(page);
+        }
+    }
+
     acquire_spinlock(&shared_page_lock);
     for (struct shared_page *sp = shared_pages; sp != NULL; ) {
         struct shared_page *next_sp = sp->next;

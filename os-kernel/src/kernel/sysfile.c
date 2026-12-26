@@ -255,8 +255,8 @@ define_syscall(fcntl, int fd, int cmd, int arg)
     }
     case F_SETFL:
         acquire_sleeplock(&f->lock);
-        f->flags = (f->flags & ~(O_APPEND | O_NONBLOCK)) |
-                   (arg & (O_APPEND | O_NONBLOCK));
+        f->flags = (f->flags & ~(O_APPEND | O_NONBLOCK | O_SYNC)) |
+                   (arg & (O_APPEND | O_NONBLOCK | O_SYNC));
         release_sleeplock(&f->lock);
         return 0;
     case F_DUPFD:
