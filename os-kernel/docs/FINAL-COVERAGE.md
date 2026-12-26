@@ -73,15 +73,15 @@ historical rows below remain useful source/test coverage references.
 
 | Group | Items | Status |
 |---|---|---|
-| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Exact current-source release rerun, indirect-boundary/empty-directory overwrite rename cases, and full BA evidence matrix remain pending |
-| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: exact candidate `a49e258` run `docs/logs/final-verify/20261225T144353Z-quick/` passes VM markers, V2 stats, the `msync`-only reboot check and allocation experiment; guest reports `reserve=16384`, `untouched_alloc=0`, `sparse_touch_alloc=4`, `fork_cow_workload_alloc=13`. Worst-case shared-writeback budget evidence and remaining rubric cases are pending |
+| BA1–BA11 | A3 | Registered FS/FD extension families and boundary cases | PARTIAL: registered cases PASS; earlier exact candidate `5bffd4d` passed directory-move and file-replacement WAL cuts; `eb171b0` passed namespace create/unlink/link/truncate WAL cuts. Exact `b35dc87` release rerun, indirect-boundary/empty-directory overwrite rename cases, and full BA evidence matrix remain pending |
+| BB1–BB8 | A1 | VM bonus, permissions, backing and statistics cases | PARTIAL: historical exact candidate `a49e258` passes registered VM/V2/msync evidence. Host Mock `inode_write_test` at commit `b35dc87` records 7 distinct blocks for a four-block direct-to-indirect transaction against the 10-block log budget (`docs/logs/shared-writeback-budget-host-20261226.log`). Exact release-commit rerun and remaining rubric/error cases are pending |
 | BC | A2/A4 | Versioned stats/process syscalls and real guest tools | PARTIAL: ABI/process/tools cases PASS; full BC tool/error matrix pending |
 
 ## Gates G00–G11
 
 | Gate | Status | Current evidence |
 |---|---|---|
-| G00–G11 | IN PROGRESS | Exact-source release run on `090e1397b0210027670999cdefda0aa267b0ad05` is pending; this adds the Host Mock weak VirtIO stub over kernel/guest source `1dd94e0`. The prior `eb171b0` run stopped at an `-O0` performance-baseline startup failure; the stable `-O1` baseline has passed an extended QEMU smoke and one A/B pair. See `FINAL-VALIDATION.md`. |
+| G00–G11 | IN PROGRESS | Exact-source release run on `b35dc879cf8aece3489691bccb6f7b21616f8d86` is pending; it includes the current kernel/guest, verifier and transaction-budget regression. Prior `eb171b0` stopped at the `-O0` baseline startup failure; `-O1` baseline smoke and one A/B pair pass. See `FINAL-VALIDATION.md`. |
 
 ## A5 baseline and executable extension inventory
 

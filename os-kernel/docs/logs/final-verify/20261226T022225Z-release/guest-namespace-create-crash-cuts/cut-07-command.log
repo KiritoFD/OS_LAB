@@ -1,0 +1,3 @@
+crashtest namespace-cut create 7
+G06_NAMESPACE_CUT_NOT_REACHED operation=create cut=7 result=0 errno=2
+$ 

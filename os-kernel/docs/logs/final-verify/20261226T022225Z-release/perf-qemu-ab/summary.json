@@ -1,0 +1,161 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "baseline": {
+        "disk_read_cycles": 169094833,
+        "disk_write_cycles": 178410525,
+        "family_course_seconds": 6.970754,
+        "family_fs_seconds": 6.210743,
+        "family_io_seconds": 0.158259,
+        "family_pipe_seconds": 0.119579,
+        "family_proc_seconds": 1.304876,
+        "family_vm_seconds": 0.142334
+      },
+      "candidate": {
+        "disk_read_cycles": 312408724,
+        "disk_write_cycles": 185511021,
+        "family_course_seconds": 7.08658,
+        "family_fs_seconds": 5.685622,
+        "family_io_seconds": 0.198259,
+        "family_pipe_seconds": 0.17174,
+        "family_proc_seconds": 1.495888,
+        "family_vm_seconds": 0.228518
+      }
+    },
+    {
+      "run": 2,
+      "candidate": {
+        "disk_read_cycles": 224510994,
+        "disk_write_cycles": 168939214,
+        "family_course_seconds": 7.232103,
+        "family_fs_seconds": 5.688722,
+        "family_io_seconds": 0.167769,
+        "family_pipe_seconds": 0.155558,
+        "family_proc_seconds": 1.31992,
+        "family_vm_seconds": 0.140754
+      },
+      "baseline": {
+        "disk_read_cycles": 219830662,
+        "disk_write_cycles": 202972720,
+        "family_course_seconds": 7.009027,
+        "family_fs_seconds": 6.830278,
+        "family_io_seconds": 0.174403,
+        "family_pipe_seconds": 0.131606,
+        "family_proc_seconds": 1.267081,
+        "family_vm_seconds": 0.111567
+      }
+    },
+    {
+      "run": 3,
+      "baseline": {
+        "disk_read_cycles": 313780700,
+        "disk_write_cycles": 179365935,
+        "family_course_seconds": 7.3807,
+        "family_fs_seconds": 5.993921,
+        "family_io_seconds": 0.21989,
+        "family_pipe_seconds": 0.164046,
+        "family_proc_seconds": 1.323843,
+        "family_vm_seconds": 0.122968
+      },
+      "candidate": {
+        "disk_read_cycles": 216138303,
+        "disk_write_cycles": 170026289,
+        "family_course_seconds": 7.325535,
+        "family_fs_seconds": 7.008242,
+        "family_io_seconds": 0.255386,
+        "family_pipe_seconds": 0.161337,
+        "family_proc_seconds": 1.702985,
+        "family_vm_seconds": 0.167585
+      }
+    },
+    {
+      "run": 4,
+      "candidate": {
+        "disk_read_cycles": 303682646,
+        "disk_write_cycles": 167338193,
+        "family_course_seconds": 7.749709,
+        "family_fs_seconds": 5.661597,
+        "family_io_seconds": 0.20084,
+        "family_pipe_seconds": 0.154181,
+        "family_proc_seconds": 1.458036,
+        "family_vm_seconds": 0.133082
+      },
+      "baseline": {
+        "disk_read_cycles": 321877647,
+        "disk_write_cycles": 189093646,
+        "family_course_seconds": 6.964034,
+        "family_fs_seconds": 6.571665,
+        "family_io_seconds": 0.215057,
+        "family_pipe_seconds": 0.162548,
+        "family_proc_seconds": 1.356746,
+        "family_vm_seconds": 0.134124
+      }
+    },
+    {
+      "run": 5,
+      "baseline": {
+        "disk_read_cycles": 167170875,
+        "disk_write_cycles": 172593916,
+        "family_course_seconds": 7.59574,
+        "family_fs_seconds": 6.518305,
+        "family_io_seconds": 0.130467,
+        "family_pipe_seconds": 0.155126,
+        "family_proc_seconds": 1.212895,
+        "family_vm_seconds": 0.096111
+      },
+      "candidate": {
+        "disk_read_cycles": 178002101,
+        "disk_write_cycles": 191302010,
+        "family_course_seconds": 7.158448,
+        "family_fs_seconds": 5.686305,
+        "family_io_seconds": 0.203137,
+        "family_pipe_seconds": 0.14752,
+        "family_proc_seconds": 1.413754,
+        "family_vm_seconds": 0.176984
+      }
+    }
+  ],
+  "baseline_build": "/root/os-lab-final-current-e6d989/build/perf-baseline",
+  "candidate_build": "/root/os-lab-final-current-e6d989/build/final-extended",
+  "baseline_commit": "090e1397b0210027670999cdefda0aa267b0ad05-O1",
+  "candidate_commit": "090e1397b0210027670999cdefda0aa267b0ad05",
+  "baseline_image_sha256": "e2cdb4026462ff0e5ba3c162c88a794bb5a7ac5862486d88897e1dd242f273ac",
+  "candidate_image_sha256": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+  "medians": {
+    "baseline": {
+      "disk_read_cycles": 219830662,
+      "disk_write_cycles": 179365935,
+      "family_course_seconds": 7.009027,
+      "family_fs_seconds": 6.518305,
+      "family_io_seconds": 0.174403,
+      "family_pipe_seconds": 0.155126,
+      "family_proc_seconds": 1.304876,
+      "family_vm_seconds": 0.122968
+    },
+    "candidate": {
+      "disk_read_cycles": 224510994,
+      "disk_write_cycles": 170026289,
+      "family_course_seconds": 7.232103,
+      "family_fs_seconds": 5.686305,
+      "family_io_seconds": 0.20084,
+      "family_pipe_seconds": 0.155558,
+      "family_proc_seconds": 1.458036,
+      "family_vm_seconds": 0.167585
+    }
+  },
+  "candidate_change_percent": {
+    "disk_read_cycles": 2.12906241441424,
+    "disk_write_cycles": -5.207034434938828,
+    "family_course_seconds": 3.182695686576764,
+    "family_fs_seconds": -12.76405445894293,
+    "family_io_seconds": 15.158569520019727,
+    "family_pipe_seconds": 0.2784832974485285,
+    "family_proc_seconds": 11.737513756096373,
+    "family_vm_seconds": 36.28342332964676
+  },
+  "cpu": 4,
+  "qemu_extensions": true,
+  "fault_injection": false,
+  "process_tests": true
+}

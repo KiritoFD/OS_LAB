@@ -1,0 +1,6 @@
+SOURCE_COMMIT=b35dc879cf8aece3489691bccb6f7b21616f8d86
+TEST=inode_write_test: shared direct-to-indirect transaction budget
+COMMAND=cmake --build build/shared-budget-host --target inode_write_test -j4 && stdbuf -oL build/shared-budget-host/inode_write_test
+DISTINCT_BLOCKS=7
+OP_MAX_NUM_BLOCKS=10
+QEMU=not-used; host Mock block-device log-header accounting

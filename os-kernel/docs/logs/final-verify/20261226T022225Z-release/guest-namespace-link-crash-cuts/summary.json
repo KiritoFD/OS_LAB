@@ -1,0 +1,79 @@
+{
+  "operation": "namespace-link",
+  "cuts": [
+    {
+      "cut": 1,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 1,
+      "block": 3,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "1124387c02301b74dbeca91012c91e0fc5ac3fccfd29206e0b7608bb6dfa37ae"
+    },
+    {
+      "cut": 2,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 2,
+      "block": 4,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OKecho $?\r\n\r\n$ ",
+      "image_sha256_after": "1124387c02301b74dbeca91012c91e0fc5ac3fccfd29206e0b7608bb6dfa37ae"
+    },
+    {
+      "cut": 3,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 3,
+      "block": 2,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "a6ab72ee9f04b4b40079e35e024644c3f1f21ee2425afab75166088096c0b166"
+    },
+    {
+      "cut": 4,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 4,
+      "block": 2477,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "a6ab72ee9f04b4b40079e35e024644c3f1f21ee2425afab75166088096c0b166"
+    },
+    {
+      "cut": 5,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 5,
+      "block": 69,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "a6ab72ee9f04b4b40079e35e024644c3f1f21ee2425afab75166088096c0b166"
+    },
+    {
+      "cut": 6,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": true,
+      "ordinal": 6,
+      "block": 2,
+      "recovery": "crashtest namespace-recover link\r\nG06_RECOVER result=NEW\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+      "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+      "image_sha256_after": "a6ab72ee9f04b4b40079e35e024644c3f1f21ee2425afab75166088096c0b166"
+    },
+    {
+      "cut": 7,
+      "operation": "namespace-link",
+      "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+      "reached": false,
+      "output": "crashtest namespace-cut link 7\r\nG06_NAMESPACE_CUT_NOT_REACHED operation=link cut=7 result=0 errno=2\r\n$ "
+    }
+  ],
+  "cpus": 1
+}

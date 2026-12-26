@@ -1,0 +1,1 @@
+G06_NAMESPACE_CRASH_CUTS: PASS operation=namespace-link reached=6 atomic_states=OLD/NEW distinct_home_blocks=2 budget=10

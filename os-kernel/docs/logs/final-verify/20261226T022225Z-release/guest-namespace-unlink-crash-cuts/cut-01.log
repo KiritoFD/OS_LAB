@@ -1,0 +1,11 @@
+{
+  "cut": 1,
+  "operation": "namespace-unlink",
+  "image_sha256_before": "447ebe696d180059d445eeae802368b11771016bec7e4a0093001b6f76cf52dd",
+  "reached": true,
+  "ordinal": 1,
+  "block": 3,
+  "recovery": "crashtest namespace-recover unlink\r\nG06_RECOVER result=OLD\r\nG06_POST_RECOVERY: OK\r\necho $?\r\n$ ",
+  "postcheck": "crashtest crash-postcheck\r\nG06_POSTCHECK: OK\r\necho $?\r\n$ ",
+  "image_sha256_after": "5567ef869eeacf3621b544caf4ca9bed0c24fd46c7568357b7913bc6bcd3b1da"
+}

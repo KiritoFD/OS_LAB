@@ -1,11 +1,11 @@
 # LabFinal G00–G11 Worklog
 
-## Current release candidate — `final/vm-release`
+## Current release candidate — `b35dc87`
 
-- The latest exact candidate commit is `02ec85b6bde27c65ccf192088e78b6f90f07790c`.
-  It includes the Host Mock weak VirtIO stub so `file_io_test` can use its own
-  strong stub, ANSI-safe evidence-marker checking, and isolated release build
-  directories.
+- The latest exact source is `b35dc879cf8aece3489691bccb6f7b21616f8d86`.
+  It includes kernel/guest source `1dd94e0`, the Host Mock weak VirtIO stub,
+  ANSI-safe evidence-marker checking, release build-path isolation, and the
+  shared-writeback budget regression.
 - Rebuilt Host Mock targets `cache_test`, `inode_test`, `cache_crash_test`,
   `inode_clear_test`, `file_io_test`, `file_table_test` and `file_table_bench`
   successfully after that fix.
@@ -22,6 +22,10 @@
 - The namespace crash-cut runs from `eb171b0` passed create/unlink/link/
   truncate at 6/8/6/6 WAL writes and 2/3/2/2 distinct home blocks. Raw logs and
   budget summaries are under `docs/logs/final-verify/eb171b0-namespace/`.
+- The direct-to-indirect Host Mock regression measures the committed WAL header,
+  observing 7 distinct home blocks for four data blocks (data + indirect +
+  bitmap + inode-table), with `OP_MAX_NUM_BLOCKS=10`. Its current working-tree
+  output is archived in `docs/logs/shared-writeback-budget-host-20261226.log`.
 - The next exact-commit release command is:
   `bash scripts/verify-final.sh --profile release --runs 30 --reuse-runs 10
   --duration-seconds 7200`. Its G00–G11 result remains pending until raw stage
@@ -39,6 +43,10 @@
   passed official gates and Host Mock but failed opening the extended image at
   the first crash-cut stage. `02ec85b` contains fixes for both verifier issues;
   the exact current-source release profile remains pending.
+- A subsequent `b35dc87` attempt passed the audit, official gates, Host Mock,
+  extended image and all base/rename/namespace crash cuts. The CPU/repeat stage
+  then found that `verify.sh` removes the old `build/` directory; extended,
+  perf and stress stages now use `build-final-release/` to avoid that collision.
 
 ## BA6 rename crash-cut evidence — December 26, 2026
 
@@ -48,7 +56,7 @@
 - G06 and BA6 remain partial: create/truncate/link/unlink crash matrices and the remaining rename boundary/error cases are still open. Evidence covers the course redo-log/block-device model, not hardware power-loss behavior.
 - The student report and interim PDF describe the `1dd94e0` source changes and
   pending exact-release status; PDF SHA-256 is
-  `118e396ee13011832df901e34126b5b2bf70a03da69fe7af9e3ef838d0149ebf`. Regenerate
+  `f0218d3d6b8eb88bee67d6d7d210281b522afcc233fe7eed14b95b9beeea57dc`. Regenerate
   the artifact hash after the final release record is updated.
 
 ## Exact release verification — December 24, 2026

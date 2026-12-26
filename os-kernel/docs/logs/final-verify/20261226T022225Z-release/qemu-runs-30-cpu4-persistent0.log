@@ -1,0 +1,12 @@
+run=01 rc=0 seconds=117.23 ok=1 missing=-
+run=02 rc=1 seconds=147.47 ok=0 missing=MSYNC_REBOOT: OK
+Traceback (most recent call last):
+  File "/root/os-lab-final-current-e6d989/docs/tools/repeat_final.py", line 203, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/root/os-lab-final-current-e6d989/docs/tools/repeat_final.py", line 98, in main
+    shutil.copyfile(image, temporary_image)
+  File "/usr/lib/python3.12/shutil.py", line 260, in copyfile
+    with open(src, 'rb') as fsrc:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/root/os-lab-final-current-e6d989/build/final-extended/boot/sd.img'
