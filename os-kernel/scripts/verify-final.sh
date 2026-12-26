@@ -19,8 +19,8 @@ while (($#)); do
     esac
 done
 
-case "$PROFILE" in quick|full|release|stress) ;; *)
-    printf 'profile must be quick, full, or release\n' >&2
+case "$PROFILE" in quick|full|release) ;; *)
+    printf 'profile must be quick, full, or release; stress is disabled by user request\n' >&2
     exit 2
     ;;
 esac
@@ -63,7 +63,25 @@ run_host_checks() {
 
 EXTENDED_BUILD="$ROOT/build-final-release/final-extended"
 EXTENDED_IMAGE="$EXTENDED_BUILD/boot/sd.img"
+OFFICIAL_BUILD="$ROOT/build-final-release/official"
+OFFICIAL_IMAGE="$OFFICIAL_BUILD/boot/sd.img"
 PERF_BASELINE_BUILD="$ROOT/build-final-release/perf-baseline"
+
+build_official_image() {
+    run_stage official-configure cmake -S "$ROOT" -B "$OFFICIAL_BUILD" -G Ninja \
+        -DHAS_NO_OUTLINE_ATOMICS=ON -DOS_LAB_GATE=0 \
+        -DOS_LAB_EXTENDED_IMAGE=OFF -DOS_LAB_PROC_TESTS=OFF \
+        -DOS_LAB_FAULT_INJECTION=OFF || return $?
+    run_stage official-libc cmake --build "$OFFICIAL_BUILD" --target libc -j4 || return $?
+    run_stage official-image cmake --build "$OFFICIAL_BUILD" --target image -j4 || return $?
+}
+
+run_official_guest() {
+    OS_BUILD="$OFFICIAL_BUILD" QTEST_IMAGE="$OFFICIAL_IMAGE" QTEST_CPUS="$CPUS" \
+        QTEST_EXTENSIONS=0 QTEST_PROC_TESTS=0 QTEST_FAULT_INJECTION=0 \
+        QTEST_GUEST_LOG="$EVIDENCE/official-guest.log" \
+        run_stage official-qemu python3 "$ROOT/docs/tools/qtests.py"
+}
 
 build_extended_image() {
     run_stage extended-configure cmake -S "$ROOT" -B "$EXTENDED_BUILD" -G Ninja \
@@ -113,38 +131,28 @@ if [[ "$PROFILE" == quick ]]; then
     exit $?
 fi
 
-if [[ "$PROFILE" == stress ]]; then
-    host_build="$ROOT/build-final-release/stress-host"
-    run_stage host-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
-        -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
-    run_stage host-build cmake --build "$host_build" \
-        --target cache_test inode_test cache_crash_test -j4 || exit $?
-    run_stage host-cache-test stdbuf -oL "$host_build/cache_test" || exit $?
-    run_stage host-inode-test stdbuf -oL "$host_build/inode_test" || exit $?
-    run_stage host-crash-cuts "$host_build/cache_crash_test" || exit $?
-    build_extended_image || exit $?
-    run_stage guest-write-crash-cuts python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
-        --build "$EXTENDED_BUILD" --output-dir "$EVIDENCE/guest-write-crash-cuts" \
-        --cuts 10 --cpus 1 || exit $?
-    for operation in rename rename-file namespace-create namespace-unlink namespace-link namespace-truncate; do
-        run_stage "guest-$operation-crash-cuts" python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
-            --build "$EXTENDED_BUILD" --output-dir "$EVIDENCE/guest-$operation-crash-cuts" \
-            --operation "$operation" --cuts 20 --cpus 1 || exit $?
-    done
-    run_qemu_repeat 1 0 "$CPUS" || exit $?
-    printf 'G10 status=NOT_RUN reason=user-requested-pressure-disable\n' \
-        | tee "$EVIDENCE/mixed-pressure-not-run.log"
-    printf 'STRESS_PROFILE status=PARTIAL crash-cuts=complete pressure=NOT_RUN\n'
-    exit 3
-fi
-
 if [[ "$PROFILE" == full || "$PROFILE" == release ]]; then
-    if ! QTEST_CPUS="$CPUS" QTEST_EXTENSIONS=0 \
-        run_stage official-full "$ROOT/scripts/verify.sh"; then
+    if ! build_official_image || ! run_official_guest; then
         printf 'DEPENDENT_GATES status=BLOCKED reason=official-build-or-test-failed\n' \
             | tee "$EVIDENCE/dependent-gates-blocked.log"
         exit 1
     fi
+    lab_logs="$EVIDENCE/lab-gates"
+    for gate in 1 2 3; do
+        lab_runs=1
+        if [[ "$gate" == 1 ]]; then
+            lab_runs=3
+        fi
+        OS_BUILD="$OFFICIAL_BUILD" OS_LOG_DIR="$lab_logs" \
+            run_stage "lab$gate-serial" python3 "$ROOT/docs/tools/lab_gates.py" \
+            --gate "$gate" --runs "$lab_runs" \
+            --evidence-prefix "$lab_logs/lab$gate"
+        if [[ $? -ne 0 ]]; then
+            printf 'DEPENDENT_GATES status=BLOCKED reason=serial-gate-failed\n' \
+                | tee "$EVIDENCE/dependent-gates-blocked.log"
+            exit 1
+        fi
+    done
 fi
 
 if [[ "$PROFILE" == release ]]; then
@@ -152,13 +160,21 @@ if [[ "$PROFILE" == release ]]; then
     run_stage host-fault-configure cmake -S "$ROOT/src/fs/test" -B "$host_build" \
         -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ || exit $?
     run_stage host-fault-build cmake --build "$host_build" \
-        --target cache_test inode_test cache_crash_test -j4 || exit $?
-    run_stage host-cache-test stdbuf -oL "$host_build/cache_test" || exit $?
+        --target cache_test inode_test cache_crash_test inode_clear_test \
+        inode_write_test file_io_test -j4 || exit $?
+    run_stage host-cache-nonpressure stdbuf -oL "$host_build/cache_test" \
+        --no-pressure || exit $?
     run_stage host-inode-test stdbuf -oL "$host_build/inode_test" || exit $?
     run_stage host-crash-injection "$host_build/cache_crash_test" || exit $?
+    run_stage host-inode-clear stdbuf -oL "$host_build/inode_clear_test" || exit $?
+    run_stage host-shared-writeback-budget stdbuf -oL \
+        "$host_build/inode_write_test" || exit $?
+    run_stage host-file-io stdbuf -oL "$host_build/file_io_test" || exit $?
+    printf 'HOST_CACHE_PRESSURE status=NOT_RUN reason=user-requested-pressure-disable\n' \
+        | tee "$EVIDENCE/host-cache-pressure-not-run.log"
     run_stage host-mock-evidence python3 "$ROOT/docs/tools/verify_mock_evidence.py" \
-        "$EVIDENCE/host-cache-test.log" "$EVIDENCE/host-inode-test.log" \
-        "$EVIDENCE/host-crash-injection.log" || exit $?
+        --no-pressure "$EVIDENCE/host-cache-nonpressure.log" \
+        "$EVIDENCE/host-inode-test.log" "$EVIDENCE/host-crash-injection.log" || exit $?
     build_extended_image || {
         printf 'RELEASE_PROFILE status=BLOCKED reason=extended-image-build-failed\n'
         exit 2
@@ -178,7 +194,7 @@ if [[ "$PROFILE" == release ]]; then
         --build "$EXTENDED_BUILD" \
         --output-dir "$EVIDENCE/guest-rename-file-crash-cuts" \
         --operation rename-file --cuts 20 --cpus 1 || exit $?
-    for operation in namespace-create namespace-unlink namespace-link namespace-truncate; do
+    for operation in rename-indirect rename-empty namespace-create namespace-unlink namespace-link namespace-truncate; do
         run_stage "guest-$operation-crash-cuts" python3 "$ROOT/docs/tools/g06_crash_qemu.py" \
             --build "$EXTENDED_BUILD" \
             --output-dir "$EVIDENCE/guest-$operation-crash-cuts" \

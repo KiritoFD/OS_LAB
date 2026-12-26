@@ -10,6 +10,7 @@ extern "C" {
 
 #include <chrono>
 #include <condition_variable>
+#include <cstring>
 #include <random>
 #include <thread>
 
@@ -915,7 +916,7 @@ void test_banker()
 
 } // namespace crash
 
-int main()
+int main(int argc, char **argv)
 {
     std::vector<Testcase> tests = {
         { "init", basic::test_init },
@@ -945,9 +946,30 @@ int main()
           [] { crash::test_parallel(500, 4, 10, 2 * OP_MAX_NUM_BLOCKS); } },
         { "banker", crash::test_banker },
     };
+    bool no_pressure = argc == 2 && std::strcmp(argv[1], "--no-pressure") == 0;
+    if (argc > 1 && !no_pressure)
+        throw Internal("usage: cache_test [--no-pressure]");
+    if (no_pressure) {
+        tests.erase(std::remove_if(tests.begin(), tests.end(),
+                                   [](const Testcase &test) {
+                                       return test.name.rfind("concurrent_", 0) == 0 ||
+                                              test.name == "single" ||
+                                              test.name.rfind("parallel_", 0) == 0 ||
+                                              test.name == "banker";
+                                   }),
+                    tests.end());
+    }
     Runner(tests).run();
 
-    printf("(info) OK: %zu tests passed.\n", tests.size());
+    const usize reported_tests = tests.size();
+    if (no_pressure) {
+        printf("(info) OK: %zu non-pressure tests passed; parallel tests not run.\n",
+               reported_tests);
+        assert_eq(reported_tests, 14);
+    } else {
+        printf("(info) OK: %zu tests passed.\n", reported_tests);
+        assert_eq(reported_tests, 23);
+    }
 
     return 0;
 }

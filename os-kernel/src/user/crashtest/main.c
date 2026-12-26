@@ -133,6 +133,49 @@ static int rename_file_crash_cut_command(int cut)
     return 2;
 }
 
+static int create_empty_file(const char *path)
+{
+    int fd = open(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+    return fd >= 0 && close(fd) == 0 ? 0 : 1;
+}
+
+static int rename_indirect_crash_cut_command(int cut)
+{
+    if (mkdir("g06-src", 0700) != 0 || mkdir("g06-dst", 0700) != 0 ||
+        mkdir("g06-src/sub", 0700) != 0 ||
+        write_file("g06-src/sub/item", 'S') != 0 ||
+        create_empty_file("g06-dst/fill") != 0)
+        return 1;
+
+    /* 2 dot entries + fill + 381 hard links = 384 direct entries. */
+    for (int i = 0; i < 381; i++) {
+        char name[32];
+        snprintf(name, sizeof(name), "g06-dst/f%03d", i);
+        if (linkat(AT_FDCWD, "g06-dst/fill", AT_FDCWD, name, 0) != 0)
+            return 1;
+    }
+    if (syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+        return 1;
+    int result = renameat(AT_FDCWD, "g06-src/sub", AT_FDCWD, "g06-dst/sub");
+    printf("G06_RENAME_CUT_NOT_REACHED cut=%d result=%d errno=%d\n",
+           cut, result, errno);
+    return 2;
+}
+
+static int rename_empty_crash_cut_command(int cut)
+{
+    if (mkdir("g06-src", 0700) != 0 || mkdir("g06-dst", 0700) != 0 ||
+        mkdir("g06-src/sub", 0700) != 0 ||
+        mkdir("g06-dst/sub", 0700) != 0 ||
+        write_file("g06-src/sub/item", 'S') != 0 ||
+        syscall(SYS_os_fault_inject, OS_FAULT_CACHE_CRASH_CUT, cut) != 0)
+        return 1;
+    int result = renameat(AT_FDCWD, "g06-src/sub", AT_FDCWD, "g06-dst/sub");
+    printf("G06_RENAME_CUT_NOT_REACHED cut=%d result=%d errno=%d\n",
+           cut, result, errno);
+    return 2;
+}
+
 static int namespace_cut_command(const char *operation, int cut)
 {
     int result = -1;
@@ -241,6 +284,38 @@ static int directory_move_is(const char *directory, const char *parent,
            dotdot.st_ino == target_parent.st_ino && file_is(item_path, 'S');
 }
 
+static int rename_empty_recover_command(void)
+{
+    struct stat source_parent, destination_parent, source, destination, dotdot;
+    if (stat("g06-src", &source_parent) != 0 ||
+        stat("g06-dst", &destination_parent) != 0 ||
+        destination_parent.st_nlink != 3)
+        return 1;
+
+    errno = 0;
+    int source_exists = stat("g06-src/sub", &source) == 0;
+    if (source_exists) {
+        if (source_parent.st_nlink != 3 ||
+            !directory_move_is("g06-src/sub", "g06-src", 3) ||
+            stat("g06-dst/sub", &destination) != 0 ||
+            !S_ISDIR(destination.st_mode) || destination.st_nlink != 2 ||
+            stat("g06-dst/sub/..", &dotdot) != 0 ||
+            dotdot.st_ino != destination_parent.st_ino ||
+            stat("g06-dst/sub/item", &destination) == 0 || errno != ENOENT)
+            return 1;
+        printf("G06_RENAME_RECOVER state=OLD\n");
+    } else {
+        if (errno != ENOENT || source_parent.st_nlink != 2 ||
+            !directory_move_is("g06-dst/sub", "g06-dst", 3))
+            return 1;
+        printf("G06_RENAME_RECOVER state=NEW\n");
+    }
+    if (write_file("g06-after", 'P') != 0 || !file_is("g06-after", 'P'))
+        return 1;
+    printf("G06_RENAME_POST_RECOVERY: OK\n");
+    return 0;
+}
+
 static int rename_crash_recover_command(void)
 {
     struct stat source_parent, destination_parent, dotdot;
@@ -328,10 +403,16 @@ int main(int argc, char **argv)
         return namespace_recover_command(argv[2]);
     if (argc == 3 && strcmp(argv[1], "rename-cut") == 0)
         return rename_crash_cut_command(atoi(argv[2]));
+    if (argc == 3 && strcmp(argv[1], "rename-indirect-cut") == 0)
+        return rename_indirect_crash_cut_command(atoi(argv[2]));
+    if (argc == 3 && strcmp(argv[1], "rename-empty-cut") == 0)
+        return rename_empty_crash_cut_command(atoi(argv[2]));
     if (argc == 3 && strcmp(argv[1], "rename-file-cut") == 0)
         return rename_file_crash_cut_command(atoi(argv[2]));
     if (argc == 2 && strcmp(argv[1], "rename-recover") == 0)
         return rename_crash_recover_command();
+    if (argc == 2 && strcmp(argv[1], "rename-empty-recover") == 0)
+        return rename_empty_recover_command();
     if (argc == 2 && strcmp(argv[1], "rename-file-recover") == 0)
         return rename_file_crash_recover_command();
     if (argc == 2 && strcmp(argv[1], "rename-postcheck") == 0)

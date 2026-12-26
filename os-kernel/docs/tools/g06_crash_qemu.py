@@ -134,6 +134,7 @@ def main():
     parser.add_argument("--cuts", type=int, default=12)
     parser.add_argument("--cpus", type=int, choices=(1, 2, 4), default=1)
     parser.add_argument("--operation", choices=("write", "rename", "rename-file",
+                                                  "rename-indirect", "rename-empty",
                                                   "namespace-create", "namespace-unlink",
                                                   "namespace-link", "namespace-truncate"),
                         default="write")
@@ -162,6 +163,8 @@ def main():
             namespace = args.operation.startswith("namespace-")
             namespace_op = args.operation.removeprefix("namespace-")
             cut_command = ("rename-file-cut" if args.operation == "rename-file" else
+                           "rename-indirect-cut" if args.operation == "rename-indirect" else
+                           "rename-empty-cut" if args.operation == "rename-empty" else
                            "rename-cut" if rename else
                            f"namespace-cut {namespace_op}" if namespace else
                            "crash-cut")
@@ -239,7 +242,9 @@ def main():
 
         recovery = launch(args.qemu, args.build, cut_image, args.cpus)
         try:
-            if namespace:
+            if args.operation == "rename-empty":
+                recovery_command = b"crashtest rename-empty-recover\n"
+            elif namespace:
                 recovery_command = f"crashtest namespace-recover {namespace_op}\n".encode()
             elif args.operation == "rename-file":
                 recovery_command = b"crashtest rename-file-recover\n"

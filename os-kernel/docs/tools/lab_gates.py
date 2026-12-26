@@ -13,8 +13,8 @@ import tty
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = ROOT / "build"
-LOGS = ROOT / "docs" / "logs"
+BUILD = Path(os.environ.get("OS_BUILD", ROOT / "build"))
+LOGS = Path(os.environ.get("OS_LOG_DIR", ROOT / "docs" / "logs"))
 MARKERS = {
     1: [b"kalloc_test PASS"],
     2: [b"proc_test PASS"],
