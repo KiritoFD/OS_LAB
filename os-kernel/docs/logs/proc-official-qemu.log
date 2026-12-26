@@ -1,15 +1,15 @@
 CPU 2: hello
-CPU 1: hello
-CPU 3: hello
 CPU 0: hello
+CPU 3: hello
+CPU 1: hello
 Hello, world! (Core 2)
 [0;32m[Test] Starting disk test. [0m
 [0;32m[Test] Checking data correctness...[0m
 [0;32m[Test] Data correctness verified. [0m
 [0;32m[Test] Measuring read speed... [0m
-[0;32m[Test] Read 2097152B (2MB), time: 175235033 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] Read 2097152B (2MB), time: 170068479 cycles, speed: 0.7 MB/s[0m
 [0;32m[Test] Measuring write speed... [0m
-[0;32m[Test] Write 2097152B (2MB), time: 221878157 cycles, speed: 0.5 MB/s[0m
+[0;32m[Test] Write 2097152B (2MB), time: 665682645 cycles, speed: 0.1 MB/s[0m
 [0;32m[Test] io_test PASS[0m
 [mbr] partition 2: lba=133120 sectors=129024 (63MB)
 [fs] init_block_device
@@ -71,47 +71,6 @@ shared_mmap_test: OK
 syscall_output_cow_test: OK
 heap_test starting
 heap_test: OK (break=0x1000000)
-mmaptest: all tests succeeded
-$ mkdir qt-dir-426801
-$ echo hello > qt-426801.txt
-$ cat qt-426801.txt
-hello
-$ ls
-.              4000 1 1072
-..             4000 1 1072
-init           8000 2 13728
-envcheck       8000 3 9576
-cat            8000 4 34632
-sh             8000 5 42608
-echo           8000 6 34392
-ls             8000 7 34392
-mkfs           8000 8 38504
-mkdir          8000 9 30056
-usertests      8000 10 42344
-mmaptest       8000 11 46456
-proctest       8000 12 46448
-execprobe      8000 13 9576
-console        0 14 0
-qt-dir-426801  4000 17 32
-qt-426801.txt  8000 18 6
-$ echo device-write > console
-device-write
-$ echo alpha > qt-io.txt
-$ cat qt-io.txt
-alpha
-$ echo beta >> qt-io.txt
-$ cat qt-io.txt
-alpha
-beta
-$ echo piped | cat
-piped
-$ echo chain | cat | cat
-chain
-$ echo quxp  k
-quk
-$ echo junk         echo clean
-clean
-$ cat < console
-console-read-payload
-^Dconsole-read-payload
-$ init: starting sh
+Page fault: unhandled esr=9200000f iss=f far=7f5000 pid=9
+mmaptest: vm_bonus_test failed: PROT_NONE did not terminate only the faulting process, pid=8
+$ 

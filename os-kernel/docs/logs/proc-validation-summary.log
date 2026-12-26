@@ -1,26 +1,21 @@
-A2 Process/Exec validation
-Source commit: d7b1182 (branch final/proc)
-ABI freeze: 8ea73da; provisional lock order: 4547c40; wait-header compile fix: 773e79c
+A2 final validation
+Exact source commit: 8649582d6e6a27e5cc2541700a90d5a0f87d1b2b
+Clean WSL-native builds: course, process probes, and Lab2 gate all pass.
 
-Host/build: WSL ext4, isolated native source/build/image at /tmp/os-lab-final-proc
-Clean build: BUILD_DIR=/tmp/os-lab-final-proc/build JOBS=4 scripts/build.sh (exit 0)
-Image registration: proctest and execprobe included; mkfs allocation 858/908 data blocks
-Final post-test image SHA-256: 1ea7b838757779b368817173dcbf7d729723434c676d22d1fc1ab7e6b1050081
-Kernel ELF SHA-256: e3e5acb2d164bb93aeb590c8318655748c49acba1b192079da90a75323e6ef82
+Independent process/Exec QEMU: PASS
+- proctest: all tests succeeded
+- execprobe PASS
+- execstateprobe PASS
+- covers wait4/WNOHANG/empty-child ECHILD, PID churn/reuse, protected/invalid kill, SIGTERM/SIGKILL and SIGSEGV statuses, nanosleep and clock_nanosleep validation/remainder, lazy argv/envp source preparation, failed Exec rollback/CLOEXEC/OFD offset, full SIMD/TLS/FP reset and nested trap safety.
 
-Official real-QEMU qtests.py: PASS
-USERTESTS: OK
-MMAPTEST: OK
-SHELL_IO: OK
-FILESYSTEM_SMOKE: OK
-DEVICE_FILE: OK
-CONSOLE_EOF: OK
+Lab2 gate: PASS 20/20 uninstrumented serial QEMU runs.
+Root-cause regression: baseline 773e79c reproduced the old hang 20/20; changing only _for_in_list to stop at the circular-list head made that baseline pass 20/20. Current A2 scheduler additionally reads the live SPSR_EL1 for timer origin, preventing kernel preemption based on a stale retained user frame.
 
-Independent real-QEMU proctest/execprobe: PASS
-execprobe PASS
-proctest: all tests succeeded
-Coverage includes wait4 specified/any PID, WNOHANG, EFAULT-preserved child, cross-page COW status, out-of-order child exits, repeat wait/ECHILD, SIGTERM/SIGKILL wake of nanosleep, unsupported mask/group semantics, getppid, stats/proc-info ABI validation, successful/failed Exec, argv/envp, CLOEXEC rollback, shared OFD offset, and GPR/q0-q31/TLS/FPCR/FPSR preservation across syscalls, timer ticks and nanosleep.
+Official qtests: FAIL in A1 VM integration after USERTESTS and upstream mmap tests pass:
+Page fault: unhandled esr=9200000f iss=f far=7f5000 pid=9
+mmaptest: vm_bonus_test failed: PROT_NONE did not terminate only the faulting process, pid=8
+This remains VM-owner work and is not claimed as an A2 success.
 
-Explicit NOT CLOSED: Exec argv/envp copying requires resident PTEs; integration with the VM owner’s shared user-range lazy fault-in API remains necessary. ELF supports static ET_EXEC only; ET_DYN, PT_INTERP and PT_DYNAMIC are rejected. Allocator exhaustion has code-path cleanup but no deterministic injected-OOM guest test. Full signal delivery/handlers/masks and process groups are outside the implementation; unsupported masks/groups and non-null wait4 rusage reject.
+VM/Exec integration: A1 commits 0918432, 268c2c4, c67efab, 4218cb7 are applied. Exec uses vm_prepare_user_range/copyin_prepared for old path/vector/string buffers, section prot/max_prot, and an ST_BUILD stack VMA for copyout_build. Production sysproc has strong external stats-hook references; test-only no-op hooks require OS_LAB_PROC_TEST_STATS_STUBS=ON.
 
-Raw logs: proc-clean-build.log, proc-official-qemu.log, proc-qtests-markers.log, proctest-qemu.log
+Logs: proc-clean-build.log, proc-course-build.log, proc-official-qemu.log, proc-qtests-markers.log, proc-owner-qemu-summary.log, proc-lab2-repeat.log, proctest-qemu.log, proc-final-hashes.log.

@@ -1,6 +1,108 @@
 USERTESTS: OK
-MMAPTEST: OK
-SHELL_IO: OK
-FILESYSTEM_SMOKE: OK
-DEVICE_FILE: OK
-CONSOLE_EOF: OK
+QTESTS: FAIL: mmaptest did not report success
+mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+Page fault: unhandled esr=9200000f iss=f far=7f5000 pid=9
+mmaptest: vm_bonus_test failed: PROT_NONE did not terminate only the faulting process, pid=8
+$ 
+GUEST_TAIL: CPU 2: hello
+CPU 0: hello
+CPU 3: hello
+CPU 1: hello
+Hello, world! (Core 2)
+[0;32m[Test] Starting disk test. [0m
+[0;32m[Test] Checking data correctness...[0m
+[0;32m[Test] Data correctness verified. [0m
+[0;32m[Test] Measuring read speed... [0m
+[0;32m[Test] Read 2097152B (2MB), time: 170068479 cycles, speed: 0.7 MB/s[0m
+[0;32m[Test] Measuring write speed... [0m
+[0;32m[Test] Write 2097152B (2MB), time: 665682645 cycles, speed: 0.1 MB/s[0m
+[0;32m[Test] io_test PASS[0m
+[mbr] partition 2: lba=133120 sectors=129024 (63MB)
+[fs] init_block_device
+[fs] super: num_blocks=1000 inode_start=65 num_inodes=200 log_start=2 bitmap_start=91
+[fs] bcache ok
+[fs] inodes ok
+[fs] ftable ok
+[boot] proc created pid=6
+[boot] icode mapped
+[boot] icode proc activated
+envcheck: PASS
+init: environment verified
+init: starting sh
+$ usertests
+usertests starting
+open test
+open test ok
+small file test
+creat small succeeded; ok
+writes ok
+open small succeeded ok
+read succeeded ok
+small file test ok
+big files test
+big files ok
+many creates, followed by unlink test
+many creates, followed by unlink; ok
+fd and *at test
+dup3 test
+dup3 test ok
+fd and *at test ok
+pipe test
+pipe test ok
+usertests: all tests succeeded
+$ mmaptest
+mmap_test starting
+test mmap f
+test mmap f: OK
+test munmap prefix offset
+test munmap prefix offset: OK
+test mmap private
+test mmap private: OK
+test mmap read-only
+test mmap read-only: OK
+test mmap read/write
+test mmap read/write: OK
+test mmap dirty
+test mmap dirty: OK
+test not-mapped unmap
+test not-mapped unmap: OK
+test mmap two files
+test mmap two files: OK
+mmap_test: ALL OK
+fork_test starting
+fork_test child OK
+fork_test parent OK
+shared_mmap_test starting
+shared_mmap_test: OK
+syscall_output_cow_test: OK
+heap_test starting
+heap_test: OK (break=0x1000000)
+Page fault: unhandled esr=9200000f iss=f far=7f5000 pid=9
+mmaptest: vm_bonus_test failed: PROT_NONE did not terminate only the faulting process, pid=8
+$ 

@@ -1,0 +1,6 @@
+7fec137e2a15478225eea43b227064db347adbaac894ccd6fc46cde73dbadf14  /tmp/a2-process-8649582/build-course/boot/sd.img
+d894dc16275b0a20148024ed6da67abbbfb2971a56ffdd10d51ed76cbca708af  /tmp/a2-process-8649582/build-course/src/kernel8.elf
+afe960320d00cabee79b5e2c218d1d8c5646b33b2f06617032a1f8a313bee5b2  /tmp/a2-process-8649582/build-process/boot/sd.img
+7c379acac69e7141286ff14c30631ea7f68c5ffea3bb4a2dc111f460568d31c8  /tmp/a2-process-8649582/build-process/src/kernel8.elf
+eee0b7377e61f45c6373cfaeeebf7d030e5a25866b4050478bc7b6ef4f5866a9  /tmp/a2-process-8649582/build-lab2/boot/sd.img
+14561f5c9b871b86e8f33b6fdad64f323c20498005100a7cc2a6ca440a4b818e  /tmp/a2-process-8649582/build-lab2/src/kernel8.elf
