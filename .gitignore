@@ -1,1 +1,9 @@
 /cave
+cave.zip
+
+# Standalone repositories in the local course workspace
+/_upstream/course_docs/
+/_upstream/mergetest/
+/_upstream/repo/
+/contest/
+/kernel/

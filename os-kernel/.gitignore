@@ -8,6 +8,8 @@
 kernel8.*
 *.img
 build/
+build-final-release/
+__pycache__/
 
 # Linker output
 *.ilk

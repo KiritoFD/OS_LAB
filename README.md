@@ -19,6 +19,12 @@ cd OS_LAB/os-kernel
 
 QEMU 启动后会在串口显示内核启动、块设备测试、MBR 分区和 shell 提示符。前台退出按 `Ctrl+C`。不要在 `/mnt/*` Windows 挂载盘上构建或运行 QEMU，原生 Linux 文件系统的磁盘镜像 I/O 更快。
 
+## Lab Final
+
+- [当前交付清单、缺口及验证顺序](os-kernel/docs/FINAL-PLAN.md)
+- [课程报告](os-kernel/docs/24300240055-final.pdf) · [可编辑源稿](os-kernel/docs/24300240055-final.md)
+- [验证记录](os-kernel/docs/FINAL-VALIDATION.md) · [评分与缺陷覆盖](os-kernel/docs/FINAL-COVERAGE.md) · [Bonus](os-kernel/docs/FINAL-BONUS.md)
+
 ## 文档入口
 
 - [内核项目说明](os-kernel/README.md)
@@ -43,7 +49,7 @@ G00–G11 分层入口使用独立脚本；PowerShell 负责把源码复制到�
 
 ```powershell
 .\scripts\verify-final-wsl.ps1 -Profile quick -Cpus 4
-# 完整发布 profile：默认 1/2/4 核、30 轮独立镜像、10 轮私有镜像复用和 2 小时压力
+# 长回归单独选择，含 30 轮独立镜像和 10 轮复用镜像。两个入口均禁用压力测试。
 .\scripts\verify-final-wsl.ps1 -Profile release
 ```
 
