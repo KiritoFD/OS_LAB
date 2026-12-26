@@ -1,0 +1,9 @@
+pwd
+/pwd-check
+$ finaltests abi
+GUEST_CASE id=abi-layout result=PASS
+Unknown syscall 131071
+GUEST_CASE id=unknown-syscall-enosys result=PASS
+GUEST_CASE id=stats-proc-snapshot result=PASS
+GUEST_FAMILY family=abi cases=3 failures=0
+GUEST_EXIT_STATUS program=finaltests family=abi code=0 signal=0

@@ -2,6 +2,21 @@
 
 ## Current release candidate — `aad717e`
 
+### Follow-up implementation — `90946b4`
+
+- Unknown syscall dispatch now returns `-ENOSYS` instead of `-1`/`EPERM`.
+- Added and registered `unknown-syscall-enosys`; the exact implementation
+  rebuild and focused `finaltests abi` QEMU run pass. The guest transcript is
+  `docs/logs/unknown-syscall-enosys.log`; harness negative/registry self-test
+  also passes.
+- This is a focused correctness follow-up, not a rerun of the stopped
+  release-scale matrices recorded below. Pressure and G10 remain NOT RUN.
+- Follow-up review found that the `pwd` alias walked to the root by changing
+  its own cwd. It now calls `getcwd` directly. The extended image and `pwd`
+  targets rebuilt; a private QEMU image verified `/pwd-check`, and the ABI
+  family (including `ENOSYS`) passed. Output is
+  `docs/logs/final-complete-targeted-guest.log`.
+
 - The latest exact source is `aad717eff00d4b7293b0aae3277cc68ee52ddf88`.
   It includes kernel/guest source `1dd94e0`, rename boundary crash cases,
   pressure-safe Host Mock selection, release build isolation, and the

@@ -37,6 +37,6 @@ Accordingly BB1–BB8 remain `PARTIAL` until worst-case shared-writeback budget 
 
 Versioned stats ABI, `getppid`, constrained `kill`, monotonic `nanosleep`, process/VM/FS/block snapshots, and real guest `ps`, `kill`, `sleep`, `free`, `vmstat`, `df`, `iostat`, `pwd`, `rm`, `touch`, `wc`, `mv`, `ln` tools.
 
-The historical `a49e258` extended run reports `EXTENSION_TOOLS: OK`, and the `tools-commands` guest case executes the installed aliases and lifecycle commands. The exact `aad717e` release rerun is pending. Full BC error/resource matrix remains open.
+The historical `a49e258` extended run reports `EXTENSION_TOOLS: OK`, and the `tools-commands` guest case executes the installed aliases and lifecycle commands. A focused continuation fixed `pwd` to call the non-mutating `getcwd` syscall; nested `/pwd-check` output and the ABI family pass on the current candidate. Full BC error/resource matrix and broad release reruns remain open.
 
 Other subsystem evidence tables are maintained by their owners. A3 logs are copied into `docs/logs/` only after the final rerun on the current source.

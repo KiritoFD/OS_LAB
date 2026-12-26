@@ -6,11 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
-#include "../../fs/defines.h"
 
 #define SYS_OS_STATS 501
 #define SYS_OS_PROC_INFO 502
@@ -174,72 +172,11 @@ static int tool_df(void)
 
 static int tool_pwd(void)
 {
-    char names[64][FILE_NAME_MAX_LENGTH + 1];
-    int depth = 0;
-    for (;;) {
-        int current = open(".", O_RDONLY);
-        int parent = open("..", O_RDONLY);
-        struct stat here, above;
-        if (current < 0 || parent < 0 || fstat(current, &here) != 0 ||
-            fstat(parent, &above) != 0) {
-            perror("pwd");
-            if (current >= 0)
-                close(current);
-            if (parent >= 0)
-                close(parent);
-            return 1;
-        }
-        if (here.st_ino == above.st_ino) {
-            close(current);
-            close(parent);
-            break;
-        }
-
-        DirEntry entry;
-        bool found = false;
-        while (read(parent, &entry, sizeof(entry)) == sizeof(entry)) {
-            if (entry.inode_no != here.st_ino || entry.inode_no == 0)
-                continue;
-            if (depth == (int)(sizeof(names) / sizeof(names[0]))) {
-                fprintf(stderr, "pwd: path too deep\n");
-                close(current);
-                close(parent);
-                return 1;
-            }
-            memcpy(names[depth], entry.name, FILE_NAME_MAX_LENGTH);
-            names[depth][FILE_NAME_MAX_LENGTH] = 0;
-            depth++;
-            found = true;
-            break;
-        }
-        close(current);
-        close(parent);
-        if (!found) {
-            fprintf(stderr, "pwd: current directory has no parent entry\n");
-            return 1;
-        }
-        if (chdir("..") != 0) {
-            perror("pwd");
-            return 1;
-        }
+    char path[2048];
+    if (getcwd(path, sizeof(path)) == NULL) {
+        perror("pwd");
+        return 1;
     }
-
-    char path[64 * (FILE_NAME_MAX_LENGTH + 1) + 2];
-    size_t used = 0;
-    path[used++] = '/';
-    while (depth > 0) {
-        const char *name = names[--depth];
-        size_t length = strlen(name);
-        if (used + length + (depth != 0) >= sizeof(path)) {
-            fprintf(stderr, "pwd: path too long\n");
-            return 1;
-        }
-        memcpy(path + used, name, length);
-        used += length;
-        if (depth != 0)
-            path[used++] = '/';
-    }
-    path[used] = 0;
     puts(path);
     return 0;
 }
